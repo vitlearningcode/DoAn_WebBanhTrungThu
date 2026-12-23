@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using WebBanhTrungThu.Data;
+using WebBanhTrungThu.Hubs;
 using WebBanhTrungThu.Middlewares;
 using WebBanhTrungThu.Services;
 using WebBanhTrungThu.Services.GiaoDien;
@@ -81,8 +83,16 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole("ADMIN", "QUAN_TRI", "NHAN_VIEN", "THU_NGAN", "NV_BAN_HANG", "GIAO_HANG"));
 });
 
-// 5. Đăng ký Session & HttpContextAccessor
+// 5. Đăng ký Session, MemoryCache, SignalR, ForwardedHeaders & HttpContextAccessor
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
+builder.Services.AddSignalR();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(60);
@@ -101,20 +111,72 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-// 7. Ánh xạ thư mục kho ảnh trên ổ cứng máy tính thành đường dẫn "/kho-anh-may"
-var thuMucODia = builder.Configuration["CauHinhKhoAnh:ThuMucODiaMay"] ?? @"C:\Users\MinhDuc\KhoAnhBanhTrungThu";
-if (!Directory.Exists(thuMucODia))
+// 7. Ánh xạ thư mục kho ảnh trên ổ cứng máy tính thành đường dẫn "/kho-anh-may" (an toàn trên cloud/Linux)
+var duongDanAoKhoAnh = builder.Configuration["CauHinhKhoAnh:DuongDanAo"] ?? "/kho-anh-may";
+var cauHinhThuMucAnh = builder.Configuration["CauHinhKhoAnh:ThuMucODiaMay"];
+var thuMucDuPhong = Path.Combine(app.Environment.ContentRootPath, "App_Data", "KhoAnhMay");
+string thuMucODia;
+
+if (string.IsNullOrWhiteSpace(cauHinhThuMucAnh))
 {
-    Directory.CreateDirectory(thuMucODia);
+    thuMucODia = thuMucDuPhong;
 }
-app.UseStaticFiles(new StaticFileOptions
+else if (!Path.IsPathRooted(cauHinhThuMucAnh))
 {
-    FileProvider = new PhysicalFileProvider(thuMucODia),
-    RequestPath = builder.Configuration["CauHinhKhoAnh:DuongDanAo"] ?? "/kho-anh-may"
-});
+    thuMucODia = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, cauHinhThuMucAnh));
+}
+else
+{
+    thuMucODia = cauHinhThuMucAnh;
+}
+
+static bool DamBaoThuMucCoTheGhi(string path)
+{
+    Directory.CreateDirectory(path);
+    string probeFile = Path.Combine(path, ".write-probe-" + Guid.NewGuid().ToString("N"));
+    using (File.Create(probeFile)) { }
+    File.Delete(probeFile);
+    return true;
+}
+
+try
+{
+    DamBaoThuMucCoTheGhi(thuMucODia);
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Không thể khởi tạo/ghi vào thư mục kho ảnh cấu hình '{ThuMuc}'. Tự động chuyển sang thư mục dự phòng '{DuPhong}'.", thuMucODia, thuMucDuPhong);
+    thuMucODia = thuMucDuPhong;
+    try
+    {
+        Directory.CreateDirectory(thuMucODia);
+    }
+    catch (Exception fallbackEx)
+    {
+        app.Logger.LogWarning(fallbackEx, "Không thể tạo thư mục kho ảnh dự phòng '{DuPhong}'. Bỏ qua ánh xạ /kho-anh-may.", thuMucODia);
+        thuMucODia = string.Empty;
+    }
+}
+
+if (!string.IsNullOrEmpty(thuMucODia))
+{
+    try
+    {
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(thuMucODia),
+            RequestPath = duongDanAoKhoAnh
+        });
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Không thể ánh xạ PhysicalFileProvider cho thư mục kho ảnh '{ThuMuc}'.", thuMucODia);
+    }
+}
 
 app.UseRouting();
 app.UseSession();
@@ -124,7 +186,14 @@ app.UseAuthorization();
 // 8. Kích hoạt Middleware tự động cấp mã Phiên Khách Vãng Lai (Guest Cart)
 app.UseMiddleware<PhienKhachVangLaiMiddleware>();
 
-// 9. Cấu hình Route cho phân khu Admin (Areas) và trang khách hàng
+// 9. Cấu hình Route cho phân khu Admin (Areas), SignalR Hub và trang khách hàng
+app.MapHub<PosRealtimeHub>("/hubs/pos-realtime");
+
+app.MapControllerRoute(
+    name: "pos_login_alias",
+    pattern: "pos/login",
+    defaults: new { area = "Admin", controller = "BanHangPos", action = "DangNhap" });
+
 app.MapControllerRoute(
     name: "admin_soquy",
     pattern: "Admin/SoQuy",

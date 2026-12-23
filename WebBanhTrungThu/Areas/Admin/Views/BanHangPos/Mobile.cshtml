@@ -1,0 +1,385 @@
+@model WebBanhTrungThu.ViewModels.BanHangPosViewModel
+@using System.Text.Json
+@using WebBanhTrungThu.Services
+@{
+    Layout = null;
+    string maCuaHang = (ViewBag.MaCuaHang as string) ?? "NGUYETCAT";
+    string maCodeNv = (ViewBag.MaCodeNv as string) ?? "NV-POS";
+    string chucVu = (ViewBag.ChucVu as string) ?? "Nhân viên bán hàng";
+    string vaiTroHienThi = (ViewBag.VaiTroHienThi as string) ?? "Nhân sự POS";
+    string emailNv = (ViewBag.EmailNhanVien as string) ?? "";
+    decimal doanhSoHomNay = ViewBag.DoanhSoHomNay is decimal d ? d : 0m;
+    int soDonHomNay = ViewBag.SoDonHomNay is int i ? i : 0;
+
+    var productsJson = new List<object>();
+    foreach (var b in Model.DanhSachBanh)
+    {
+        string anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "BANH", b.MaBanh, "ANH_CHINH");
+        productsJson.Add(new
+        {
+            loai = 1,
+            id = b.MaBanh,
+            ten = b.TenBanh,
+            sku = b.MaSku ?? "",
+            maVach = b.MaVach ?? "",
+            thuongHieu = b.MaThuongHieuNavigation?.TenThuongHieu ?? "",
+            gia = Math.Round(b.DonGiaThucTe, 0),
+            tonKho = b.TongTonKho,
+            anh
+        });
+    }
+    foreach (var cb in Model.DanhSachCombo)
+    {
+        string anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "COMBO", cb.MaCb, "ANH_CHINH");
+        if (string.IsNullOrWhiteSpace(anh) || anh.Contains("banh-mac-dinh.png", StringComparison.OrdinalIgnoreCase))
+        {
+            anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "VOHOP", cb.MaVh, "KHAY_HOP_RONG");
+        }
+        productsJson.Add(new
+        {
+            loai = 2,
+            id = cb.MaCb,
+            ten = cb.TenCombo,
+            sku = cb.MaCodeCb ?? "",
+            maVach = cb.MaVach ?? "",
+            thuongHieu = cb.MaThuongHieuNavigation?.TenThuongHieu ?? "Combo",
+            gia = Math.Round(cb.GiaUuDaiCombo, 0),
+            tonKho = 999,
+            anh
+        });
+    }
+
+    var vouchersJson = Model.DanhSachKhuyenMai.Select(k => new
+    {
+        code = k.CodeKm,
+        loaiGiam = k.LoaiGiam,
+        giaTriGiam = k.GiaTriGiam,
+        giamToiDa = k.GiamToiDa,
+        donToiThieu = k.DonToiThieu
+    }).ToList();
+
+    var payload = new
+    {
+        products = productsJson,
+        vouchers = vouchersJson,
+        qrConfig = new
+        {
+            maBin = Model.CauHinhQr?.MaBinNganHang ?? "970422",
+            soTaiKhoan = !string.IsNullOrWhiteSpace(Model.CauHinhQr?.SoTaiKhoanNganHang)
+                ? Model.CauHinhQr.SoTaiKhoanNganHang
+                : (Model.CauHinhQr?.SoTaiKhoanMoMo ?? ""),
+            tenNganHang = !string.IsNullOrWhiteSpace(Model.CauHinhQr?.TenNganHangVietQr)
+                ? Model.CauHinhQr.TenNganHangVietQr
+                : (Model.CauHinhQr?.TenNganHangVi ?? "VietQR"),
+            tenChuTaiKhoan = Model.CauHinhQr?.TenChuTaiKhoan ?? "NGUYET CAT"
+        }
+    };
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Nguyệt Cát POS" />
+    <meta name="theme-color" content="#0070F4" />
+    <link rel="apple-touch-icon" href="/images/icons/pos-icon-192.png" />
+    <link rel="manifest" href="/manifest-pos.json" />
+    <title>Nguyệt Cát POS Mobile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/admin-pos-mobile.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="mpos-app">
+        <!-- TAB 1: BÁN HÀNG -->
+        <section id="paneBanHang" class="mpos-pane active">
+            <header class="mpos-topbar">
+                <div class="mpos-search-row">
+                    <div class="mpos-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input id="inpMposSearch" type="search" class="mpos-input mpos-search-input"
+                               placeholder="Tìm tên, SKU, mã vạch..." autocomplete="off" />
+                        <button type="button" id="btnMposSearchClear" class="mpos-search-clear" aria-label="Xóa tìm kiếm">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <button type="button" id="btnOpenScanner" class="mpos-icon-btn" aria-label="Quét mã vạch">
+                        <i class="bi bi-upc-scan"></i>
+                    </button>
+                </div>
+
+                <div id="mposBrandChips" class="mpos-chips-scroll">
+                    <button type="button" class="mpos-chip active" data-brand="ALL">Tất cả</button>
+                    <button type="button" class="mpos-chip" data-brand="Kinh Đô">Kinh Đô</button>
+                    <button type="button" class="mpos-chip" data-brand="Đồng Khánh">Đồng Khánh</button>
+                    <button type="button" class="mpos-chip" data-brand="Như Lan">Như Lan</button>
+                    <button type="button" class="mpos-chip" data-brand="Brodard">Brodard</button>
+                    <button type="button" class="mpos-chip" data-brand="Givral">Givral</button>
+                    <button type="button" class="mpos-chip" data-brand="COMBO">Combo</button>
+                </div>
+            </header>
+
+            <div id="mposProductGrid" class="mpos-grid"></div>
+        </section>
+
+        <!-- TAB 2: ĐƠN HÀNG -->
+        <section id="paneDonHang" class="mpos-pane">
+            <header class="mpos-topbar">
+                <div class="mpos-page-title-row">
+                    <h1 class="mpos-page-title">Đơn hàng gần đây</h1>
+                    <button type="button" id="btnRefreshOrders" class="mpos-icon-btn neutral" aria-label="Làm mới">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+                <div id="mposOrderChips" class="mpos-chips-scroll">
+                    <button type="button" class="mpos-chip active" data-filter="ALL">Tất cả</button>
+                    <button type="button" class="mpos-chip" data-filter="POS">POS</button>
+                    <button type="button" class="mpos-chip" data-filter="CHO_XN">Chờ XN</button>
+                </div>
+            </header>
+            <div id="mposOrdersList" class="mpos-section-pad"></div>
+        </section>
+
+        <!-- TAB 3: LỊCH LÀM -->
+        <section id="paneLichLam" class="mpos-pane">
+            <header class="mpos-topbar">
+                <div class="mpos-page-title-row" style="margin-bottom:2px;">
+                    <h1 class="mpos-page-title">Lịch làm của tôi</h1>
+                </div>
+                <div id="mposShiftRange" style="font-size:12px;color:#8C95A2;">Tuần hiện tại</div>
+            </header>
+            <div id="mposShiftsList" class="mpos-section-pad"></div>
+        </section>
+
+        <!-- TAB 4: TÀI KHOẢN -->
+        <section id="paneTaiKhoan" class="mpos-pane">
+            <header class="mpos-topbar">
+                <h1 class="mpos-page-title">Tài khoản</h1>
+            </header>
+            <div class="mpos-section-pad">
+                <div class="mpos-card">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <div style="width:48px;height:48px;border-radius:12px;background:#EBF4FF;color:#0070F4;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <div style="min-width:0;flex:1;">
+                            <div style="font-size:16px;font-weight:700;color:#182026;">@Model.TenThuNgan</div>
+                            <div style="font-size:13px;color:#4B5563;">@chucVu · @vaiTroHienThi</div>
+                            @if (!string.IsNullOrWhiteSpace(emailNv))
+                            {
+                                <div style="font-size:12px;color:#8C95A2;overflow:hidden;text-overflow:ellipsis;">@emailNv</div>
+                            }
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #E8ECF0;">
+                        <span class="mpos-pill-tag mpos-pill-blue"><i class="bi bi-shop"></i>@maCuaHang</span>
+                        <span class="mpos-pill-tag mpos-pill-gray"><i class="bi bi-hash"></i>@maCodeNv</span>
+                    </div>
+                </div>
+
+                <div class="mpos-kpi-grid">
+                    <div class="mpos-kpi-card">
+                        <div class="mpos-kpi-label">Doanh số POS hôm nay</div>
+                        <div id="mposKpiSales" class="mpos-kpi-val" data-raw="@doanhSoHomNay.ToString(System.Globalization.CultureInfo.InvariantCulture)">@doanhSoHomNay.ToString("N0") đ</div>
+                    </div>
+                    <div class="mpos-kpi-card">
+                        <div class="mpos-kpi-label">Số đơn POS hôm nay</div>
+                        <div id="mposKpiOrders" class="mpos-kpi-val" data-raw="@soDonHomNay">@soDonHomNay</div>
+                    </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <a href="/Admin/BanHangPos/Index" class="mpos-btn-outline">
+                        <i class="bi bi-display"></i>
+                        <span>Mở POS máy tính</span>
+                    </a>
+
+                    <form method="post" action="/Admin/BanHangPos/DangXuatPos" style="margin:0;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="mpos-btn-danger-outline">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span>Đăng xuất</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- FLOATING CART BAR -->
+    <div id="mposCartBar" class="mpos-cart-bar">
+        <div class="mpos-cart-bar-info">
+            <span id="mposCartCount" class="mpos-cart-bar-count">0 món</span>
+            <span id="mposCartTotal" class="mpos-cart-bar-total">0 đ</span>
+        </div>
+        <button type="button" id="btnOpenCheckout" class="mpos-cart-bar-btn">
+            Thanh toán
+        </button>
+    </div>
+
+    <!-- 4-TAB iOS BOTTOM TAB BAR -->
+    <nav class="mpos-tabbar" aria-label="Điều hướng POS Mobile">
+        <button type="button" class="mpos-tab-item active" data-tab="paneBanHang">
+            <i class="bi bi-grid"></i>
+            <span>Bán hàng</span>
+        </button>
+        <button type="button" class="mpos-tab-item" data-tab="paneDonHang">
+            <i class="bi bi-receipt"></i>
+            <span>Đơn hàng</span>
+        </button>
+        <button type="button" class="mpos-tab-item" data-tab="paneLichLam">
+            <i class="bi bi-calendar-week"></i>
+            <span>Lịch làm</span>
+        </button>
+        <button type="button" class="mpos-tab-item" data-tab="paneTaiKhoan">
+            <i class="bi bi-person"></i>
+            <span>Tài khoản</span>
+        </button>
+    </nav>
+
+    <!-- CHECKOUT BOTTOM SHEET -->
+    <div id="sheetCheckout" class="mpos-backdrop" role="dialog" aria-modal="true" aria-label="Thanh toán">
+        <div class="mpos-sheet">
+            <div class="mpos-sheet-header">
+                <h2 class="mpos-sheet-title">Thanh toán tại quầy</h2>
+                <button type="button" id="btnCloseCheckout" class="mpos-close-btn" aria-label="Đóng">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="mpos-sheet-body">
+                <div class="mpos-card" style="padding:4px 12px;">
+                    <div id="mposCheckoutItems"></div>
+                </div>
+
+                <div class="mpos-card">
+                    <label class="mpos-field-label" for="inpMposVipPhone">Hội viên VIP (SĐT)</label>
+                    <div style="display:flex;gap:8px;">
+                        <input id="inpMposVipPhone" type="tel" class="mpos-input" placeholder="Nhập SĐT khách hàng"
+                               style="flex:1;min-width:0;padding:8px 12px;" />
+                        <button type="button" id="btnMposLookupVip" class="mpos-btn-primary" style="width:auto;padding:0 14px;flex-shrink:0;">
+                            Tìm
+                        </button>
+                    </div>
+                    <div id="mposVipResult" style="margin-top:6px;"></div>
+                </div>
+
+                <div class="mpos-card">
+                    <label class="mpos-field-label" for="selMposVoucher">Mã khuyến mãi</label>
+                    <select id="selMposVoucher" class="mpos-select" style="width:100%;padding:8px 12px;">
+                        <option value="">Không áp dụng voucher</option>
+                        @foreach (var k in Model.DanhSachKhuyenMai)
+                        {
+                            string moTa = k.LoaiGiam == "PHAN_TRAM"
+                                ? $"-{k.GiaTriGiam:0}%"
+                                : $"-{k.GiaTriGiam:N0} đ";
+                            <option value="@k.CodeKm">@k.CodeKm (@moTa)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mpos-card">
+                    <div class="mpos-field-label">Phương thức thanh toán</div>
+                    <div class="mpos-pay-toggle">
+                        <button type="button" id="btnPayCash" class="mpos-pay-btn active">
+                            <i class="bi bi-cash-stack"></i><span>Tiền mặt</span>
+                        </button>
+                        <button type="button" id="btnPayQr" class="mpos-pay-btn">
+                            <i class="bi bi-qr-code"></i><span>VietQR</span>
+                        </button>
+                    </div>
+
+                    <div id="boxPayCash">
+                        <label class="mpos-field-label" for="inpMposCashGiven">Tiền khách đưa</label>
+                        <input id="inpMposCashGiven" type="number" inputmode="numeric" class="mpos-input mpos-num"
+                               style="width:100%;padding:8px 12px;" placeholder="0" />
+                        <div class="mpos-quick-pills">
+                            <button type="button" class="mpos-quick-pill" data-amount="0">Chính xác</button>
+                            <button type="button" class="mpos-quick-pill" data-amount="200000">200k</button>
+                            <button type="button" class="mpos-quick-pill" data-amount="500000">500k</button>
+                            <button type="button" class="mpos-quick-pill" data-amount="1000000">1tr</button>
+                        </div>
+                        <div class="mpos-summary-row" style="margin-top:10px;margin-bottom:0;">
+                            <span>Tiền thừa trả khách</span>
+                            <strong id="mposCashChange" style="color:#0070F4;">0 đ</strong>
+                        </div>
+                    </div>
+
+                    <div id="boxPayQr" class="mpos-vietqr-box" style="display:none;">
+                        <img id="mposVietQrImg" alt="Mã VietQR thanh toán" src="" />
+                        <div id="mposVietQrCaption" style="font-size:12px;color:#4B5563;margin-top:8px;"></div>
+                    </div>
+                </div>
+
+                <div class="mpos-card" style="margin-bottom:0;">
+                    <div class="mpos-summary-row">
+                        <span>Tạm tính</span>
+                        <span id="mposSumSubtotal">0 đ</span>
+                    </div>
+                    <div id="mposRowVoucher" class="mpos-summary-row" style="display:none;">
+                        <span>Giảm voucher</span>
+                        <span id="mposSumVoucher" style="color:#0F8A43;">0 đ</span>
+                    </div>
+                    <div id="mposRowVip" class="mpos-summary-row" style="display:none;">
+                        <span>Ưu đãi VIP</span>
+                        <span id="mposSumVip" style="color:#0F8A43;">0 đ</span>
+                    </div>
+                    <div class="mpos-summary-row total">
+                        <span>Tổng thanh toán</span>
+                        <span id="mposSumTotal">0 đ</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mpos-sheet-footer">
+                <button type="button" id="btnMposConfirmPay" class="mpos-cta-btn">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Hoàn tất thanh toán</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIGITAL RECEIPT SHEET -->
+    <div id="sheetReceipt" class="mpos-backdrop" role="dialog" aria-modal="true" aria-label="Hóa đơn điện tử">
+        <div class="mpos-sheet">
+            <div class="mpos-sheet-header">
+                <h2 class="mpos-sheet-title">Hóa đơn điện tử</h2>
+            </div>
+            <div id="mposReceiptBody" class="mpos-sheet-body"></div>
+            <div class="mpos-sheet-footer">
+                <button type="button" id="btnMposNewOrder" class="mpos-btn-primary">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Đơn mới</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CAMERA SCANNER MODAL -->
+    <div id="sheetScanner" class="mpos-backdrop" role="dialog" aria-modal="true" aria-label="Quét mã vạch">
+        <div class="mpos-sheet">
+            <div class="mpos-sheet-header">
+                <h2 class="mpos-sheet-title">Quét mã vạch sản phẩm</h2>
+                <button type="button" id="btnCloseScanner" class="mpos-close-btn" aria-label="Đóng camera">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="mpos-sheet-body">
+                <div id="mposScannerReader" class="mpos-scanner-box"></div>
+                <div id="mposScannerMsg" style="margin-top:10px;font-size:13px;color:#4B5563;text-align:center;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mposToast" class="mpos-toast" role="status" aria-live="polite"></div>
+
+    <script>
+        window.MOBILE_POS_DATA = @Html.Raw(JsonSerializer.Serialize(payload));
+    </script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="~/js/admin-pos-mobile.js" asp-append-version="true"></script>
+</body>
+</html>

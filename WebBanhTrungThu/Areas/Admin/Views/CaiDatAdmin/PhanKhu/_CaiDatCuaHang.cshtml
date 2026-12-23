@@ -3,7 +3,7 @@
     var ch = Model.CauHinhCuaHang;
 }
 
-<div class="kv-setting-card kv-setting-searchable" data-search-text="thông tin đại lý cửa hàng chi nhánh long xuyên quận 1 hotline email giờ mở cửa">
+<div class="kv-setting-card kv-setting-searchable" data-search-text="thông tin đại lý cửa hàng mã cửa hàng pos mobile chi nhánh long xuyên quận 1 hotline email giờ mở cửa">
     <div class="kv-setting-card-header">
         <h2 class="kv-setting-card-title">Thông tin Đại lý &amp; Chi nhánh</h2>
         <p class="kv-setting-card-sub">Thông tin thương hiệu, hotline tư vấn, khung giờ hoạt động và địa chỉ 2 chi nhánh tại TP. Long Xuyên &amp; Quận 1 TP.HCM.</p>
@@ -14,6 +14,12 @@
         @Html.AntiForgeryToken()
 
         <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="kv-field-label" for="inpChMaCuaHang">Mã cửa hàng (POS Mobile) *</label>
+                <input id="inpChMaCuaHang" type="text" name="MaCuaHang" class="kv-form-control fw-semibold text-uppercase"
+                       value="@ch.MaCuaHang" maxlength="32" placeholder="VD: NGUYETCAT" required />
+                <div class="form-text" style="font-size: 12px; color: #8C95A2;">Chỉ gồm chữ in hoa, số, dấu gạch ngang (-) hoặc gạch dưới (_).</div>
+            </div>
             <div class="col-md-6">
                 <label class="kv-field-label" for="inpChTenDaiLy">Tên đại lý phân phối *</label>
                 <input id="inpChTenDaiLy" type="text" name="TenDaiLy" class="kv-form-control fw-semibold"
@@ -82,3 +88,79 @@
     </form>
     </div>
 </div>
+
+<div class="kv-setting-card kv-setting-searchable mt-3" data-search-text="kết nối ứng dụng pos mobile qr mã cửa hàng đăng nhập điện thoại iphone safari">
+    <div class="kv-setting-card-header">
+        <h2 class="kv-setting-card-title">Kết nối ứng dụng POS Mobile</h2>
+        <p class="kv-setting-card-sub">Nhân viên quét mã QR một lần bằng Camera iPhone hoặc Safari để mở trang đăng nhập bán hàng di động và thêm vào Màn hình chính.</p>
+    </div>
+
+    <div class="p-4">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-auto text-center">
+                <div class="p-2 d-inline-block rounded" style="background: #FFFFFF; border: 1px solid #E8ECF0;">
+                    <img src="@Model.AnhQrDangNhapPosBase64"
+                         alt="QR đăng nhập POS Mobile"
+                         style="width: 176px; height: 176px; display: block;" />
+                </div>
+                <div class="mt-2" style="font-size: 12px; color: #8C95A2;">Quét bằng Camera iPhone</div>
+            </div>
+
+            <div class="col-md">
+                <div class="mb-3">
+                    <div class="kv-field-label mb-1">Mã cửa hàng hiện tại</div>
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded fw-bold"
+                          style="background: #EBF4FF; color: #0070F4; font-size: 15px; letter-spacing: 0.5px;">
+                        <i class="bi bi-shop"></i>@ch.MaCuaHang
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="kv-field-label" for="inpUrlPosMobile">Đường dẫn đăng nhập POS Mobile</label>
+                    <div class="input-group">
+                        <input id="inpUrlPosMobile" type="text" class="form-control" readonly
+                               value="@Model.UrlDangNhapPosMobile"
+                               style="font-size: 13px; color: #182026; background: #F9FAFB; border-color: #E8ECF0;" />
+                        <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-1"
+                                id="btnSaoChepUrlPos"
+                                onclick="saoChepUrlPosMobile()"
+                                style="border-color: #0070F4; color: #0070F4; font-size: 13px;">
+                            <i class="bi bi-clipboard"></i><span>Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded" style="background: #F9FAFB; border: 1px solid #E8ECF0; font-size: 13px; color: #4B5563;">
+                    <div class="fw-semibold mb-1" style="color: #182026;"><i class="bi bi-phone me-1" style="color: #0070F4;"></i>Hướng dẫn cài trên iPhone (Safari)</div>
+                    <div>1. Mở đường dẫn hoặc quét mã QR bên trái bằng Safari.</div>
+                    <div>2. Nhấn biểu tượng Chia sẻ, chọn <strong>Thêm vào MH chính</strong> để dùng toàn màn hình như ứng dụng POS.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function saoChepUrlPosMobile() {
+        const inp = document.getElementById("inpUrlPosMobile");
+        const btn = document.getElementById("btnSaoChepUrlPos");
+        if (!inp || !btn) return;
+        const setCopied = () => {
+            btn.innerHTML = '<i class="bi bi-check2"></i><span>Đã sao chép</span>';
+            setTimeout(() => {
+                btn.innerHTML = '<i class="bi bi-clipboard"></i><span>Sao chép</span>';
+            }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(inp.value).then(setCopied).catch(() => {
+                inp.select();
+                document.execCommand("copy");
+                setCopied();
+            });
+        } else {
+            inp.select();
+            document.execCommand("copy");
+            setCopied();
+        }
+    }
+</script>

@@ -2,42 +2,22 @@
 
 <div class="kv-setting-card">
     <div class="kv-setting-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div>
-            <h2 class="kv-setting-card-title">
-                Chấm công (Zalo OA / Telegram)
-                <span class="kv-hrm-coming-badge ms-2">Giai đoạn sau</span>
-            </h2>
-            <p class="kv-setting-card-sub">Định hướng kiến trúc tích hợp chấm công tự động không dùng máy vân tay vật lý.</p>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="kv-setting-card-title mb-0">Chấm công</h2>
+            <span class="kv-pill-gray">Đang phát triển</span>
         </div>
     </div>
 
-    <div class="p-4">
-        <div class="border rounded-3 p-3 p-md-4 mb-3" style="background: #F8FAFC; border-color: #E2E8F0 !important;">
-            <div class="d-flex align-items-start gap-3">
-                <div class="kv-setting-row-icon is-blue flex-shrink-0">
-                    <i class="bi bi-chat-dots"></i>
-                </div>
-                <div>
-                    <h3 class="fw-bold text-dark mb-1" style="font-size: 14.5px;">Luồng nghiệp vụ dự kiến ở giai đoạn tiếp theo</h3>
-                    <p class="text-muted small mb-2">
-                        Để tránh dữ liệu chấm công giả lập thiếu thực tế, tính năng chấm công trực tuyến sẽ được triển khai đồng bộ khi kết nối Webhook chính thức từ <strong>Zalo OA</strong> hoặc <strong>Telegram Bot</strong> của cửa hàng.
-                    </p>
-                    <ul class="small text-secondary mb-0 ps-3">
-                        <li class="mb-1">Nhân viên gửi lệnh <code>/checkin</code> hoặc <code>/checkout</code> qua Zalo OA / Telegram khi bắt đầu và kết thúc ca đã xếp trên <strong>Lịch làm việc</strong>.</li>
-                        <li class="mb-1">Hệ thống đối chiếu mã nhân viên từ <code>HoSoNhanVien</code> với khung giờ trong <code>CaLamViec</code> và vị trí chi nhánh.</li>
-                        <li>Ghi nhận đi trễ, về sớm, tăng ca và đẩy trực tiếp số giờ công thực tế sang mô-đun <strong>Bảng lương</strong>.</li>
-                    </ul>
-                </div>
-            </div>
+    <div class="d-flex flex-column align-items-center justify-content-center text-center py-5 px-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 48px; height: 48px; background: #EBF4FF;">
+            <i class="bi bi-clock-history" style="color: #0070F4; font-size: 22px;"></i>
         </div>
-
-        <div class="d-flex flex-wrap gap-2">
-            <a href="/Admin/NhanVienAdmin/LichLamViec" class="btn-kv-blue text-decoration-none">
-                <i class="bi bi-calendar-week"></i> Quản lý Lịch làm việc
-            </a>
-            <a href="/Admin/NhanVienAdmin/Index" class="btn-kv-outline text-decoration-none">
-                <i class="bi bi-people"></i> Danh sách nhân viên
-            </a>
-        </div>
+        <h3 class="mb-2" style="font-size: 16px; font-weight: 600; color: #182026;">Tính năng đang được phát triển</h3>
+        <p class="mb-4" style="font-size: 13px; color: #6B7280; max-width: 460px;">
+            Tiện ích chấm công hiện đang trong quá trình hoàn thiện và sẽ sớm được cập nhật.
+        </p>
+        <a href="/Admin/NhanVienAdmin/LichLamViec" class="btn-kv-outline text-decoration-none">
+            <i class="bi bi-calendar-week"></i> Quay lại Lịch làm việc
+        </a>
     </div>
 </div>

@@ -1,0 +1,315 @@
+@{
+    Layout = null;
+    string maCuaHangGoiY = (ViewBag.MaCuaHangGoiY as string) ?? "";
+    string taiKhoanDaNhap = (ViewBag.TaiKhoanDaNhap as string) ?? "";
+    string loiDangNhap = (ViewBag.LoiDangNhap as string) ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Nguyệt Cát POS" />
+    <meta name="theme-color" content="#0070F4" />
+    <link rel="apple-touch-icon" href="/images/icons/pos-icon-192.png" />
+    <link rel="manifest" href="/manifest-pos.json" />
+    <title>Đăng nhập POS - Nguyệt Cát</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background: #F2F4F7;
+            color: #182026;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .pos-login-shell {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+        }
+        .pos-login-card {
+            width: 100%;
+            max-width: 400px;
+            background: #FFFFFF;
+            border: 1px solid #E8ECF0;
+            border-radius: 16px;
+            padding: 28px 24px 24px;
+            box-shadow: 0 8px 28px rgba(24, 32, 38, 0.06);
+        }
+        .pos-brand-head {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .pos-brand-logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            display: block;
+        }
+        .pos-brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #182026;
+            margin: 0 0 4px;
+            letter-spacing: -0.02em;
+        }
+        .pos-brand-sub {
+            font-size: 13px;
+            color: #4B5563;
+            margin: 0;
+        }
+        .pos-alert-err {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 11px 12px;
+            border-radius: 10px;
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #B91C1C;
+            font-size: 13px;
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+        .pos-field {
+            margin-bottom: 15px;
+        }
+        .pos-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #182026;
+            margin-bottom: 6px;
+        }
+        .pos-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .pos-input-icon {
+            position: absolute;
+            left: 13px;
+            color: #8C95A2;
+            font-size: 16px;
+            pointer-events: none;
+        }
+        .pos-input {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 14px 10px 40px;
+            font-size: 16px;
+            font-family: inherit;
+            color: #182026;
+            background: #FFFFFF;
+            border: 1px solid #E8ECF0;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .pos-input::placeholder { color: #8C95A2; }
+        .pos-input:focus {
+            border-color: #0070F4;
+            box-shadow: 0 0 0 3px rgba(0, 112, 244, 0.14);
+        }
+        .pos-input.has-toggle { padding-right: 46px; }
+        .pos-input.uppercase { text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+        .pos-eye-btn {
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            color: #8C95A2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .pos-submit-btn {
+            width: 100%;
+            min-height: 48px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 10px;
+            background: #0070F4;
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background 0.15s ease;
+        }
+        .pos-submit-btn:active { background: #005AD1; }
+        .pos-login-foot {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #E8ECF0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8C95A2;
+        }
+        .pos-login-foot a {
+            color: #0070F4;
+            text-decoration: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="pos-login-shell">
+        <div class="pos-login-card">
+            <div class="pos-brand-head">
+                <img src="/images/icons/pos-icon-192.png" alt="Nguyệt Cát POS" class="pos-brand-logo" />
+                <h1 class="pos-brand-title">Nguyệt Cát POS</h1>
+                <p class="pos-brand-sub">Đăng nhập nhân viên bán hàng &amp; thu ngân</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(loiDangNhap))
+            {
+                <div class="pos-alert-err" role="alert">
+                    <i class="bi bi-exclamation-circle-fill" style="margin-top:1px;flex-shrink:0;"></i>
+                    <span>@loiDangNhap</span>
+                </div>
+            }
+
+            <form id="frmPosLogin" method="post" action="/Admin/BanHangPos/DangNhap" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="laThietBiDiDong" id="hidLaThietBiDiDong" value="false" />
+
+                <div class="pos-field">
+                    <label class="pos-label" for="inpMaCuaHang">Mã cửa hàng</label>
+                    <div class="pos-input-wrap">
+                        <i class="bi bi-shop pos-input-icon"></i>
+                        <input id="inpMaCuaHang" name="maCuaHang" type="text"
+                               class="pos-input uppercase"
+                               value="@maCuaHangGoiY"
+                               placeholder="VD: NGUYETCAT"
+                               autocomplete="organization"
+                               autocapitalize="characters"
+                               required />
+                    </div>
+                </div>
+
+                <div class="pos-field">
+                    <label class="pos-label" for="inpTaiKhoan">Tài khoản</label>
+                    <div class="pos-input-wrap">
+                        <i class="bi bi-person pos-input-icon"></i>
+                        <input id="inpTaiKhoan" name="taiKhoan" type="text"
+                               class="pos-input"
+                               value="@taiKhoanDaNhap"
+                               placeholder="Email hoặc SĐT nhân viên"
+                               autocomplete="username"
+                               inputmode="email"
+                               required />
+                    </div>
+                </div>
+
+                <div class="pos-field">
+                    <label class="pos-label" for="inpMatKhau">Mật khẩu</label>
+                    <div class="pos-input-wrap">
+                        <i class="bi bi-lock pos-input-icon"></i>
+                        <input id="inpMatKhau" name="matKhau" type="password"
+                               class="pos-input has-toggle"
+                               placeholder="Nhập mật khẩu"
+                               autocomplete="current-password"
+                               required />
+                        <button type="button" class="pos-eye-btn" id="btnTogglePwd" aria-label="Hiện hoặc ẩn mật khẩu">
+                            <i class="bi bi-eye" id="icoTogglePwd"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="pos-submit-btn">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>Đăng nhập</span>
+                </button>
+            </form>
+
+            <div class="pos-login-foot">
+                <span>Hệ thống bán hàng nội bộ</span>
+                <a href="/Home/Index">Trang chủ</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+            const STORE_KEY = "nc_store_code";
+            const inpStore = document.getElementById("inpMaCuaHang");
+            const hidMobile = document.getElementById("hidLaThietBiDiDong");
+            const inpPwd = document.getElementById("inpMatKhau");
+            const btnToggle = document.getElementById("btnTogglePwd");
+            const icoToggle = document.getElementById("icoTogglePwd");
+            const frm = document.getElementById("frmPosLogin");
+
+            function laDiDong() {
+                const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+                    || window.navigator.standalone === true;
+                const w = Math.min(window.innerWidth || 9999, document.documentElement.clientWidth || 9999);
+                return w <= 900 || standalone;
+            }
+
+            if (hidMobile) hidMobile.value = laDiDong() ? "true" : "false";
+            window.addEventListener("resize", function () {
+                if (hidMobile) hidMobile.value = laDiDong() ? "true" : "false";
+            });
+
+            if (inpStore && !inpStore.value.trim()) {
+                try {
+                    const saved = localStorage.getItem(STORE_KEY);
+                    if (saved) inpStore.value = saved.trim().toUpperCase();
+                } catch (_) { }
+            }
+
+            if (btnToggle && inpPwd && icoToggle) {
+                btnToggle.addEventListener("click", function () {
+                    const isPwd = inpPwd.type === "password";
+                    inpPwd.type = isPwd ? "text" : "password";
+                    icoToggle.className = isPwd ? "bi bi-eye-slash" : "bi bi-eye";
+                });
+            }
+
+            if (frm) {
+                frm.addEventListener("submit", function () {
+                    if (hidMobile) hidMobile.value = laDiDong() ? "true" : "false";
+                    if (inpStore && inpStore.value.trim()) {
+                        const normalized = inpStore.value.trim().toUpperCase();
+                        inpStore.value = normalized;
+                        try { localStorage.setItem(STORE_KEY, normalized); } catch (_) { }
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

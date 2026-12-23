@@ -1,0 +1,25 @@
+{
+  "name": "Nguyệt Cát POS",
+  "short_name": "Nguyệt Cát",
+  "description": "Ứng dụng bán hàng di động Nguyệt Cát ERP POS",
+  "start_url": "/Admin/BanHangPos/Mobile",
+  "scope": "/Admin/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F4F7",
+  "theme_color": "#0070F4",
+  "icons": [
+    {
+      "src": "/images/icons/pos-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/icons/pos-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

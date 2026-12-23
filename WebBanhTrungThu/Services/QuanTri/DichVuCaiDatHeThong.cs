@@ -42,7 +42,7 @@ namespace WebBanhTrungThu.Services.QuanTri
         {
             string mucChuan = ChuanHoaMucCaiDat(muc);
             var cauHinhQr = _cauHinhHeThong.LayCauHinhQr();
-            var cuaHang = await DocHoacTaoMacDinhAsync(KHOA_CUA_HANG, "Cấu hình thông tin Đại lý và 2 chi nhánh Nguyệt Cát", () => new CauHinhCuaHang());
+            var cuaHang = await LayCauHinhCuaHangAsync();
             var vanChuyen = await DocHoacTaoMacDinhAsync(KHOA_VAN_CHUYEN, "Cấu hình mốc Freeship và biểu phí giao hàng", () => new CauHinhVanChuyen());
             var hoiVienVip = await DocHoacTaoMacDinhAsync(KHOA_HOI_VIEN_VIP, "Cấu hình quy đổi điểm tích lũy và hạng hội viên VIP", () => new CauHinhHoiVienVip());
 
@@ -95,6 +95,29 @@ namespace WebBanhTrungThu.Services.QuanTri
             };
         }
 
+        public async Task<CauHinhCuaHang> LayCauHinhCuaHangAsync()
+        {
+            var cuaHang = await DocHoacTaoMacDinhAsync(KHOA_CUA_HANG, "Cấu hình thông tin Đại lý và 2 chi nhánh Nguyệt Cát", () => new CauHinhCuaHang());
+            cuaHang.MaCuaHang = ChuanHoaMaCuaHang(cuaHang.MaCuaHang);
+            return cuaHang;
+        }
+
+        public string TaoAnhQrUrlBase64(string url)
+        {
+            string noiDung = string.IsNullOrWhiteSpace(url) ? "https://nguyetcat.vn" : url.Trim();
+            using var qrGenerator = new QRCodeGenerator();
+            using QRCodeData qrData = qrGenerator.CreateQrCode(noiDung, QRCodeGenerator.ECCLevel.M);
+            using var pngQr = new PngByteQRCode(qrData);
+            return "data:image/png;base64," + Convert.ToBase64String(pngQr.GetGraphic(8));
+        }
+
+        private static string ChuanHoaMaCuaHang(string? maTho)
+        {
+            string chuan = Regex.Replace((maTho ?? string.Empty).Trim().ToUpperInvariant(), @"[^A-Z0-9\-_]", "");
+            if (string.IsNullOrWhiteSpace(chuan)) return "NGUYETCAT";
+            return chuan.Length > 32 ? chuan[..32] : chuan;
+        }
+
         public Task<(bool ThanhCong, string ThongBao)> LuuCauHinhMoMoAsync(CauHinhThanhToanQr model, int? maNdCapNhat = null)
         {
             string stk = Regex.Replace(model.SoTaiKhoanMoMo ?? string.Empty, @"\D", "");
@@ -143,6 +166,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             var chuan = new CauHinhCuaHang
             {
+                MaCuaHang = ChuanHoaMaCuaHang(model.MaCuaHang),
                 TenDaiLy = model.TenDaiLy.Trim(),
                 Hotline = model.Hotline.Trim(),
                 EmailLienHe = ChuanHoaChuoi(model.EmailLienHe, "cskh@nguyetcat.vn"),

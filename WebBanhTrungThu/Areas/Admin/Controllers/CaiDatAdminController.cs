@@ -27,6 +27,12 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
         public async Task<IActionResult> Index(string? muc = "hanghoa")
         {
             var vm = await _dichVuCaiDat.XayDungTrangCaiDatAsync(muc);
+            string maCuaHang = string.IsNullOrWhiteSpace(vm.CauHinhCuaHang.MaCuaHang)
+                ? "NGUYETCAT"
+                : vm.CauHinhCuaHang.MaCuaHang.Trim().ToUpperInvariant();
+            string baseUrl = $"{Request.Scheme}://{Request.Host}";
+            vm.UrlDangNhapPosMobile = $"{baseUrl}/Admin/BanHangPos/DangNhap?maCuaHang={Uri.EscapeDataString(maCuaHang)}";
+            vm.AnhQrDangNhapPosBase64 = _dichVuCaiDat.TaoAnhQrUrlBase64(vm.UrlDangNhapPosMobile);
             return View(vm);
         }
 

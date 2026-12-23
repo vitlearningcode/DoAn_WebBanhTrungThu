@@ -19,6 +19,8 @@ namespace WebBanhTrungThu.Services.CoSo
     /// </summary>
     public abstract class DichVuCoSo : IDichVuCoSo
     {
+        private static readonly TimeZoneInfo _vnTimeZone = KhoiTaoMuiGioVietNam();
+
         protected readonly CSDLBanhTrungThuContext _context;
         protected CSDLBanhTrungThuContext _db => _context;
 
@@ -27,15 +29,43 @@ namespace WebBanhTrungThu.Services.CoSo
             _context = context;
         }
 
-        /// <summary>
-        /// Lấy thời gian hệ thống hiện tại.
-        /// </summary>
-        public virtual DateTime LayThoiGianHeThong() => DateTime.Now;
+        private static TimeZoneInfo KhoiTaoMuiGioVietNam()
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+            }
+            catch
+            {
+                try
+                {
+                    return TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+                }
+                catch
+                {
+                    return TimeZoneInfo.CreateCustomTimeZone(
+                        "VN_UTC7",
+                        TimeSpan.FromHours(7),
+                        "Vietnam Standard Time",
+                        "Vietnam Standard Time");
+                }
+            }
+        }
 
         /// <summary>
-        /// Lấy ngày hiện tại kiểu DateOnly phục vụ đối chiếu hạn sử dụng lô bánh FEFO.
+        /// Lấy thời gian Việt Nam (UTC+7) ổn định trên cả Windows lẫn Linux/Cloud UTC.
         /// </summary>
-        public virtual DateOnly LayNgayHienTai() => DateOnly.FromDateTime(DateTime.Today);
+        public static DateTime LayGioVietNamHienTai() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _vnTimeZone);
+
+        /// <summary>
+        /// Lấy thời gian hệ thống hiện tại theo múi giờ Việt Nam (UTC+7).
+        /// </summary>
+        public virtual DateTime LayThoiGianHeThong() => LayGioVietNamHienTai();
+
+        /// <summary>
+        /// Lấy ngày hiện tại kiểu DateOnly theo múi giờ Việt Nam (UTC+7) phục vụ đối chiếu hạn sử dụng lô bánh FEFO.
+        /// </summary>
+        public virtual DateOnly LayNgayHienTai() => DateOnly.FromDateTime(LayGioVietNamHienTai());
 
         /// <summary>
         /// Chuẩn hóa chuỗi đầu vào (Trim khoảng trắng thừa, trả về giá trị mặc định nếu rỗng).

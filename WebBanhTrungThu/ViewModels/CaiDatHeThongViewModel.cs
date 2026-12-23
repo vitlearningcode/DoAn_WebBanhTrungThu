@@ -6,6 +6,7 @@ namespace WebBanhTrungThu.ViewModels
 {
     public class CauHinhCuaHang
     {
+        public string MaCuaHang { get; set; } = "NGUYETCAT";
         public string TenDaiLy { get; set; } = "Đại Lý Phân Phối Bánh Trung Thu Nguyệt Cát";
         public string Hotline { get; set; } = "1900 6886 – 0909 123 456";
         public string EmailLienHe { get; set; } = "cskh@nguyetcat.vn";
@@ -53,6 +54,8 @@ namespace WebBanhTrungThu.ViewModels
         public CauHinhThanhToanQr CauHinhQr { get; set; } = new();
         public string AnhQrMauBase64 { get; set; } = string.Empty;
         public string NoiDungCkMau { get; set; } = "NGUYETCAT TT2026-8888";
+        public string UrlDangNhapPosMobile { get; set; } = string.Empty;
+        public string AnhQrDangNhapPosBase64 { get; set; } = string.Empty;
         public CauHinhCuaHang CauHinhCuaHang { get; set; } = new();
         public CauHinhVanChuyen CauHinhVanChuyen { get; set; } = new();
         public CauHinhHoiVienVip CauHinhHoiVienVip { get; set; } = new();
