@@ -174,7 +174,15 @@ namespace WebBanhTrungThu.ViewModels
         public int SoNhanVienDaThietLapLuong { get; set; }
         public int SoNhanVienDangLam { get; set; }
         public int SoLichTuanNay { get; set; }
+        public string? TuKhoa { get; set; }
+        public string LocTrangThai { get; set; } = "ALL";
+        public int? MaBlChon { get; set; }
+        public DateOnly DauTuanMacDinh { get; set; }
+        public DateOnly CuoiTuanMacDinh { get; set; }
+        public DateOnly DauThangMacDinh { get; set; }
+        public DateOnly CuoiThangMacDinh { get; set; }
         public List<BangLuongItemViewModel> DanhSachBangLuong { get; set; } = new();
+        public BangLuongChiTietViewModel? BangLuongDangChon { get; set; }
     }
 
     public class BangLuongItemViewModel
@@ -188,7 +196,80 @@ namespace WebBanhTrungThu.ViewModels
         public string TrangThai { get; set; } = "TAM_TINH";
         public int SoNhanVien { get; set; }
         public int? MaPhieuChi { get; set; }
+        public string? MaPhieuChiHienThi { get; set; }
         public DateTime NgayTao { get; set; }
         public DateTime? NgayChi { get; set; }
+    }
+
+    public class BangLuongChiTietViewModel
+    {
+        public int MaBl { get; set; }
+        public string MaCodeBl { get; set; } = string.Empty;
+        public string TenBangLuong { get; set; } = string.Empty;
+        public DateOnly TuNgay { get; set; }
+        public DateOnly DenNgay { get; set; }
+        public decimal TongQuyLuong { get; set; }
+        public string TrangThai { get; set; } = "TAM_TINH";
+        public int? MaPhieuChi { get; set; }
+        public string? MaPhieuChiHienThi { get; set; }
+        public string? PhuongThucChi { get; set; }
+        public DateTime NgayTao { get; set; }
+        public DateTime? NgayChi { get; set; }
+        public string? TenNguoiLap { get; set; }
+        public int TongSoCa { get; set; }
+        public decimal TongGioCong { get; set; }
+        public decimal TongLuongCoBan { get; set; }
+        public decimal TongDoanhSoPos { get; set; }
+        public decimal TongTienHoaHong { get; set; }
+        public decimal TongThuongPhuCap { get; set; }
+        public decimal TongKhauTru { get; set; }
+        public List<ChiTietBangLuongItemViewModel> DanhSachChiTiet { get; set; } = new();
+    }
+
+    public class ChiTietBangLuongItemViewModel
+    {
+        public int MaCtbl { get; set; }
+        public int MaBl { get; set; }
+        public int MaNv { get; set; }
+        public string MaCodeNv { get; set; } = string.Empty;
+        public string HoTen { get; set; } = string.Empty;
+        public string ChucVu { get; set; } = string.Empty;
+        public string ChiNhanh { get; set; } = string.Empty;
+        public string LoaiLuong { get; set; } = string.Empty;
+        public decimal MucLuong { get; set; }
+        public decimal PhanTramHoaHongPos { get; set; }
+        public int SoCaLam { get; set; }
+        public decimal TongGioCong { get; set; }
+        public decimal LuongCoBan { get; set; }
+        public decimal DoanhSoPos { get; set; }
+        public decimal TienHoaHong { get; set; }
+        public decimal ThuongPhuCap { get; set; }
+        public decimal KhauTru { get; set; }
+        public decimal ThucLinh { get; set; }
+        public string? GhiChu { get; set; }
+    }
+
+    public class InPhieuLuongViewModel
+    {
+        public BangLuongChiTietViewModel BangLuong { get; set; } = new();
+        public List<ChiTietBangLuongItemViewModel> DanhSachPhieuIn { get; set; } = new();
+        public bool LaInCaNhan { get; set; }
+        public DateTime NgayIn { get; set; }
+    }
+
+    public class TaoBangLuongRequest
+    {
+        public string TenBangLuong { get; set; } = string.Empty;
+        public string TuNgay { get; set; } = string.Empty;
+        public string DenNgay { get; set; } = string.Empty;
+    }
+
+    public class CapNhatChiTietLuongRequest
+    {
+        public int MaCtbl { get; set; }
+        public int MaBl { get; set; }
+        public decimal ThuongPhuCap { get; set; }
+        public decimal KhauTru { get; set; }
+        public string? GhiChu { get; set; }
     }
 }

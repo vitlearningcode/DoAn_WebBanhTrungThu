@@ -259,4 +259,73 @@
             });
         });
     }
+
+    // 6. Modal Tạo bảng lương - nút chọn nhanh Tuần này / Tháng này
+    document.querySelectorAll(".btn-chon-ky-luong").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const inpTen = document.getElementById("inpTenBangLuong");
+            const inpTu = document.getElementById("inpBlTuNgay");
+            const inpDen = document.getElementById("inpBlDenNgay");
+            if (inpTen) inpTen.value = this.getAttribute("data-ten") || "";
+            if (inpTu) inpTu.value = this.getAttribute("data-tu") || "";
+            if (inpDen) inpDen.value = this.getAttribute("data-den") || "";
+        });
+    });
+
+    // 7. Modal Điều chỉnh thưởng / khấu trừ chi tiết bảng lương
+    const modalCtblEl = document.getElementById("modalSuaChiTietLuong");
+    if (modalCtblEl && typeof bootstrap !== "undefined") {
+        const modalCtbl = new bootstrap.Modal(modalCtblEl);
+        const inpMaCtbl = document.getElementById("inpCtblMaCtbl");
+        const inpMaBl = document.getElementById("inpCtblMaBl");
+        const phuDeCtbl = document.getElementById("phuDeModalCtbl");
+        const inpThuong = document.getElementById("inpCtblThuong");
+        const inpKhauTru = document.getElementById("inpCtblKhauTru");
+        const inpGhiChu = document.getElementById("inpCtblGhiChu");
+
+        document.querySelectorAll(".btn-sua-ctbl").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                if (inpMaCtbl) inpMaCtbl.value = this.getAttribute("data-ma-ctbl") || "0";
+                if (inpMaBl) inpMaBl.value = this.getAttribute("data-ma-bl") || "0";
+                if (phuDeCtbl) phuDeCtbl.textContent = this.getAttribute("data-ten-nv") || "";
+                if (inpThuong) inpThuong.value = this.getAttribute("data-thuong") || "0";
+                if (inpKhauTru) inpKhauTru.value = this.getAttribute("data-khau-tru") || "0";
+                if (inpGhiChu) inpGhiChu.value = this.getAttribute("data-ghi-chu") || "";
+                modalCtbl.show();
+            });
+        });
+    }
+
+    // 8. Modal Thanh toán bảng lương & Ghi Sổ quỹ
+    const modalTtEl = document.getElementById("modalThanhToanBangLuong");
+    if (modalTtEl && typeof bootstrap !== "undefined") {
+        const modalTt = new bootstrap.Modal(modalTtEl);
+        const inpTtMaBl = document.getElementById("inpTtMaBl");
+        const lblTtTenBl = document.getElementById("lblTtTenBl");
+        const lblTtMaPhieuChi = document.getElementById("lblTtMaPhieuChi");
+        const lblTtSoNv = document.getElementById("lblTtSoNv");
+        const lblTtSoTien = document.getElementById("lblTtSoTien");
+
+        document.querySelectorAll(".btn-mo-modal-thanh-toan").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                const maCode = this.getAttribute("data-ma-code") || "";
+                if (inpTtMaBl) inpTtMaBl.value = this.getAttribute("data-ma-bl") || "0";
+                if (lblTtTenBl) lblTtTenBl.textContent = (this.getAttribute("data-ten-bl") || "") + " (" + maCode + ")";
+                if (lblTtMaPhieuChi) lblTtMaPhieuChi.textContent = "PCH-LUONG-" + maCode;
+                if (lblTtSoNv) lblTtSoNv.textContent = (this.getAttribute("data-so-nv") || "0") + " NV";
+                if (lblTtSoTien) lblTtSoTien.textContent = (this.getAttribute("data-so-tien") || "0") + " đ";
+                modalTt.show();
+            });
+        });
+    }
+
+    // 9. Xác nhận trước khi Chốt / Xóa bảng lương
+    document.querySelectorAll("form.form-xac-nhan-hrm").forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+            const msg = this.getAttribute("data-confirm") || "Xác nhận thực hiện thao tác này?";
+            if (!window.confirm(msg)) {
+                e.preventDefault();
+            }
+        });
+    });
 })();

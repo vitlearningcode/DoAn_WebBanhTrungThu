@@ -913,6 +913,117 @@ namespace WebBanhTrungThu.Data
                     await db.SaveChangesAsync();
                 }
             }
+
+            // 4. Seed 1 bảng lương tuần hiện tại (TAM_TINH) nếu bảng BangLuong trống
+            if (!await db.BangLuongs.AnyAsync())
+            {
+                var homNayBl = DateOnly.FromDateTime(DateTime.Today);
+                int buTruThuHaiBl = ((int)homNayBl.DayOfWeek + 6) % 7;
+                var thuHaiBl = homNayBl.AddDays(-buTruThuHaiBl);
+                var chuNhatBl = thuHaiBl.AddDays(6);
+                int soNgayKyBl = chuNhatBl.DayNumber - thuHaiBl.DayNumber + 1;
+
+                var dsNvHoatDong = await db.HoSoNhanViens
+                    .AsNoTracking()
+                    .Include(h => h.MaNdNavigation)
+                    .Include(h => h.ThietLapLuongNv)
+                    .Where(h => h.TrangThaiLamViec == "DANG_LAM_VIEC" && h.MaNdNavigation.TrangThai)
+                    .OrderBy(h => h.MaCodeNv)
+                    .ToListAsync();
+
+                if (dsNvHoatDong.Count > 0)
+                {
+                    var dsLichTuan = await db.LichLamViecs
+                        .AsNoTracking()
+                        .Include(l => l.MaCaNavigation)
+                        .Where(l => l.NgayLam >= thuHaiBl && l.NgayLam <= chuNhatBl)
+                        .ToListAsync();
+
+                    var tuDtBl = thuHaiBl.ToDateTime(TimeOnly.MinValue);
+                    var denDtBlExclusive = chuNhatBl.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+                    var dsDonPosTuan = await db.DonHangs
+                        .AsNoTracking()
+                        .Where(d => d.MaNdLap != null
+                            && d.KenhBan == "POS_TAI_QUAY"
+                            && d.TrangThaiDh != "DA_HUY"
+                            && d.NgayDat >= tuDtBl
+                            && d.NgayDat < denDtBlExclusive)
+                        .Select(d => new { d.MaNdLap, d.TongThanhToanCuoi })
+                        .ToListAsync();
+
+                    var lichTheoNvBl = dsLichTuan.ToLookup(l => l.MaNv);
+                    var doanhSoTheoNdBl = dsDonPosTuan
+                        .GroupBy(d => d.MaNdLap!.Value)
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.TongThanhToanCuoi));
+
+                    var blSeed = new BangLuong
+                    {
+                        MaCodeBl = $"BL-{thuHaiBl:yyyyMM}-001",
+                        TenBangLuong = "Bảng lương tuần hiện tại",
+                        TuNgay = thuHaiBl,
+                        DenNgay = chuNhatBl,
+                        TrangThai = "TAM_TINH",
+                        MaPhieuChi = null,
+                        MaNdLap = nv001?.MaNd,
+                        NgayTao = DateTime.Now
+                    };
+
+                    decimal tongQuy = 0m;
+                    foreach (var nv in dsNvHoatDong)
+                    {
+                        var cacLich = lichTheoNvBl[nv.MaNv].ToList();
+                        int soCa = cacLich.Count;
+                        decimal tongGio = cacLich.Sum(l => l.MaCaNavigation.SoGioCong);
+                        var tll = nv.ThietLapLuongNv;
+
+                        decimal luongCoBan = 0m;
+                        decimal doanhSoPos = doanhSoTheoNdBl.TryGetValue(nv.MaNd, out var ds) ? ds : 0m;
+                        decimal tienHoaHong = 0m;
+                        decimal phuCap = 0m;
+                        string? ghiChu = null;
+
+                        if (tll == null)
+                        {
+                            ghiChu = "Chưa thiết lập lương";
+                        }
+                        else
+                        {
+                            luongCoBan = (tll.LoaiLuong ?? "THEO_CA").ToUpperInvariant() switch
+                            {
+                                "THEO_GIO" => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.SoGioCong * l.MaCaNavigation.HeSoLuong), 0),
+                                "CO_DINH" => soNgayKyBl >= 26
+                                    ? Math.Round(tll.MucLuong, 0)
+                                    : Math.Round(tll.MucLuong * soNgayKyBl / 30m, 0),
+                                _ => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.HeSoLuong), 0)
+                            };
+                            tienHoaHong = Math.Round(doanhSoPos * (tll.PhanTramHoaHongPos / 100m), 0);
+                            phuCap = Math.Round(tll.PhuCap, 0);
+                        }
+
+                        decimal thucLinh = Math.Max(0m, luongCoBan + tienHoaHong + phuCap);
+                        tongQuy += thucLinh;
+
+                        blSeed.ChiTietBangLuongs.Add(new ChiTietBangLuong
+                        {
+                            MaNv = nv.MaNv,
+                            SoCaLam = soCa,
+                            TongGioCong = tongGio,
+                            LuongCoBan = luongCoBan,
+                            DoanhSoPos = doanhSoPos,
+                            TienHoaHong = tienHoaHong,
+                            ThuongPhuCap = phuCap,
+                            KhauTru = 0m,
+                            ThucLinh = thucLinh,
+                            GhiChu = ghiChu
+                        });
+                    }
+
+                    blSeed.TongQuyLuong = tongQuy;
+                    db.BangLuongs.Add(blSeed);
+                    await db.SaveChangesAsync();
+                }
+            }
         }
     }
 }

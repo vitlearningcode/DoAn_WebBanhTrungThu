@@ -1,0 +1,180 @@
+@model WebBanhTrungThu.ViewModels.BangLuongTrangViewModel
+@{
+    string dauTuanIso = Model.DauTuanMacDinh.ToString("yyyy-MM-dd");
+    string cuoiTuanIso = Model.CuoiTuanMacDinh.ToString("yyyy-MM-dd");
+    string dauThangIso = Model.DauThangMacDinh.ToString("yyyy-MM-dd");
+    string cuoiThangIso = Model.CuoiThangMacDinh.ToString("yyyy-MM-dd");
+}
+
+<!-- 1. Modal Tạo Bảng Lương Mới -->
+<div class="modal fade" id="modalTaoBangLuong" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" action="/Admin/NhanVienAdmin/TaoBangLuong" id="formTaoBangLuong">
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-primary text-white py-2 px-3">
+                    <h5 class="modal-title fs-6 fw-bold mb-0">
+                        <i class="bi bi-plus-circle me-1"></i>Tạo kỳ bảng lương mới
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-dark mb-1">Chọn nhanh kỳ tính lương</label>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-chon-ky-luong"
+                                    data-ten="Bảng lương tuần @Model.DauTuanMacDinh.ToString("dd/MM") - @Model.CuoiTuanMacDinh.ToString("dd/MM")"
+                                    data-tu="@dauTuanIso" data-den="@cuoiTuanIso">
+                                <i class="bi bi-calendar-week me-1"></i>Tuần này
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-chon-ky-luong"
+                                    data-ten="Bảng lương tháng @Model.DauThangMacDinh.ToString("MM/yyyy")"
+                                    data-tu="@dauThangIso" data-den="@cuoiThangIso">
+                                <i class="bi bi-calendar-month me-1"></i>Tháng này
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="inpTenBangLuong">Tên bảng lương <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" id="inpTenBangLuong" name="TenBangLuong"
+                               value="Bảng lương tháng @Model.DauThangMacDinh.ToString("MM/yyyy")"
+                               maxlength="200" required />
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="inpBlTuNgay">Từ ngày <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control form-control-sm" id="inpBlTuNgay" name="TuNgay" value="@dauThangIso" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="inpBlDenNgay">Đến ngày <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control form-control-sm" id="inpBlDenNgay" name="DenNgay" value="@cuoiThangIso" required />
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border mt-3 mb-0 py-2 px-3 small text-muted">
+                        <i class="bi bi-info-circle text-primary me-1"></i>
+                        Hệ thống tự động tổng hợp lịch làm việc (<code>LichLamViec</code>), thiết lập lương (<code>ThietLapLuongNv</code>) và doanh số bán tại quầy (<code>DonHang POS</code>) của toàn bộ nhân viên đang làm việc.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                        <i class="bi bi-check-lg me-1"></i>Khởi tạo &amp; Tính lương
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Modal Chỉnh Sửa Thưởng / Khấu Trừ Chi Tiết Lương -->
+<div class="modal fade" id="modalSuaChiTietLuong" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" action="/Admin/NhanVienAdmin/CapNhatChiTietLuong" id="formSuaChiTietLuong">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="MaCtbl" id="inpCtblMaCtbl" />
+                <input type="hidden" name="MaBl" id="inpCtblMaBl" />
+                <div class="modal-header bg-primary text-white py-2 px-3">
+                    <div>
+                        <h5 class="modal-title fs-6 fw-bold mb-0">
+                            <i class="bi bi-pencil-square me-1"></i>Điều chỉnh thưởng &amp; khấu trừ
+                        </h5>
+                        <div class="small opacity-75" id="phuDeModalCtbl">Nhân viên</div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="inpCtblThuong">Thưởng / Phụ cấp (VNĐ)</label>
+                            <input type="number" min="0" step="1000" class="form-control form-control-sm text-end so-tien"
+                                   id="inpCtblThuong" name="ThuongPhuCap" value="0" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" for="inpCtblKhauTru">Khấu trừ (VNĐ)</label>
+                            <input type="number" min="0" step="1000" class="form-control form-control-sm text-end so-tien"
+                                   id="inpCtblKhauTru" name="KhauTru" value="0" required />
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-semibold" for="inpCtblGhiChu">Ghi chú điều chỉnh</label>
+                        <textarea class="form-control form-control-sm" id="inpCtblGhiChu" name="GhiChu" rows="2" maxlength="300"
+                                  placeholder="VD: Thưởng doanh số cao điểm, tạm ứng, đi trễ..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                        <i class="bi bi-save me-1"></i>Lưu &amp; Tính lại thực lĩnh
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Modal Thanh Toán & Ghi Phiếu Chi Sổ Quỹ -->
+<div class="modal fade" id="modalThanhToanBangLuong" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" action="/Admin/NhanVienAdmin/ThanhToanBangLuong" id="formThanhToanBangLuong">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="maBl" id="inpTtMaBl" />
+                <div class="modal-header bg-success text-white py-2 px-3">
+                    <h5 class="modal-title fs-6 fw-bold mb-0">
+                        <i class="bi bi-cash-coin me-1"></i>Thanh toán lương &amp; Ghi Sổ quỹ
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="p-3 rounded border bg-light mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Bảng lương:</span>
+                            <strong class="text-dark" id="lblTtTenBl">-</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Mã phiếu chi tự động:</span>
+                            <strong class="text-success" id="lblTtMaPhieuChi">PCH-LUONG-...</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Số lượng nhân viên:</span>
+                            <strong class="text-dark so-tien" id="lblTtSoNv">0 NV</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+                            <span class="fw-bold text-dark">Tổng tiền chi trả:</span>
+                            <strong class="fs-5 text-success so-tien" id="lblTtSoTien">0 đ</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold d-block">Phương thức chi tiền</label>
+                        <div class="d-flex gap-3">
+                            <label class="form-check d-flex align-items-center gap-2 border rounded px-3 py-2 flex-fill mb-0" style="cursor: pointer;">
+                                <input class="form-check-input m-0" type="radio" name="phuongThuc" value="CHUYEN_KHOAN" checked />
+                                <span class="small fw-semibold"><i class="bi bi-bank text-primary me-1"></i>Chuyển khoản</span>
+                            </label>
+                            <label class="form-check d-flex align-items-center gap-2 border rounded px-3 py-2 flex-fill mb-0" style="cursor: pointer;">
+                                <input class="form-check-input m-0" type="radio" name="phuongThuc" value="TIEN_MAT" />
+                                <span class="small fw-semibold"><i class="bi bi-cash-stack text-success me-1"></i>Tiền mặt</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning small py-2 px-3 mb-0 mt-3" style="border: 1px solid #FDE68A;">
+                        <i class="bi bi-shield-check me-1"></i>
+                        Thao tác chạy trong giao dịch ACID. Hệ thống chỉ tạo duy nhất 1 phiếu chi trên Sổ quỹ và khóa vĩnh viễn bảng lương ở trạng thái <strong>Đã chi</strong>.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Xác nhận chi lương
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

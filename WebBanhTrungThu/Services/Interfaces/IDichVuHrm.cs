@@ -25,6 +25,27 @@ namespace WebBanhTrungThu.Services.Interfaces
 
         Task<(bool Ok, string ThongBao)> LuuThietLapLuongAsync(LuuThietLapLuongRequest req);
 
-        Task<BangLuongTrangViewModel> XayDungTrangBangLuongAsync();
+        Task<BangLuongTrangViewModel> XayDungTrangBangLuongAsync(
+            string? tuKhoa = null,
+            string locTrangThai = "ALL",
+            int? maBlChon = null);
+
+        Task<(bool Ok, string ThongBao, int? MaBlMoi)> TaoBangLuongAsync(
+            TaoBangLuongRequest req,
+            int? maNdLap);
+
+        Task<(bool Ok, string ThongBao)> CapNhatChiTietLuongAsync(CapNhatChiTietLuongRequest req);
+
+        Task<(bool Ok, string ThongBao)> TinhLaiBangLuongAsync(int maBl);
+
+        Task<(bool Ok, string ThongBao)> ChotBangLuongAsync(int maBl);
+
+        Task<(bool Ok, string ThongBao)> ThanhToanBangLuongAsync(int maBl, string phuongThuc);
+
+        Task<(bool Ok, string ThongBao)> XoaBangLuongAsync(int maBl);
+
+        Task<(byte[]? NoiDung, string TenFile, string? Loi)> XuatExcelBangLuongAsync(int maBl);
+
+        Task<InPhieuLuongViewModel?> XayDungTrangInPhieuLuongAsync(int maBl, int? maCtbl = null);
     }
 }

@@ -648,18 +648,62 @@ namespace WebBanhTrungThu.Services.QuanTri
             return (true, $"Đã lưu thiết lập lương cho nhân viên {nv.MaNdNavigation?.HoTen ?? nv.MaCodeNv}.");
         }
 
-        public async Task<BangLuongTrangViewModel> XayDungTrangBangLuongAsync()
+        public async Task<BangLuongTrangViewModel> XayDungTrangBangLuongAsync(
+            string? tuKhoa = null,
+            string locTrangThai = "ALL",
+            int? maBlChon = null)
         {
             var homNay = LayNgayHienTai();
             var dauTuan = LayThuHaiCuaTuan(homNay);
             var cuoiTuan = dauTuan.AddDays(6);
+            var dauThang = new DateOnly(homNay.Year, homNay.Month, 1);
+            var cuoiThang = dauThang.AddMonths(1).AddDays(-1);
 
-            var dsBang = await _db.BangLuongs
+            string ttChuan = (locTrangThai ?? "ALL").Trim().ToUpperInvariant();
+            if (ttChuan != "TAM_TINH" && ttChuan != "DA_CHOT" && ttChuan != "DA_CHI")
+            {
+                ttChuan = "ALL";
+            }
+            string tkChuan = ChuanHoaChuoi(tuKhoa);
+
+            var dsBangAll = await _db.BangLuongs
                 .AsNoTracking()
                 .Include(b => b.ChiTietBangLuongs)
+                .Include(b => b.MaPhieuChiNavigation)
                 .OrderByDescending(b => b.NgayTao)
                 .ThenByDescending(b => b.MaBl)
                 .ToListAsync();
+
+            var dsBangLoc = dsBangAll.AsEnumerable();
+            if (ttChuan != "ALL")
+            {
+                dsBangLoc = dsBangLoc.Where(b => string.Equals(b.TrangThai, ttChuan, StringComparison.OrdinalIgnoreCase));
+            }
+            if (!string.IsNullOrWhiteSpace(tkChuan))
+            {
+                dsBangLoc = dsBangLoc.Where(b =>
+                    b.MaCodeBl.Contains(tkChuan, StringComparison.OrdinalIgnoreCase)
+                    || b.TenBangLuong.Contains(tkChuan, StringComparison.OrdinalIgnoreCase)
+                    || (b.MaPhieuChiNavigation?.MaPhieuHienThi ?? string.Empty).Contains(tkChuan, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var danhSachHienThi = dsBangLoc.ToList();
+
+            int? maBlThucChon = null;
+            if (maBlChon.HasValue && dsBangAll.Any(b => b.MaBl == maBlChon.Value))
+            {
+                maBlThucChon = maBlChon.Value;
+            }
+            else if (danhSachHienThi.Count > 0)
+            {
+                maBlThucChon = danhSachHienThi[0].MaBl;
+            }
+
+            BangLuongChiTietViewModel? chiTietDangChon = null;
+            if (maBlThucChon.HasValue)
+            {
+                chiTietDangChon = await TaiChiTietBangLuongViewModelAsync(maBlThucChon.Value);
+            }
 
             var soNvDangLam = await _db.HoSoNhanViens
                 .AsNoTracking()
@@ -678,15 +722,22 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             return new BangLuongTrangViewModel
             {
-                TongBangLuong = dsBang.Count,
-                SoTamTinh = dsBang.Count(b => b.TrangThai == "TAM_TINH"),
-                SoDaChot = dsBang.Count(b => b.TrangThai == "DA_CHOT"),
-                SoDaChi = dsBang.Count(b => b.TrangThai == "DA_CHI"),
-                TongQuyLuongDaChi = dsBang.Where(b => b.TrangThai == "DA_CHI").Sum(b => b.TongQuyLuong),
+                TongBangLuong = dsBangAll.Count,
+                SoTamTinh = dsBangAll.Count(b => b.TrangThai == "TAM_TINH"),
+                SoDaChot = dsBangAll.Count(b => b.TrangThai == "DA_CHOT"),
+                SoDaChi = dsBangAll.Count(b => b.TrangThai == "DA_CHI"),
+                TongQuyLuongDaChi = dsBangAll.Where(b => b.TrangThai == "DA_CHI").Sum(b => b.TongQuyLuong),
                 SoNhanVienDaThietLapLuong = soNvCoLuong,
                 SoNhanVienDangLam = soNvDangLam,
                 SoLichTuanNay = soLichTuanNay,
-                DanhSachBangLuong = dsBang.Select(b => new BangLuongItemViewModel
+                TuKhoa = tuKhoa,
+                LocTrangThai = ttChuan,
+                MaBlChon = maBlThucChon,
+                DauTuanMacDinh = dauTuan,
+                CuoiTuanMacDinh = cuoiTuan,
+                DauThangMacDinh = dauThang,
+                CuoiThangMacDinh = cuoiThang,
+                DanhSachBangLuong = danhSachHienThi.Select(b => new BangLuongItemViewModel
                 {
                     MaBl = b.MaBl,
                     MaCodeBl = b.MaCodeBl,
@@ -697,11 +748,602 @@ namespace WebBanhTrungThu.Services.QuanTri
                     TrangThai = b.TrangThai,
                     SoNhanVien = b.ChiTietBangLuongs.Count,
                     MaPhieuChi = b.MaPhieuChi,
+                    MaPhieuChiHienThi = b.MaPhieuChiNavigation?.MaPhieuHienThi,
                     NgayTao = b.NgayTao,
                     NgayChi = b.NgayChi
-                }).ToList()
+                }).ToList(),
+                BangLuongDangChon = chiTietDangChon
             };
         }
+
+        public async Task<(bool Ok, string ThongBao, int? MaBlMoi)> TaoBangLuongAsync(
+            TaoBangLuongRequest req,
+            int? maNdLap)
+        {
+            string ten = ChuanHoaChuoi(req.TenBangLuong);
+            if (string.IsNullOrWhiteSpace(ten))
+            {
+                return (false, "Vui lòng nhập tên bảng lương.", null);
+            }
+            if (ten.Length > 200) ten = ten[..200];
+
+            if (!DateOnly.TryParseExact(req.TuNgay?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var tuNgay)
+                || !DateOnly.TryParseExact(req.DenNgay?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var denNgay))
+            {
+                return (false, "Khoảng ngày tính lương không hợp lệ (định dạng yyyy-MM-dd).", null);
+            }
+
+            if (denNgay < tuNgay)
+            {
+                return (false, "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", null);
+            }
+
+            return await ThucThiTrongGiaoDichAsync<(bool Ok, string ThongBao, int? MaBlMoi)>(async () =>
+            {
+                var dsTinhToan = await TinhChiTietLuongNhanVienAsync(tuNgay, denNgay);
+                if (dsTinhToan.Count == 0)
+                {
+                    return (false, "Không có nhân viên đang làm việc để tạo bảng lương.", null);
+                }
+
+                string prefix = $"BL-{tuNgay:yyyyMM}-";
+                var maCu = await _db.BangLuongs
+                    .AsNoTracking()
+                    .Where(b => b.MaCodeBl.StartsWith(prefix))
+                    .Select(b => b.MaCodeBl)
+                    .ToListAsync();
+
+                int maxSeq = 0;
+                foreach (var code in maCu)
+                {
+                    if (code.Length > prefix.Length && int.TryParse(code[prefix.Length..], out int seq) && seq > maxSeq)
+                    {
+                        maxSeq = seq;
+                    }
+                }
+                string maCodeBl = $"{prefix}{(maxSeq + 1):D3}";
+
+                var now = LayThoiGianHeThong();
+                var bl = new BangLuong
+                {
+                    MaCodeBl = maCodeBl,
+                    TenBangLuong = ten,
+                    TuNgay = tuNgay,
+                    DenNgay = denNgay,
+                    TrangThai = "TAM_TINH",
+                    MaNdLap = maNdLap,
+                    NgayTao = now,
+                    TongQuyLuong = dsTinhToan.Sum(x => x.ThucLinh)
+                };
+
+                foreach (var ct in dsTinhToan)
+                {
+                    bl.ChiTietBangLuongs.Add(new ChiTietBangLuong
+                    {
+                        MaNv = ct.MaNv,
+                        SoCaLam = ct.SoCaLam,
+                        TongGioCong = ct.TongGioCong,
+                        LuongCoBan = ct.LuongCoBan,
+                        DoanhSoPos = ct.DoanhSoPos,
+                        TienHoaHong = ct.TienHoaHong,
+                        ThuongPhuCap = ct.ThuongPhuCap,
+                        KhauTru = 0m,
+                        ThucLinh = ct.ThucLinh,
+                        GhiChu = ct.GhiChu
+                    });
+                }
+
+                _db.BangLuongs.Add(bl);
+                await _db.SaveChangesAsync();
+
+                return (true, $"Đã tạo bảng lương {maCodeBl} ({dsTinhToan.Count} nhân viên, tổng quỹ {bl.TongQuyLuong:N0} đ).", bl.MaBl);
+            });
+        }
+
+        public async Task<(bool Ok, string ThongBao)> CapNhatChiTietLuongAsync(CapNhatChiTietLuongRequest req)
+        {
+            if (req.ThuongPhuCap < 0 || req.KhauTru < 0)
+            {
+                return (false, "Thưởng/phụ cấp và khấu trừ không được nhỏ hơn 0.");
+            }
+
+            return await ThucThiTrongGiaoDichAsync(async () =>
+            {
+                var bl = await _db.BangLuongs
+                    .Include(b => b.ChiTietBangLuongs)
+                    .FirstOrDefaultAsync(b => b.MaBl == req.MaBl);
+                if (bl == null)
+                {
+                    return (false, "Không tìm thấy bảng lương.");
+                }
+                if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false, "Chỉ được chỉnh sửa thưởng/khấu trừ khi bảng lương ở trạng thái Tạm tính.");
+                }
+
+                var ct = bl.ChiTietBangLuongs.FirstOrDefault(x => x.MaCtbl == req.MaCtbl);
+                if (ct == null)
+                {
+                    return (false, "Không tìm thấy dòng chi tiết lương nhân viên.");
+                }
+
+                ct.ThuongPhuCap = Math.Round(req.ThuongPhuCap, 0);
+                ct.KhauTru = Math.Round(req.KhauTru, 0);
+                string? ghiChu = string.IsNullOrWhiteSpace(req.GhiChu) ? null : req.GhiChu.Trim();
+                if (ghiChu != null && ghiChu.Length > 300) ghiChu = ghiChu[..300];
+                ct.GhiChu = ghiChu;
+                ct.ThucLinh = Math.Max(0m, ct.LuongCoBan + ct.TienHoaHong + ct.ThuongPhuCap - ct.KhauTru);
+
+                bl.TongQuyLuong = bl.ChiTietBangLuongs.Sum(x => x.ThucLinh);
+                await _db.SaveChangesAsync();
+
+                return (true, $"Đã cập nhật chi tiết lương. Tổng quỹ bảng lương {bl.MaCodeBl}: {bl.TongQuyLuong:N0} đ.");
+            });
+        }
+
+        public async Task<(bool Ok, string ThongBao)> TinhLaiBangLuongAsync(int maBl)
+        {
+            return await ThucThiTrongGiaoDichAsync(async () =>
+            {
+                var bl = await _db.BangLuongs
+                    .Include(b => b.ChiTietBangLuongs)
+                    .FirstOrDefaultAsync(b => b.MaBl == maBl);
+                if (bl == null)
+                {
+                    return (false, "Không tìm thấy bảng lương.");
+                }
+                if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false, "Chỉ được tính lại bảng lương ở trạng thái Tạm tính.");
+                }
+
+                var dsMoi = await TinhChiTietLuongNhanVienAsync(bl.TuNgay, bl.DenNgay);
+                var mapCu = bl.ChiTietBangLuongs.ToDictionary(x => x.MaNv);
+
+                foreach (var tinh in dsMoi)
+                {
+                    if (mapCu.TryGetValue(tinh.MaNv, out var ctCu))
+                    {
+                        ctCu.SoCaLam = tinh.SoCaLam;
+                        ctCu.TongGioCong = tinh.TongGioCong;
+                        ctCu.LuongCoBan = tinh.LuongCoBan;
+                        ctCu.DoanhSoPos = tinh.DoanhSoPos;
+                        ctCu.TienHoaHong = tinh.TienHoaHong;
+                        ctCu.ThuongPhuCap = tinh.ThuongPhuCap;
+                        if (string.IsNullOrWhiteSpace(ctCu.GhiChu))
+                        {
+                            ctCu.GhiChu = tinh.GhiChu;
+                        }
+                        ctCu.ThucLinh = Math.Max(0m, ctCu.LuongCoBan + ctCu.TienHoaHong + ctCu.ThuongPhuCap - ctCu.KhauTru);
+                    }
+                    else
+                    {
+                        bl.ChiTietBangLuongs.Add(new ChiTietBangLuong
+                        {
+                            MaNv = tinh.MaNv,
+                            SoCaLam = tinh.SoCaLam,
+                            TongGioCong = tinh.TongGioCong,
+                            LuongCoBan = tinh.LuongCoBan,
+                            DoanhSoPos = tinh.DoanhSoPos,
+                            TienHoaHong = tinh.TienHoaHong,
+                            ThuongPhuCap = tinh.ThuongPhuCap,
+                            KhauTru = 0m,
+                            ThucLinh = tinh.ThucLinh,
+                            GhiChu = tinh.GhiChu
+                        });
+                    }
+                }
+
+                bl.TongQuyLuong = bl.ChiTietBangLuongs.Sum(x => x.ThucLinh);
+                await _db.SaveChangesAsync();
+
+                return (true, $"Đã tính lại bảng lương {bl.MaCodeBl} theo ca làm việc & doanh số POS mới nhất ({bl.TongQuyLuong:N0} đ).");
+            });
+        }
+
+        public async Task<(bool Ok, string ThongBao)> ChotBangLuongAsync(int maBl)
+        {
+            return await ThucThiTrongGiaoDichAsync(async () =>
+            {
+                var bl = await _db.BangLuongs
+                    .Include(b => b.ChiTietBangLuongs)
+                    .FirstOrDefaultAsync(b => b.MaBl == maBl);
+                if (bl == null)
+                {
+                    return (false, "Không tìm thấy bảng lương.");
+                }
+                if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false, "Chỉ được chốt bảng lương đang ở trạng thái Tạm tính.");
+                }
+                if (bl.ChiTietBangLuongs.Count == 0)
+                {
+                    return (false, "Bảng lương chưa có dữ liệu nhân viên, không thể chốt.");
+                }
+
+                bl.TongQuyLuong = bl.ChiTietBangLuongs.Sum(x => x.ThucLinh);
+                bl.TrangThai = "DA_CHOT";
+                await _db.SaveChangesAsync();
+
+                return (true, $"Đã chốt bảng lương {bl.MaCodeBl}. Số liệu đã được khóa và sẵn sàng chi trả Sổ quỹ.");
+            });
+        }
+
+        public async Task<(bool Ok, string ThongBao)> ThanhToanBangLuongAsync(int maBl, string phuongThuc)
+        {
+            string ptChuan = string.Equals(phuongThuc?.Trim(), "TIEN_MAT", StringComparison.OrdinalIgnoreCase)
+                ? "TIEN_MAT"
+                : "CHUYEN_KHOAN";
+
+            return await ThucThiTrongGiaoDichAsync(async () =>
+            {
+                var bl = await _db.BangLuongs
+                    .Include(b => b.ChiTietBangLuongs)
+                    .FirstOrDefaultAsync(b => b.MaBl == maBl);
+                if (bl == null)
+                {
+                    return (false, "Không tìm thấy bảng lương.");
+                }
+                if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
+                {
+                    return (false, $"Bảng lương {bl.MaCodeBl} đã được chi trả trước đó, không thể tạo phiếu chi trùng.");
+                }
+                if (!string.Equals(bl.TrangThai, "DA_CHOT", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false, "Vui lòng chốt bảng lương (Đã chốt) trước khi thực hiện thanh toán.");
+                }
+
+                string maPhieuHienThi = $"PCH-LUONG-{bl.MaCodeBl}";
+                bool daCoPhieu = await _db.PhieuThuChis.AnyAsync(p => p.MaPhieuHienThi == maPhieuHienThi);
+                if (daCoPhieu)
+                {
+                    return (false, $"Phiếu chi {maPhieuHienThi} đã tồn tại trên Sổ quỹ, hệ thống đã chặn chi trùng.");
+                }
+
+                var now = LayThoiGianHeThong();
+                string ghiChu = $"Thanh toán {bl.TenBangLuong}";
+                if (ghiChu.Length > 500) ghiChu = ghiChu[..500];
+
+                var phieuChi = new PhieuThuChi
+                {
+                    MaPhieuHienThi = maPhieuHienThi,
+                    LoaiPhieu = "CHI",
+                    HangMuc = "Chi trả lương nhân viên",
+                    SoTien = bl.TongQuyLuong,
+                    PhuongThuc = ptChuan,
+                    NguoiNopNhan = $"Tập thể nhân viên ({bl.ChiTietBangLuongs.Count} NV)",
+                    GhiChu = ghiChu,
+                    NgayLap = now
+                };
+
+                _db.PhieuThuChis.Add(phieuChi);
+                await _db.SaveChangesAsync();
+
+                bl.TrangThai = "DA_CHI";
+                bl.MaPhieuChi = phieuChi.MaPhieu;
+                bl.NgayChi = now;
+                await _db.SaveChangesAsync();
+
+                return (true, $"Đã thanh toán bảng lương {bl.MaCodeBl} ({bl.TongQuyLuong:N0} đ) và tạo phiếu chi {maPhieuHienThi} trên Sổ quỹ.");
+            });
+        }
+
+        public async Task<(bool Ok, string ThongBao)> XoaBangLuongAsync(int maBl)
+        {
+            return await ThucThiTrongGiaoDichAsync(async () =>
+            {
+                var bl = await _db.BangLuongs.FirstOrDefaultAsync(b => b.MaBl == maBl);
+                if (bl == null)
+                {
+                    return (false, "Không tìm thấy bảng lương cần xóa.");
+                }
+                if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
+                {
+                    return (false, "Không thể xóa bảng lương đã chốt hoặc đã chi trả tài chính.");
+                }
+
+                string code = bl.MaCodeBl;
+                _db.BangLuongs.Remove(bl);
+                await _db.SaveChangesAsync();
+
+                return (true, $"Đã xóa bảng lương tạm {code}.");
+            });
+        }
+
+        public async Task<(byte[]? NoiDung, string TenFile, string? Loi)> XuatExcelBangLuongAsync(int maBl)
+        {
+            var bl = await TaiChiTietBangLuongViewModelAsync(maBl);
+            if (bl == null)
+            {
+                return (null, string.Empty, "Không tìm thấy bảng lương cần xuất Excel.");
+            }
+
+            string nhanTt = bl.TrangThai switch
+            {
+                "DA_CHI" => "Đã chi",
+                "DA_CHOT" => "Đã chốt",
+                _ => "Tạm tính"
+            };
+
+            using var wb = new XLWorkbook();
+            var ws = wb.Worksheets.Add("BangLuong");
+
+            ws.Cell(1, 1).Value = $"BẢNG LƯƠNG NHÂN VIÊN - {bl.MaCodeBl}";
+            ws.Range(1, 1, 1, 13).Merge();
+            ws.Cell(1, 1).Style.Font.Bold = true;
+            ws.Cell(1, 1).Style.Font.FontSize = 14;
+            ws.Cell(1, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            ws.Cell(2, 1).Value = $"{bl.TenBangLuong} | Kỳ: {bl.TuNgay:dd/MM/yyyy} - {bl.DenNgay:dd/MM/yyyy} | Trạng thái: {nhanTt}";
+            ws.Range(2, 1, 2, 13).Merge();
+            ws.Cell(2, 1).Style.Font.Italic = true;
+            ws.Cell(2, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            int headerRow = 4;
+            string[] headers =
+            {
+                "STT", "Mã NV", "Họ tên", "Chức vụ", "Số ca", "Giờ công",
+                "Lương cơ bản", "Doanh số POS", "Hoa hồng POS",
+                "Thưởng / Phụ cấp", "Khấu trừ", "Thực lĩnh", "Ghi chú"
+            };
+            for (int c = 0; c < headers.Length; c++)
+            {
+                ws.Cell(headerRow, c + 1).Value = headers[c];
+            }
+
+            var headerRange = ws.Range(headerRow, 1, headerRow, headers.Length);
+            headerRange.Style.Font.Bold = true;
+            headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#0070F4");
+            headerRange.Style.Font.FontColor = XLColor.White;
+            headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            int r = headerRow + 1;
+            int stt = 1;
+            foreach (var ct in bl.DanhSachChiTiet)
+            {
+                ws.Cell(r, 1).Value = stt++;
+                ws.Cell(r, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                ws.Cell(r, 2).Value = ct.MaCodeNv;
+                ws.Cell(r, 3).Value = ct.HoTen;
+                ws.Cell(r, 4).Value = ct.ChucVu;
+                ws.Cell(r, 5).Value = ct.SoCaLam;
+                ws.Cell(r, 5).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                ws.Cell(r, 6).Value = ct.TongGioCong;
+                ws.Cell(r, 6).Style.NumberFormat.Format = "#,##0.##";
+                ws.Cell(r, 7).Value = ct.LuongCoBan;
+                ws.Cell(r, 8).Value = ct.DoanhSoPos;
+                ws.Cell(r, 9).Value = ct.TienHoaHong;
+                ws.Cell(r, 10).Value = ct.ThuongPhuCap;
+                ws.Cell(r, 11).Value = ct.KhauTru;
+                ws.Cell(r, 12).Value = ct.ThucLinh;
+                ws.Cell(r, 12).Style.Font.Bold = true;
+                for (int col = 7; col <= 12; col++)
+                {
+                    ws.Cell(r, col).Style.NumberFormat.Format = "#,##0";
+                }
+                ws.Cell(r, 13).Value = ct.GhiChu ?? string.Empty;
+                r++;
+            }
+
+            ws.Cell(r, 1).Value = "TỔNG CỘNG";
+            ws.Range(r, 1, r, 4).Merge();
+            ws.Cell(r, 1).Style.Font.Bold = true;
+            ws.Cell(r, 5).Value = bl.TongSoCa;
+            ws.Cell(r, 5).Style.Font.Bold = true;
+            ws.Cell(r, 5).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            ws.Cell(r, 6).Value = bl.TongGioCong;
+            ws.Cell(r, 6).Style.Font.Bold = true;
+            ws.Cell(r, 6).Style.NumberFormat.Format = "#,##0.##";
+            ws.Cell(r, 7).Value = bl.TongLuongCoBan;
+            ws.Cell(r, 8).Value = bl.TongDoanhSoPos;
+            ws.Cell(r, 9).Value = bl.TongTienHoaHong;
+            ws.Cell(r, 10).Value = bl.TongThuongPhuCap;
+            ws.Cell(r, 11).Value = bl.TongKhauTru;
+            ws.Cell(r, 12).Value = bl.TongQuyLuong;
+            for (int col = 7; col <= 12; col++)
+            {
+                ws.Cell(r, col).Style.Font.Bold = true;
+                ws.Cell(r, col).Style.NumberFormat.Format = "#,##0";
+            }
+
+            ws.Range(headerRow, 1, r, headers.Length).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            ws.Range(headerRow, 1, r, headers.Length).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+            ws.Columns().AdjustToContents();
+
+            using var ms = new MemoryStream();
+            wb.SaveAs(ms);
+            return (ms.ToArray(), $"BangLuong_{bl.MaCodeBl}.xlsx", null);
+        }
+
+        public async Task<InPhieuLuongViewModel?> XayDungTrangInPhieuLuongAsync(int maBl, int? maCtbl = null)
+        {
+            var bl = await TaiChiTietBangLuongViewModelAsync(maBl);
+            if (bl == null)
+            {
+                return null;
+            }
+
+            bool laInCaNhan = maCtbl.HasValue;
+            var dsIn = laInCaNhan
+                ? bl.DanhSachChiTiet.Where(x => x.MaCtbl == maCtbl!.Value).ToList()
+                : bl.DanhSachChiTiet;
+
+            if (laInCaNhan && dsIn.Count == 0)
+            {
+                return null;
+            }
+
+            return new InPhieuLuongViewModel
+            {
+                BangLuong = bl,
+                DanhSachPhieuIn = dsIn,
+                LaInCaNhan = laInCaNhan,
+                NgayIn = LayThoiGianHeThong()
+            };
+        }
+
+        private async Task<BangLuongChiTietViewModel?> TaiChiTietBangLuongViewModelAsync(int maBl)
+        {
+            var bl = await _db.BangLuongs
+                .AsNoTracking()
+                .Include(b => b.MaPhieuChiNavigation)
+                .Include(b => b.MaNdLapNavigation)
+                .Include(b => b.ChiTietBangLuongs)
+                    .ThenInclude(ct => ct.MaNvNavigation)
+                        .ThenInclude(nv => nv.MaNdNavigation)
+                .Include(b => b.ChiTietBangLuongs)
+                    .ThenInclude(ct => ct.MaNvNavigation)
+                        .ThenInclude(nv => nv.ThietLapLuongNv)
+                .FirstOrDefaultAsync(b => b.MaBl == maBl);
+
+            if (bl == null) return null;
+
+            var dsCt = bl.ChiTietBangLuongs
+                .OrderBy(ct => ct.MaNvNavigation.MaCodeNv)
+                .Select(ct => new ChiTietBangLuongItemViewModel
+                {
+                    MaCtbl = ct.MaCtbl,
+                    MaBl = ct.MaBl,
+                    MaNv = ct.MaNv,
+                    MaCodeNv = ct.MaNvNavigation?.MaCodeNv ?? string.Empty,
+                    HoTen = ct.MaNvNavigation?.MaNdNavigation?.HoTen ?? ct.MaNvNavigation?.MaCodeNv ?? string.Empty,
+                    ChucVu = ct.MaNvNavigation?.ChucVu ?? string.Empty,
+                    ChiNhanh = ct.MaNvNavigation?.ChiNhanh ?? string.Empty,
+                    LoaiLuong = ct.MaNvNavigation?.ThietLapLuongNv?.LoaiLuong ?? string.Empty,
+                    MucLuong = ct.MaNvNavigation?.ThietLapLuongNv?.MucLuong ?? 0m,
+                    PhanTramHoaHongPos = ct.MaNvNavigation?.ThietLapLuongNv?.PhanTramHoaHongPos ?? 0m,
+                    SoCaLam = ct.SoCaLam,
+                    TongGioCong = ct.TongGioCong,
+                    LuongCoBan = ct.LuongCoBan,
+                    DoanhSoPos = ct.DoanhSoPos,
+                    TienHoaHong = ct.TienHoaHong,
+                    ThuongPhuCap = ct.ThuongPhuCap,
+                    KhauTru = ct.KhauTru,
+                    ThucLinh = ct.ThucLinh,
+                    GhiChu = ct.GhiChu
+                })
+                .ToList();
+
+            return new BangLuongChiTietViewModel
+            {
+                MaBl = bl.MaBl,
+                MaCodeBl = bl.MaCodeBl,
+                TenBangLuong = bl.TenBangLuong,
+                TuNgay = bl.TuNgay,
+                DenNgay = bl.DenNgay,
+                TongQuyLuong = bl.TongQuyLuong,
+                TrangThai = bl.TrangThai,
+                MaPhieuChi = bl.MaPhieuChi,
+                MaPhieuChiHienThi = bl.MaPhieuChiNavigation?.MaPhieuHienThi,
+                PhuongThucChi = bl.MaPhieuChiNavigation?.PhuongThuc,
+                NgayTao = bl.NgayTao,
+                NgayChi = bl.NgayChi,
+                TenNguoiLap = bl.MaNdLapNavigation?.HoTen,
+                TongSoCa = dsCt.Sum(x => x.SoCaLam),
+                TongGioCong = dsCt.Sum(x => x.TongGioCong),
+                TongLuongCoBan = dsCt.Sum(x => x.LuongCoBan),
+                TongDoanhSoPos = dsCt.Sum(x => x.DoanhSoPos),
+                TongTienHoaHong = dsCt.Sum(x => x.TienHoaHong),
+                TongThuongPhuCap = dsCt.Sum(x => x.ThuongPhuCap),
+                TongKhauTru = dsCt.Sum(x => x.KhauTru),
+                DanhSachChiTiet = dsCt
+            };
+        }
+
+        private async Task<List<KetQuaTinhLuongNv>> TinhChiTietLuongNhanVienAsync(DateOnly tuNgay, DateOnly denNgay)
+        {
+            var dsNv = await _db.HoSoNhanViens
+                .AsNoTracking()
+                .Include(h => h.MaNdNavigation)
+                .Include(h => h.ThietLapLuongNv)
+                .Where(h => h.TrangThaiLamViec == "DANG_LAM_VIEC" && h.MaNdNavigation.TrangThai)
+                .OrderBy(h => h.MaCodeNv)
+                .ToListAsync();
+
+            var dsLich = await _db.LichLamViecs
+                .AsNoTracking()
+                .Include(l => l.MaCaNavigation)
+                .Where(l => l.NgayLam >= tuNgay && l.NgayLam <= denNgay)
+                .ToListAsync();
+
+            var tuDt = tuNgay.ToDateTime(TimeOnly.MinValue);
+            var denDtExclusive = denNgay.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+            var dsDonPos = await _db.DonHangs
+                .AsNoTracking()
+                .Where(d => d.MaNdLap != null
+                    && d.KenhBan == "POS_TAI_QUAY"
+                    && d.TrangThaiDh != "DA_HUY"
+                    && d.NgayDat >= tuDt
+                    && d.NgayDat < denDtExclusive)
+                .Select(d => new { d.MaNdLap, d.TongThanhToanCuoi })
+                .ToListAsync();
+
+            var lichTheoNv = dsLich.ToLookup(l => l.MaNv);
+            var doanhSoTheoNd = dsDonPos
+                .GroupBy(d => d.MaNdLap!.Value)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.TongThanhToanCuoi));
+
+            int soNgayTrongKy = denNgay.DayNumber - tuNgay.DayNumber + 1;
+            var ketQua = new List<KetQuaTinhLuongNv>();
+
+            foreach (var nv in dsNv)
+            {
+                var cacLich = lichTheoNv[nv.MaNv].ToList();
+                int soCa = cacLich.Count;
+                decimal tongGio = cacLich.Sum(l => l.MaCaNavigation.SoGioCong);
+                var tll = nv.ThietLapLuongNv;
+
+                decimal luongCoBan = 0m;
+                decimal doanhSoPos = doanhSoTheoNd.TryGetValue(nv.MaNd, out var ds) ? ds : 0m;
+                decimal tienHoaHong = 0m;
+                decimal phuCap = 0m;
+                string? ghiChu = null;
+
+                if (tll == null)
+                {
+                    ghiChu = "Chưa thiết lập lương";
+                }
+                else
+                {
+                    luongCoBan = (tll.LoaiLuong ?? "THEO_CA").ToUpperInvariant() switch
+                    {
+                        "THEO_GIO" => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.SoGioCong * l.MaCaNavigation.HeSoLuong), 0),
+                        "CO_DINH" => soNgayTrongKy >= 26
+                            ? Math.Round(tll.MucLuong, 0)
+                            : Math.Round(tll.MucLuong * soNgayTrongKy / 30m, 0),
+                        _ => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.HeSoLuong), 0)
+                    };
+                    tienHoaHong = Math.Round(doanhSoPos * (tll.PhanTramHoaHongPos / 100m), 0);
+                    phuCap = Math.Round(tll.PhuCap, 0);
+                }
+
+                decimal thucLinh = Math.Max(0m, luongCoBan + tienHoaHong + phuCap);
+                ketQua.Add(new KetQuaTinhLuongNv(
+                    nv.MaNv,
+                    soCa,
+                    tongGio,
+                    luongCoBan,
+                    doanhSoPos,
+                    tienHoaHong,
+                    phuCap,
+                    thucLinh,
+                    ghiChu));
+            }
+
+            return ketQua;
+        }
+
+        private sealed record KetQuaTinhLuongNv(
+            int MaNv,
+            int SoCaLam,
+            decimal TongGioCong,
+            decimal LuongCoBan,
+            decimal DoanhSoPos,
+            decimal TienHoaHong,
+            decimal ThuongPhuCap,
+            decimal ThucLinh,
+            string? GhiChu);
 
         private static DateOnly LayThuHaiCuaTuan(DateOnly ngay)
         {

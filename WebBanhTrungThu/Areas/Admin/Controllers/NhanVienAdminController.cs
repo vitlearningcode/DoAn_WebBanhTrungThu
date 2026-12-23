@@ -164,12 +164,93 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             return RedirectToAction(nameof(ThietLap), new { muc = "luong" });
         }
 
-        // ==================== HRM PHASE 3/4 BRIDGE: BẢNG LƯƠNG ====================
+        // ==================== HRM PHASE 4: BẢNG LƯƠNG & SỔ QUỸ ====================
 
         [HttpGet]
-        public async Task<IActionResult> BangLuong()
+        public async Task<IActionResult> BangLuong(
+            string? tuKhoa = null,
+            string locTrangThai = "ALL",
+            int? maBlChon = null)
         {
-            var vm = await _dichVuHrm.XayDungTrangBangLuongAsync();
+            var vm = await _dichVuHrm.XayDungTrangBangLuongAsync(tuKhoa, locTrangThai, maBlChon);
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TaoBangLuong(TaoBangLuongRequest req)
+        {
+            var (ok, thongBao, maBlMoi) = await _dichVuHrm.TaoBangLuongAsync(req, LayMaNhanSuHienTai());
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), maBlMoi.HasValue ? new { maBlChon = maBlMoi.Value } : null);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CapNhatChiTietLuong(CapNhatChiTietLuongRequest req)
+        {
+            var (ok, thongBao) = await _dichVuHrm.CapNhatChiTietLuongAsync(req);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = req.MaBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TinhLaiBangLuong(int maBl)
+        {
+            var (ok, thongBao) = await _dichVuHrm.TinhLaiBangLuongAsync(maBl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = maBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChotBangLuong(int maBl)
+        {
+            var (ok, thongBao) = await _dichVuHrm.ChotBangLuongAsync(maBl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = maBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ThanhToanBangLuong(int maBl, string phuongThuc = "CHUYEN_KHOAN")
+        {
+            var (ok, thongBao) = await _dichVuHrm.ThanhToanBangLuongAsync(maBl, phuongThuc);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = maBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> XoaBangLuong(int maBl)
+        {
+            var (ok, thongBao) = await _dichVuHrm.XoaBangLuongAsync(maBl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> XuatExcelBangLuong(int maBl)
+        {
+            var (noiDung, tenFile, loi) = await _dichVuHrm.XuatExcelBangLuongAsync(maBl);
+            if (noiDung == null)
+            {
+                TempData["LoiAdmin"] = loi ?? "Không thể xuất file Excel bảng lương.";
+                return RedirectToAction(nameof(BangLuong));
+            }
+            return File(noiDung, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", tenFile);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> InPhieuLuong(int maBl, int? maCtbl = null)
+        {
+            var vm = await _dichVuHrm.XayDungTrangInPhieuLuongAsync(maBl, maCtbl);
+            if (vm == null)
+            {
+                TempData["LoiAdmin"] = "Không tìm thấy bảng lương hoặc phiếu lương cần in.";
+                return RedirectToAction(nameof(BangLuong));
+            }
             return View(vm);
         }
 
