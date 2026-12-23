@@ -3,12 +3,13 @@
     var vc = Model.CauHinhVanChuyen;
 }
 
-<div class="kv-card p-4">
-    <div class="border-bottom pb-3 mb-4">
-        <h2 class="h5 fw-bold text-dark mb-1">Vận chuyển &amp; Phí giao hàng</h2>
-        <p class="text-muted small mb-0">Thiết lập ngưỡng miễn phí giao hàng tiêu chuẩn, phí giao tiêu chuẩn, phí giao hỏa tốc 6h và khu vực hỗ trợ.</p>
+<div class="kv-setting-card kv-setting-searchable" data-search-text="vận chuyển phí giao hàng freeship 500k hỏa tốc 6h tiêu chuẩn khu vực">
+    <div class="kv-setting-card-header">
+        <h2 class="kv-setting-card-title">Vận chuyển &amp; Phí giao hàng</h2>
+        <p class="kv-setting-card-sub">Thiết lập ngưỡng miễn phí giao hàng tiêu chuẩn, phí giao tiêu chuẩn, phí giao hỏa tốc 6h và khu vực hỗ trợ.</p>
     </div>
 
+    <div class="p-4">
     <form asp-area="Admin" asp-controller="CaiDatAdmin" asp-action="LuuVanChuyen" method="post">
         @Html.AntiForgeryToken()
 
@@ -55,4 +56,5 @@
             </button>
         </div>
     </form>
+    </div>
 </div>

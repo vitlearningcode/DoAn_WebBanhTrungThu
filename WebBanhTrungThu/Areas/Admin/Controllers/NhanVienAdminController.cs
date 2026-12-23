@@ -14,10 +14,15 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
     public class NhanVienAdminController : ControllerQuanTriCoSo
     {
         private readonly IDichVuQuanTriNhanVien _dichVuNhanVien;
+        private readonly IDichVuHrm _dichVuHrm;
 
-        public NhanVienAdminController(CSDLBanhTrungThuContext db, IDichVuQuanTriNhanVien dichVuNhanVien) : base(db)
+        public NhanVienAdminController(
+            CSDLBanhTrungThuContext db,
+            IDichVuQuanTriNhanVien dichVuNhanVien,
+            IDichVuHrm dichVuHrm) : base(db)
         {
             _dichVuNhanVien = dichVuNhanVien;
+            _dichVuHrm = dichVuHrm;
         }
 
         [HttpGet]
@@ -69,6 +74,189 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             var (ok, thongBao) = await _dichVuNhanVien.ChuyenTrangThaiKhoaAsync(maNd, LayMaNhanSuHienTai());
             TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
             return RedirectToAction(nameof(Index));
+        }
+
+        // ==================== HRM PHASE 3: LỊCH LÀM VIỆC ====================
+
+        [HttpGet]
+        public async Task<IActionResult> LichLamViec(
+            DateOnly? ngayMoc,
+            string cheDo = "NHAN_VIEN",
+            string? tuKhoa = null)
+        {
+            var vm = await _dichVuHrm.XayDungTrangLichLamViecAsync(ngayMoc, cheDo, tuKhoa);
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ThemLichLamViec(ThemLichLamViecRequest req)
+        {
+            var (ok, thongBao, soLichDaThem) = await _dichVuHrm.ThemLichLamViecAsync(req, LayMaNhanSuHienTai());
+            if (LaYeuCauAjax())
+            {
+                return Json(new { thanhCong = ok, thongBao, soLichDaThem });
+            }
+
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            string cheDo = string.IsNullOrWhiteSpace(req.CheDoQuayLai) ? "NHAN_VIEN" : req.CheDoQuayLai;
+            return RedirectToAction(nameof(LichLamViec), new
+            {
+                ngayMoc = string.IsNullOrWhiteSpace(req.NgayMocQuayLai) ? req.NgayLam : req.NgayMocQuayLai,
+                cheDo
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> XoaLichLamViec(int maLich, string? ngayMoc = null, string cheDo = "NHAN_VIEN")
+        {
+            var (ok, thongBao) = await _dichVuHrm.XoaLichLamViecAsync(maLich);
+            if (LaYeuCauAjax())
+            {
+                return Json(new { thanhCong = ok, thongBao });
+            }
+
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(LichLamViec), new { ngayMoc, cheDo });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> XuatExcelLichLamViec(DateOnly? ngayMoc)
+        {
+            var (noiDung, tenFile) = await _dichVuHrm.XuatExcelLichLamViecAsync(ngayMoc);
+            return File(noiDung, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", tenFile);
+        }
+
+        // ==================== HRM PHASE 3: THIẾT LẬP NHÂN VIÊN ====================
+
+        [HttpGet]
+        public async Task<IActionResult> ThietLap(string muc = "khoitao")
+        {
+            var vm = await _dichVuHrm.XayDungTrangThietLapAsync(muc);
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LuuCaLamViec(LuuCaLamViecRequest req)
+        {
+            var (ok, thongBao) = await _dichVuHrm.LuuCaLamViecAsync(req);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(ThietLap), new { muc = "ca" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChuyenTrangThaiCa(int maCa)
+        {
+            var (ok, thongBao) = await _dichVuHrm.ChuyenTrangThaiCaAsync(maCa);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(ThietLap), new { muc = "ca" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LuuThietLapLuong(LuuThietLapLuongRequest req)
+        {
+            var (ok, thongBao) = await _dichVuHrm.LuuThietLapLuongAsync(req);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(ThietLap), new { muc = "luong" });
+        }
+
+        // ==================== HRM PHASE 4: BẢNG LƯƠNG & SỔ QUỸ ====================
+
+        [HttpGet]
+        public async Task<IActionResult> BangLuong(
+            string? tuKhoa = null,
+            string locTrangThai = "ALL",
+            int? maBlChon = null)
+        {
+            var vm = await _dichVuHrm.XayDungTrangBangLuongAsync(tuKhoa, locTrangThai, maBlChon);
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TaoBangLuong(TaoBangLuongRequest req)
+        {
+            var (ok, thongBao, maBlMoi) = await _dichVuHrm.TaoBangLuongAsync(req, LayMaNhanSuHienTai());
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), maBlMoi.HasValue ? new { maBlChon = maBlMoi.Value } : null);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CapNhatChiTietLuong(CapNhatChiTietLuongRequest req)
+        {
+            var (ok, thongBao) = await _dichVuHrm.CapNhatChiTietLuongAsync(req);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = req.MaBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TinhLaiBangLuong(int maBl)
+        {
+            var (ok, thongBao) = await _dichVuHrm.TinhLaiBangLuongAsync(maBl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = maBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChotBangLuong(int maBl)
+        {
+            var (ok, thongBao) = await _dichVuHrm.ChotBangLuongAsync(maBl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = maBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ThanhToanBangLuong(int maBl, string phuongThuc = "CHUYEN_KHOAN")
+        {
+            var (ok, thongBao) = await _dichVuHrm.ThanhToanBangLuongAsync(maBl, phuongThuc);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong), new { maBlChon = maBl });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> XoaBangLuong(int maBl)
+        {
+            var (ok, thongBao) = await _dichVuHrm.XoaBangLuongAsync(maBl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(BangLuong));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> XuatExcelBangLuong(int maBl)
+        {
+            var (noiDung, tenFile, loi) = await _dichVuHrm.XuatExcelBangLuongAsync(maBl);
+            if (noiDung == null)
+            {
+                TempData["LoiAdmin"] = loi ?? "Không thể xuất file Excel bảng lương.";
+                return RedirectToAction(nameof(BangLuong));
+            }
+            return File(noiDung, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", tenFile);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> InPhieuLuong(int maBl, int? maCtbl = null)
+        {
+            var vm = await _dichVuHrm.XayDungTrangInPhieuLuongAsync(maBl, maCtbl);
+            if (vm == null)
+            {
+                TempData["LoiAdmin"] = "Không tìm thấy bảng lương hoặc phiếu lương cần in.";
+                return RedirectToAction(nameof(BangLuong));
+            }
+            return View(vm);
+        }
+
+        private bool LaYeuCauAjax()
+        {
+            return string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

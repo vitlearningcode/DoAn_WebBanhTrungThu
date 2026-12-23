@@ -1,0 +1,157 @@
+@model WebBanhTrungThu.ViewModels.ThietLapNhanVienViewModel
+
+<div class="kv-setting-card">
+    <div class="kv-setting-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h2 class="kv-setting-card-title">Quản lý ca làm việc</h2>
+            <p class="kv-setting-card-sub">Khai báo khung giờ, số giờ công, hệ số lương và màu sắc hiển thị trên ma trận lịch tuần.</p>
+        </div>
+        <button type="button" class="btn-kv-blue" id="btnThemCaMoi">
+            <i class="bi bi-plus-lg"></i> Thêm ca làm việc
+        </button>
+    </div>
+
+    <div class="kv-table-scroll-box" style="max-height: 480px; overflow: auto;">
+        <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+            <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
+                <tr>
+                    <th class="ps-3">Tên ca</th>
+                    <th>Khung giờ</th>
+                    <th class="text-end">Số giờ công</th>
+                    <th class="text-end">Hệ số lương</th>
+                    <th class="text-center">Lượt đã xếp</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.DanhSachCa.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có ca làm việc nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var ca in Model.DanhSachCa)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <span class="kv-hrm-color-swatch is-@ca.MauHienThi">@ca.TenCa</span>
+                            </td>
+                            <td class="so-tien fw-medium">@ca.GioBatDau - @ca.GioKetThuc</td>
+                            <td class="text-end so-tien">@ca.SoGioCong.ToString("0.##") giờ</td>
+                            <td class="text-end so-tien">x@(ca.HeSoLuong.ToString("0.##"))</td>
+                            <td class="text-center so-tien">@ca.SoLuotDaXep</td>
+                            <td class="text-center">
+                                @if (ca.DangHoatDong)
+                                {
+                                    <span class="kv-status-pill is-active"><i class="bi bi-check-circle-fill"></i> Hoạt động</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary border">Tạm ngừng</span>
+                                }
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary py-1 px-2 btn-sua-ca"
+                                            data-ma-ca="@ca.MaCa"
+                                            data-ten-ca="@ca.TenCa"
+                                            data-gio-bd="@ca.GioBatDau"
+                                            data-gio-kt="@ca.GioKetThuc"
+                                            data-so-gio="@ca.SoGioCong.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                            data-he-so="@ca.HeSoLuong.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                            data-mau="@ca.MauHienThi"
+                                            data-hoat-dong="@(ca.DangHoatDong ? "true" : "false")"
+                                            title="Chỉnh sửa ca">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form method="post" action="/Admin/NhanVienAdmin/ChuyenTrangThaiCa" class="d-inline m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maCa" value="@ca.MaCa" />
+                                        <button type="submit"
+                                                class="btn btn-sm @(ca.DangHoatDong ? "btn-outline-secondary" : "btn-outline-success") py-1 px-2"
+                                                title="@(ca.DangHoatDong ? "Tạm ngừng ca" : "Kích hoạt lại ca")">
+                                            <i class="bi @(ca.DangHoatDong ? "bi-pause-circle" : "bi-play-circle")"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal thêm / sửa ca làm việc -->
+<div class="modal fade" id="modalCaLamViec" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" action="/Admin/NhanVienAdmin/LuuCaLamViec">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="MaCa" id="inpCaMaCa" value="0" />
+
+                <div class="modal-header py-3 border-bottom">
+                    <h5 class="modal-title fw-bold mb-0" id="tieuDeModalCa" style="font-size: 16px;">
+                        <i class="bi bi-clock text-primary me-1"></i>Thêm ca làm việc
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body p-3 p-md-4">
+                    <div class="mb-3">
+                        <label for="inpCaTenCa" class="form-label small fw-semibold mb-1">Tên ca làm việc</label>
+                        <input type="text" class="form-control form-control-sm" id="inpCaTenCa" name="TenCa" maxlength="100" required placeholder="VD: Ca sáng, Ca hành chính..." />
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="inpCaGioBd" class="form-label small fw-semibold mb-1">Giờ bắt đầu</label>
+                            <input type="time" class="form-control form-control-sm" id="inpCaGioBd" name="GioBatDau" value="08:00" required />
+                        </div>
+                        <div class="col-6">
+                            <label for="inpCaGioKt" class="form-label small fw-semibold mb-1">Giờ kết thúc</label>
+                            <input type="time" class="form-control form-control-sm" id="inpCaGioKt" name="GioKetThuc" value="12:00" required />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label for="inpCaSoGio" class="form-label small fw-semibold mb-1">Số giờ công</label>
+                            <input type="number" step="0.5" min="0.5" max="24" class="form-control form-control-sm" id="inpCaSoGio" name="SoGioCong" value="4" required />
+                        </div>
+                        <div class="col-4">
+                            <label for="inpCaHeSo" class="form-label small fw-semibold mb-1">Hệ số lương</label>
+                            <input type="number" step="0.05" min="0.1" max="10" class="form-control form-control-sm" id="inpCaHeSo" name="HeSoLuong" value="1" required />
+                        </div>
+                        <div class="col-4">
+                            <label for="selCaMau" class="form-label small fw-semibold mb-1">Màu hiển thị</label>
+                            <select class="form-select form-select-sm" id="selCaMau" name="MauHienThi">
+                                <option value="blue">Xanh dương</option>
+                                <option value="green">Xanh lá</option>
+                                <option value="amber">Cam hổ phách</option>
+                                <option value="purple">Tím</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="chkCaHoatDong" name="DangHoatDong" value="true" checked />
+                        <label class="form-check-label small" for="chkCaHoatDong">Ca làm việc đang hoạt động</label>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-2 border-top">
+                    <button type="button" class="btn-kv-outline" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-kv-blue">
+                        <i class="bi bi-check-lg"></i> Lưu ca làm việc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

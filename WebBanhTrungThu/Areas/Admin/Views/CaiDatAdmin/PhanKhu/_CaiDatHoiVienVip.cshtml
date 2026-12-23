@@ -3,12 +3,13 @@
     var hv = Model.CauHinhHoiVienVip;
 }
 
-<div class="kv-card p-4">
-    <div class="border-bottom pb-3 mb-4">
-        <h2 class="h5 fw-bold text-dark mb-1">Hội viên VIP &amp; Điểm tích lũy</h2>
-        <p class="text-muted small mb-0">Cấu hình tỷ lệ tích điểm, quy đổi điểm thành tiền, trần tiêu điểm mỗi đơn và bảng 4 mốc hạng Đồng / Bạc / Vàng / Kim Cương.</p>
+<div class="kv-setting-card kv-setting-searchable" data-search-text="hội viên vip điểm tích lũy quy đổi trần tiêu điểm đồng bạc vàng kim cương">
+    <div class="kv-setting-card-header">
+        <h2 class="kv-setting-card-title">Hội viên VIP &amp; Điểm tích lũy</h2>
+        <p class="kv-setting-card-sub">Cấu hình tỷ lệ tích điểm, quy đổi điểm thành tiền, trần tiêu điểm mỗi đơn và bảng 4 mốc hạng Đồng / Bạc / Vàng / Kim Cương.</p>
     </div>
 
+    <div class="p-4">
     <form asp-area="Admin" asp-controller="CaiDatAdmin" asp-action="LuuHoiVienVip" method="post">
         @Html.AntiForgeryToken()
 
@@ -85,4 +86,5 @@
             </button>
         </div>
     </form>
+    </div>
 </div>

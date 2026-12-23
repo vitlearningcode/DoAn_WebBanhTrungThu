@@ -9,7 +9,7 @@
 
 <!-- BẢNG DANH SÁCH HÀNG HÓA, QUẢN LÝ LÔ FEFO & COMBO THÀNH PHẦN -->
 <div class="kv-card overflow-hidden">
-    <div class="table-responsive">
+    <div class="table-responsive kv-table-scroll-box">
         <table class="kv-table">
             <thead>
                 <tr>
@@ -142,11 +142,11 @@
                                                 @item.TenHang
                                                 @if (item.LaBanhThuongHang)
                                                 {
-                                                    <span class="badge bg-warning text-dark ms-1" style="font-size: 11px;">👑 Thượng Hạng VIP</span>
+                                                    <span class="badge ms-1" style="font-size: 11px; background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;"><i class="bi bi-award me-1"></i>Thượng Hạng VIP</span>
                                                 }
                                                 @if (item.LaBanhChay)
                                                 {
-                                                    <span class="badge bg-success ms-1" style="font-size: 11px;">🌱 Bánh Chay</span>
+                                                    <span class="badge ms-1" style="font-size: 11px; background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0;"><i class="bi bi-flower1 me-1"></i>Bánh Chay</span>
                                                 }
                                             </h6>
                                             <span class="text-muted small">Loại hàng: <strong>@(item.LaCombo ? "Combo - đóng gói" : "Hàng hóa (Bánh lẻ)")</strong></span>
@@ -252,7 +252,7 @@
                                         }
                                         else
                                         {
-                                            <div class="text-muted small">Chưa gắn bánh thành phần cho Combo này. Hãy bấm <strong>[✏️ Cập nhật]</strong> để chọn bánh thành phần.</div>
+                                            <div class="text-muted small">Chưa gắn bánh thành phần cho Combo này. Hãy bấm <strong>[<i class="bi bi-pencil-square me-1"></i>Cập nhật]</strong> để chọn bánh thành phần.</div>
                                         }
                                     }
                                     else
@@ -338,7 +338,7 @@
                                     <button type="button" class="btn-kv-green"
                                             data-item="@itemJson"
                                             onclick="event.stopPropagation(); moModalSuaTuButton(this)">
-                                        ✏️ Cập nhật
+                                        <i class="bi bi-pencil-square me-1"></i>Cập nhật
                                     </button>
 
                                     <form asp-area="Admin" asp-controller="SanPhamAdmin" asp-action="XoaHangHoa" method="post" class="d-inline"
@@ -347,7 +347,7 @@
                                         <input type="hidden" name="idGoc" value="@item.IdGoc" />
                                         <input type="hidden" name="laCombo" value="@item.LaCombo.ToString().ToLower()" />
                                         <button type="submit" class="btn btn-danger btn-sm px-3" style="font-size: 13px; font-weight: 600;">
-                                            🗑️ Xóa hàng hóa
+                                            <i class="bi bi-trash3 me-1"></i>Xóa hàng hóa
                                         </button>
                                     </form>
                                 </div>

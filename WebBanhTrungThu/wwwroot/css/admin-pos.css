@@ -4,14 +4,15 @@
 
 html, body {
     height: 100vh;
-    width: 100vw;
+    width: 100%;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     overflow: hidden;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 13px;
-    background-color: #E2E8F0;
-    color: #1E293B;
+    background-color: #F4F6F8;
+    color: #111827;
 }
 
 body {
@@ -19,19 +20,20 @@ body {
     flex-direction: column;
     height: 100vh;
     width: 100%;
+    max-width: 100%;
     overflow: hidden;
 }
 
 /* ================================================================= */
-/* 1. TOP BAR POS (#0F4C81 - CAO 48PX, TỐI GIẢN & TINH GỌN)          */
+/* 1. TOP BAR POS (#0070F4 - CAO 52PX, ĐỒNG BỘ ADMIN ERP)            */
 /* ================================================================= */
 .pos-topbar {
     flex: 0 0 auto;
     position: relative;
     z-index: 30;
-    height: 48px;
-    min-height: 48px;
-    background-color: #0F4C81;
+    height: 52px;
+    min-height: 52px;
+    background-color: #0070F4;
     color: #FFFFFF;
     display: flex;
     align-items: center;
@@ -39,7 +41,7 @@ body {
     padding: 0 12px;
     gap: 8px;
     user-select: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid #005AC3;
 }
 
 .pos-search-wrap {
@@ -119,10 +121,10 @@ body {
 
 .pos-tab-item.active {
     background: #FFFFFF;
-    color: #0F4C81;
+    color: #0070F4;
     border-color: #FFFFFF;
     font-weight: 700;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.12);
 }
 
 .pos-tab-close {
@@ -166,11 +168,11 @@ body {
     height: 34px;
     padding: 0 12px;
     border-radius: 6px;
-    background: #2563EB;
+    background: #005AC3;
     color: #FFFFFF;
     font-weight: 600;
     font-size: 12.5px;
-    border: 1px solid #60A5FA;
+    border: 1px solid rgba(255, 255, 255, 0.28);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -178,14 +180,22 @@ body {
     flex-shrink: 0;
     text-decoration: none;
     cursor: pointer;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15);
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.15);
     transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .pos-btn-top-action:hover {
-    background: #1D4ED8;
-    border-color: #93C5FD;
+    background: #00479E;
+    border-color: rgba(255, 255, 255, 0.45);
     color: #FFFFFF;
+}
+
+.pos-topbar .bi,
+.pos-btn-top-action .bi,
+.pos-btn-manage .bi,
+.pos-btn-logout .bi {
+    font-size: 14px;
+    line-height: 1;
 }
 
 .pos-topbar-actions {
@@ -258,38 +268,47 @@ body {
 .pos-workspace {
     flex: 1 1 auto;
     min-height: 0;
-    height: calc(100vh - 48px);
+    height: calc(100vh - 52px);
+    max-height: calc(100vh - 52px);
+    overflow: hidden;
     display: flex;
     gap: 8px;
     padding: 8px;
+    background-color: #F4F6F8;
 }
 
 /* KHU VỰC TRÁI (65%) */
 .pos-left-col {
     width: 65%;
     height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+    overflow: hidden;
 }
 
-/* Khung trên: Bảng món trong hóa đơn (45% chiều cao cột trái) */
+/* Khung trên: Bảng món trong hóa đơn (44% chiều cao cột trái) */
 .pos-cart-panel {
-    height: 45%;
+    flex: 0 0 44%;
+    min-height: 0;
     background: #FFFFFF;
     border-radius: 8px;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #E5E7EB;
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
 
 .pos-cart-table-wrap {
-    flex-grow: 1;
+    flex: 1 1 0%;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: auto;
     max-width: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
 }
 
 /* Cột "Tên hàng hóa": luôn 1 dòng, bảng cuộn ngang trong khung khi hẹp */
@@ -306,12 +325,13 @@ body {
 .pos-cart-table thead th {
     position: sticky;
     top: 0;
-    background: #F8FAFC;
-    color: #475569;
-    font-weight: 700;
+    background: #F0F6FF;
+    color: #111827;
+    font-weight: 600;
     font-size: 12px;
     padding: 8px 10px;
-    border-bottom: 1px solid #E2E8F0;
+    border-bottom: none;
+    box-shadow: inset 0 -1px 0 #DBEAFE;
     z-index: 2;
 }
 
@@ -362,12 +382,13 @@ body {
     color: #0F172A;
 }
 
-/* Khung dưới: Lưới chọn nhanh Hàng hóa & Combo (55% chiều cao cột trái) */
+/* Khung dưới: Lưới chọn nhanh Hàng hóa & Combo (phần còn lại cột trái) */
 .pos-catalog-panel {
-    height: 55%;
-    background: #F8FAFC;
+    flex: 1 1 0%;
+    min-height: 0;
+    background: #FFFFFF;
     border-radius: 8px;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #E5E7EB;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -378,7 +399,7 @@ body {
     align-items: center;
     gap: 6px;
     padding: 8px 10px;
-    border-bottom: 1px solid #E2E8F0;
+    border-bottom: 1px solid #E5E7EB;
     background: #FFFFFF;
     overflow-x: auto;
     flex-shrink: 0;
@@ -387,9 +408,9 @@ body {
 .pos-filter-pill {
     padding: 4px 11px;
     border-radius: 999px;
-    border: 1px solid #E2E8F0;
-    background: #F8FAFC;
-    color: #475569;
+    border: 1px solid #E5E7EB;
+    background: #F4F6F8;
+    color: #4B5563;
     font-weight: 600;
     font-size: 12px;
     white-space: nowrap;
@@ -400,26 +421,30 @@ body {
 }
 
 .pos-filter-pill:hover {
-    border-color: #2563EB;
-    color: #2563EB;
-    background: #EFF6FF;
+    border-color: #0070F4;
+    color: #0070F4;
+    background: #F0F6FF;
 }
 
 .pos-filter-pill.active {
-    background: #1D4ED8;
-    border-color: #1D4ED8;
+    background: #0070F4;
+    border-color: #0070F4;
     color: #FFFFFF;
 }
 
 .pos-product-grid {
-    flex-grow: 1;
+    flex: 1 1 0%;
+    min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 10px;
-    background-color: #F8FAFC;
+    background-color: #F4F6F8;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
     gap: 10px;
     align-content: start;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
 }
 
 .pos-prod-card {
@@ -427,6 +452,7 @@ body {
     border-radius: 8px;
     background: #FFFFFF;
     padding: 9px;
+    height: 100%;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -437,8 +463,8 @@ body {
 }
 
 .pos-prod-card:hover {
-    border-color: #2563EB;
-    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.1);
+    border-color: #0070F4;
+    box-shadow: 0 3px 8px rgba(0, 112, 244, 0.1);
     transform: translateY(-1px);
 }
 
@@ -552,7 +578,7 @@ body {
 .pos-prod-name {
     font-size: 12.5px;
     font-weight: 600;
-    color: #0F172A;
+    color: #111827;
     line-height: 1.3;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -563,7 +589,7 @@ body {
 
 .pos-prod-brand {
     font-size: 11px;
-    color: #64748B;
+    color: #6B7280;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
@@ -573,8 +599,9 @@ body {
 .pos-prod-price {
     font-size: 13.5px;
     font-weight: 700;
-    color: #1D4ED8;
+    color: #0070F4;
     margin-top: 4px;
+    font-variant-numeric: tabular-nums;
 }
 
 /* ================================================================= */
@@ -583,18 +610,23 @@ body {
 .pos-right-col {
     width: 35%;
     height: 100%;
+    min-height: 0;
     background: #FFFFFF;
     border-radius: 8px;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #E5E7EB;
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
 
 .pos-right-scroll {
-    flex-grow: 1;
+    flex: 1 1 0%;
+    min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
 }
 
 .pos-mode-switch {
@@ -626,8 +658,8 @@ body {
 
 .pos-mode-btn.active {
     background: #FFFFFF;
-    color: #1D4ED8;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    color: #0070F4;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
 }
 
 .pos-summary-block {
@@ -749,14 +781,14 @@ body {
 
 .pos-pay-seg-item input[type="radio"]:checked + .pos-pay-seg-btn {
     background: #FFFFFF;
-    color: #1D4ED8;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    color: #0070F4;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.08);
 }
 
 .pos-denom-btn {
-    border: 1px solid #CBD5E1;
+    border: 1px solid #E5E7EB;
     background: #FFFFFF;
-    color: #334155;
+    color: #4B5563;
     border-radius: 5px;
     padding: 4px 8px;
     font-size: 11.5px;
@@ -766,21 +798,22 @@ body {
 }
 
 .pos-denom-btn:hover {
-    border-color: #2563EB;
-    color: #1D4ED8;
-    background: #EFF6FF;
+    border-color: #0070F4;
+    color: #0070F4;
+    background: #F0F6FF;
 }
 
 .pos-checkout-footer {
+    flex: 0 0 auto;
     padding: 10px 12px;
-    border-top: 1px solid #E2E8F0;
-    background: #F8FAFC;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
 }
 
 .pos-btn-pay-f9 {
     width: 100%;
     height: 48px;
-    background-color: #16A34A;
+    background-color: #10B981;
     color: #FFFFFF;
     border: none;
     border-radius: 7px;
@@ -792,12 +825,12 @@ body {
     justify-content: center;
     gap: 8px;
     cursor: pointer;
-    box-shadow: 0 2px 5px rgba(22, 163, 74, 0.25);
+    box-shadow: 0 2px 5px rgba(16, 185, 129, 0.24);
     transition: background-color 0.12s ease;
 }
 
 .pos-btn-pay-f9:hover {
-    background-color: #15803D;
+    background-color: #059669;
 }
 
 .pos-btn-pay-f9:disabled {
@@ -814,14 +847,14 @@ body {
 }
 
 .pos-modal-dong-hop-content {
-    border: 1px solid #CBD5E1;
+    border: 1px solid #E5E7EB;
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    box-shadow: 0 18px 40px rgba(17, 24, 39, 0.2);
 }
 
 .pos-modal-dong-hop-header {
-    background: #0F4C81;
+    background: #0070F4;
     color: #FFFFFF;
     padding: 11px 16px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -945,6 +978,8 @@ body {
     max-height: 220px;
     overflow-y: auto;
     flex-grow: 1;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
 }
 
 .pos-hop-slot-item {
@@ -986,8 +1021,8 @@ body {
 }
 
 .pos-hop-slot-badge.active {
-    background: #1D4ED8;
-    border-color: #1D4ED8;
+    background: #0070F4;
+    border-color: #0070F4;
     color: #FFFFFF;
 }
 
@@ -1017,7 +1052,7 @@ body {
 .pos-hop-slot-price {
     font-size: 12px;
     font-weight: 700;
-    color: #1D4ED8;
+    color: #0070F4;
     white-space: nowrap;
     flex-shrink: 0;
 }
@@ -1107,11 +1142,13 @@ body {
     overflow-y: auto;
     padding-right: 2px;
     align-content: start;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
 }
 
 .pos-hop-cake-card {
     background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    border: 1px solid #E5E7EB;
     border-radius: 8px;
     padding: 9px 10px;
     height: 100%;
@@ -1125,9 +1162,9 @@ body {
 }
 
 .pos-hop-cake-card:hover {
-    border-color: #2563EB;
+    border-color: #0070F4;
     background-color: #F8FAFC;
-    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.08);
+    box-shadow: 0 3px 8px rgba(0, 112, 244, 0.1);
     transform: translateY(-1px);
 }
 
@@ -1183,16 +1220,16 @@ body {
 .pos-hop-cake-price {
     font-size: 13px;
     font-weight: 700;
-    color: #1D4ED8;
+    color: #0070F4;
 }
 
 .pos-hop-add-btn {
     width: 26px;
     height: 26px;
     border-radius: 6px;
-    background: #EFF6FF;
+    background: #F0F6FF;
     border: 1px solid #BFDBFE;
-    color: #1D4ED8;
+    color: #0070F4;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1201,27 +1238,62 @@ body {
 }
 
 .pos-hop-cake-card:hover .pos-hop-add-btn {
-    background: #2563EB;
-    border-color: #2563EB;
+    background: #0070F4;
+    border-color: #0070F4;
     color: #FFFFFF;
 }
 
 .pos-modal-dong-hop-footer {
-    background: #F8FAFC;
-    border-top: 1px solid #E2E8F0;
+    background: #F4F6F8;
+    border-top: 1px solid #E5E7EB;
     padding: 10px 16px;
 }
 
 .pos-btn-confirm-hop {
-    background-color: #16A34A;
-    border-color: #16A34A;
+    background-color: #10B981;
+    border-color: #10B981;
     padding-top: 6px;
     padding-bottom: 6px;
 }
 
 .pos-btn-confirm-hop:hover {
-    background-color: #15803D;
-    border-color: #15803D;
+    background-color: #059669;
+    border-color: #059669;
+}
+
+/* Thin 6px scrollbars across POS scroll containers */
+.pos-cart-table-wrap::-webkit-scrollbar,
+.pos-product-grid::-webkit-scrollbar,
+.pos-right-scroll::-webkit-scrollbar,
+.pos-hop-slot-list::-webkit-scrollbar,
+.pos-hop-cake-grid::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.pos-cart-table-wrap::-webkit-scrollbar-track,
+.pos-product-grid::-webkit-scrollbar-track,
+.pos-right-scroll::-webkit-scrollbar-track,
+.pos-hop-slot-list::-webkit-scrollbar-track,
+.pos-hop-cake-grid::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pos-cart-table-wrap::-webkit-scrollbar-thumb,
+.pos-product-grid::-webkit-scrollbar-thumb,
+.pos-right-scroll::-webkit-scrollbar-thumb,
+.pos-hop-slot-list::-webkit-scrollbar-thumb,
+.pos-hop-cake-grid::-webkit-scrollbar-thumb {
+    background-color: #CBD5E1;
+    border-radius: 999px;
+}
+
+.pos-cart-table-wrap::-webkit-scrollbar-thumb:hover,
+.pos-product-grid::-webkit-scrollbar-thumb:hover,
+.pos-right-scroll::-webkit-scrollbar-thumb:hover,
+.pos-hop-slot-list::-webkit-scrollbar-thumb:hover,
+.pos-hop-cake-grid::-webkit-scrollbar-thumb:hover {
+    background-color: #94A3B8;
 }
 
 /* Dropdown gợi ý khách hàng */
@@ -1386,6 +1458,60 @@ td, th, .so-tien, .ton-kho, .kpi-value, .pos-price-final, .pos-stock-pill {
     }
 }
 
+@media (max-width: 1180px) and (min-width: 992px) {
+    .pos-topbar {
+        gap: 5px;
+        padding: 0 8px;
+    }
+
+    .pos-search-wrap {
+        width: 185px;
+        max-width: 20vw;
+    }
+
+    .pos-search-input {
+        font-size: 11.5px;
+        padding: 0 10px 0 30px;
+    }
+
+    .pos-tabs-bar {
+        min-width: 96px;
+        gap: 4px;
+    }
+
+    .pos-tab-item {
+        padding: 0 8px;
+        font-size: 11.5px;
+        gap: 5px;
+    }
+
+    .pos-user-badge {
+        max-width: 135px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0 7px;
+        font-size: 11.5px;
+    }
+
+    .pos-user-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pos-btn-top-action,
+    .pos-btn-manage,
+    .pos-btn-logout {
+        padding: 0 8px;
+        font-size: 11.5px;
+        gap: 4px;
+    }
+
+    .pos-topbar-actions {
+        gap: 5px !important;
+    }
+}
+
 @media (max-width: 991.98px) and (min-width: 768px) {
     .pos-topbar {
         height: auto;
@@ -1408,6 +1534,8 @@ td, th, .so-tien, .ton-kho, .kpi-value, .pos-price-final, .pos-stock-pill {
 
     .pos-workspace {
         height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
     }
 }
 
@@ -1493,6 +1621,8 @@ td, th, .so-tien, .ton-kho, .kpi-value, .pos-price-final, .pos-stock-pill {
     .pos-workspace {
         flex-direction: column;
         height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
         padding: 8px;
         max-width: 100%;
     }
@@ -1502,7 +1632,19 @@ td, th, .so-tien, .ton-kho, .kpi-value, .pos-price-final, .pos-stock-pill {
         width: 100%;
         max-width: 100%;
         height: auto;
+        max-height: none !important;
+        overflow: visible !important;
         min-width: 0;
+    }
+
+    .pos-right-scroll {
+        overflow-y: visible;
+    }
+
+    .pos-checkout-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
     }
 
     .pos-cart-panel,

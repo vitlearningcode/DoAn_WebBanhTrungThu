@@ -80,4 +80,10 @@ public partial class NguoiDung
 
     [InverseProperty("MaNdLapNavigation")]
     public virtual ICollection<PhieuKhoVoHop> PhieuKhoVoHops { get; set; } = new List<PhieuKhoVoHop>();
+
+    [InverseProperty("MaNdLapNavigation")]
+    public virtual ICollection<LichLamViec> LichLamViecsDaLap { get; set; } = new List<LichLamViec>();
+
+    [InverseProperty("MaNdLapNavigation")]
+    public virtual ICollection<BangLuong> BangLuongsDaLap { get; set; } = new List<BangLuong>();
 }

@@ -106,12 +106,75 @@
 
         @if (laChuCuaHang)
         {
-            <!-- 4. Cài đặt -->
-            <a href="/Admin/CaiDatAdmin/Index"
-               class="kv-icon-btn @(ctrl == "CaiDatAdmin" ? "text-primary bg-light" : "")"
-               title="Cài đặt hệ thống">
-                <i class="bi bi-gear"></i>
-            </a>
+            <!-- 4. Cài đặt (Popover phân nhóm) -->
+            <div class="dropdown">
+                <button type="button"
+                        class="kv-icon-btn @(ctrl == "CaiDatAdmin" ? "text-primary bg-light" : "")"
+                        id="btnCaiDatNhanh"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        title="Cài đặt hệ thống">
+                    <i class="bi bi-gear"></i>
+                </button>
+
+                <div class="dropdown-menu dropdown-menu-end kv-settings-popover p-0" aria-labelledby="btnCaiDatNhanh">
+                    <div class="kv-settings-popover-header">
+                        <span class="fw-bold text-dark">Thiết lập nhanh</span>
+                        <span class="small text-muted">6 nhóm</span>
+                    </div>
+
+                    <div class="kv-settings-popover-body">
+                        <a href="/Admin/CaiDatAdmin/Index?muc=hanghoa" class="kv-settings-popover-item">
+                            <span class="kv-popover-icon is-blue"><i class="bi bi-box-seam"></i></span>
+                            <span class="min-w-0">
+                                <span class="kv-popover-title">Hàng hóa &amp; Kho FEFO</span>
+                                <span class="kv-popover-sub">Thương hiệu, vị trí kho, giá vốn, lô FEFO</span>
+                            </span>
+                        </a>
+                        <a href="/Admin/CaiDatAdmin/Index?muc=vanchuyen" class="kv-settings-popover-item">
+                            <span class="kv-popover-icon is-teal"><i class="bi bi-truck"></i></span>
+                            <span class="min-w-0">
+                                <span class="kv-popover-title">Đơn hàng &amp; Giao hàng</span>
+                                <span class="kv-popover-sub">Phí ship, Freeship 500k, giao hỏa tốc 6h</span>
+                            </span>
+                        </a>
+                        <a href="/Admin/CaiDatAdmin/Index?muc=hoivien" class="kv-settings-popover-item">
+                            <span class="kv-popover-icon is-amber"><i class="bi bi-award"></i></span>
+                            <span class="min-w-0">
+                                <span class="kv-popover-title">Khách hàng &amp; VIP</span>
+                                <span class="kv-popover-sub">Tích điểm, 4 hạng hội viên, quy đổi</span>
+                            </span>
+                        </a>
+                        <a href="/Admin/CaiDatAdmin/Index?muc=momo" class="kv-settings-popover-item">
+                            <span class="kv-popover-icon is-indigo"><i class="bi bi-qr-code-scan"></i></span>
+                            <span class="min-w-0">
+                                <span class="kv-popover-title">Thanh toán &amp; Sổ quỹ</span>
+                                <span class="kv-popover-sub">Tài khoản ngân hàng, QR MoMo / VietQR</span>
+                            </span>
+                        </a>
+                        <a href="/Admin/CaiDatAdmin/Index?muc=cuahang" class="kv-settings-popover-item">
+                            <span class="kv-popover-icon is-green"><i class="bi bi-shop"></i></span>
+                            <span class="min-w-0">
+                                <span class="kv-popover-title">Cửa hàng &amp; Chi nhánh</span>
+                                <span class="kv-popover-sub">Thông tin đại lý, chi nhánh Long Xuyên &amp; Q1</span>
+                            </span>
+                        </a>
+                        <a href="/Admin/CaiDatAdmin/Index?muc=banner" class="kv-settings-popover-item">
+                            <span class="kv-popover-icon is-rose"><i class="bi bi-images"></i></span>
+                            <span class="min-w-0">
+                                <span class="kv-popover-title">Banner &amp; Trang chủ</span>
+                                <span class="kv-popover-sub">Cấu hình 5 tầng Landing Page</span>
+                            </span>
+                        </a>
+                    </div>
+
+                    <div class="kv-settings-popover-footer">
+                        <a href="/Admin/CaiDatAdmin/Index?muc=hanghoa" class="btn-kv-outline w-100 text-center text-decoration-none d-block">
+                            Xem tất cả thiết lập
+                        </a>
+                    </div>
+                </div>
+            </div>
         }
 
         <!-- 5. Tên Admin & 6. Đăng xuất -->
@@ -211,8 +274,22 @@
             <!-- 5. Nhân viên -->
             <li class="kv-nav-item">
                 <a href="/Admin/NhanVienAdmin/Index" class="kv-nav-link @(ctrl == "NhanVienAdmin" ? "active" : "")">
-                    <i class="bi bi-person-badge"></i> Nhân viên
+                    <i class="bi bi-person-badge"></i> Nhân viên <i class="bi bi-chevron-down" style="font-size: 10px;"></i>
                 </a>
+                <div class="kv-dropdown-menu" style="min-width: 220px;">
+                    <a href="/Admin/NhanVienAdmin/Index" class="kv-dropdown-item">
+                        <i class="bi bi-people"></i> Danh sách nhân viên
+                    </a>
+                    <a href="/Admin/NhanVienAdmin/LichLamViec" class="kv-dropdown-item">
+                        <i class="bi bi-calendar-week"></i> Lịch làm việc
+                    </a>
+                    <a href="/Admin/NhanVienAdmin/BangLuong" class="kv-dropdown-item">
+                        <i class="bi bi-cash-stack"></i> Bảng lương
+                    </a>
+                    <a href="/Admin/NhanVienAdmin/ThietLap" class="kv-dropdown-item">
+                        <i class="bi bi-sliders"></i> Thiết lập nhân viên
+                    </a>
+                </div>
             </li>
 
             <!-- 6. Sổ quỹ -->

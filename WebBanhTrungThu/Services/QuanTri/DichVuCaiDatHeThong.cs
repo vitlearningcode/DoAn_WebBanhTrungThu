@@ -61,6 +61,20 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .OrderByDescending(h => h.MaHa)
                 .ToListAsync();
 
+            int soThuongHieu = await _db.ThuongHieus.AsNoTracking().CountAsync();
+            int soDanhMuc = await _db.DanhMucBanhs.AsNoTracking().CountAsync();
+            int soViTriKho = await _db.SanPhamBanhs
+                .AsNoTracking()
+                .Where(b => !string.IsNullOrWhiteSpace(b.ViTriKho))
+                .Select(b => b.ViTriKho)
+                .Distinct()
+                .CountAsync();
+            int soMauVoHop = await _db.MauVoHops.AsNoTracking().CountAsync();
+            int soSanPham = await _db.SanPhamBanhs.AsNoTracking().CountAsync();
+            int soLoFefoDangBan = await _db.LoSanXuatBanhs
+                .AsNoTracking()
+                .CountAsync(l => l.SlconLai > 0 && l.TrangThaiLo != "HET_HAN" && l.TrangThaiLo != "DA_HUY");
+
             return new CaiDatHeThongViewModel
             {
                 MucDangChon = mucChuan,
@@ -71,7 +85,13 @@ namespace WebBanhTrungThu.Services.QuanTri
                 CauHinhVanChuyen = vanChuyen,
                 CauHinhHoiVienVip = hoiVienVip,
                 DanhSachBanner = danhSachBanner,
-                DanhSachAnhBanner = danhSachAnhBanner
+                DanhSachAnhBanner = danhSachAnhBanner,
+                SoThuongHieu = soThuongHieu,
+                SoDanhMuc = soDanhMuc,
+                SoViTriKho = soViTriKho,
+                SoMauVoHop = soMauVoHop,
+                SoSanPham = soSanPham,
+                SoLoFefoDangBan = soLoFefoDangBan
             };
         }
 
@@ -413,13 +433,14 @@ namespace WebBanhTrungThu.Services.QuanTri
 
         private static string ChuanHoaMucCaiDat(string? muc)
         {
-            return (muc ?? "momo").Trim().ToLowerInvariant() switch
+            return (muc ?? "hanghoa").Trim().ToLowerInvariant() switch
             {
+                "momo" => "momo",
                 "cuahang" => "cuahang",
                 "vanchuyen" => "vanchuyen",
                 "hoivien" => "hoivien",
                 "banner" => "banner",
-                _ => "momo"
+                _ => "hanghoa"
             };
         }
 

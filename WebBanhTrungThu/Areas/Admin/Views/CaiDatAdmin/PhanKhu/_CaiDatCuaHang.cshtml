@@ -3,12 +3,13 @@
     var ch = Model.CauHinhCuaHang;
 }
 
-<div class="kv-card p-4">
-    <div class="border-bottom pb-3 mb-4">
-        <h2 class="h5 fw-bold text-dark mb-1">Thông tin Đại lý &amp; Chi nhánh</h2>
-        <p class="text-muted small mb-0">Thông tin thương hiệu, hotline tư vấn, khung giờ hoạt động và địa chỉ 2 chi nhánh tại TP. Long Xuyên &amp; Quận 1 TP.HCM.</p>
+<div class="kv-setting-card kv-setting-searchable" data-search-text="thông tin đại lý cửa hàng chi nhánh long xuyên quận 1 hotline email giờ mở cửa">
+    <div class="kv-setting-card-header">
+        <h2 class="kv-setting-card-title">Thông tin Đại lý &amp; Chi nhánh</h2>
+        <p class="kv-setting-card-sub">Thông tin thương hiệu, hotline tư vấn, khung giờ hoạt động và địa chỉ 2 chi nhánh tại TP. Long Xuyên &amp; Quận 1 TP.HCM.</p>
     </div>
 
+    <div class="p-4">
     <form asp-area="Admin" asp-controller="CaiDatAdmin" asp-action="LuuCuaHang" method="post">
         @Html.AntiForgeryToken()
 
@@ -79,4 +80,5 @@
             </button>
         </div>
     </form>
+    </div>
 </div>

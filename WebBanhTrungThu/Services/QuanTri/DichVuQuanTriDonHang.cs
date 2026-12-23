@@ -450,7 +450,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
             {
-                return $"🔒 Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái khóa cứng ({donHang.TrangThaiDh}) trước đó.";
+                return $"Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái khóa cứng ({donHang.TrangThaiDh}) trước đó.";
             }
 
             bool laXuatHuyHangLoi = (hoanNhapKho == false)
@@ -480,7 +480,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 if (string.IsNullOrWhiteSpace(maNganHangHoan) || string.IsNullOrWhiteSpace(soTaiKhoanHoan) || string.IsNullOrWhiteSpace(tenChuTkHoan))
                 {
-                    return $"⚠️ Đơn hàng #{donHang.MaTraCuuDh} đã thanh toán ({donHang.TongThanhToanCuoi:N0} đ). Bắt buộc phải nhập Ngân hàng, Số tài khoản và Tên chủ tài khoản để hoàn tiền trước khi xác nhận!";
+                    return $"Đơn hàng #{donHang.MaTraCuuDh} đã thanh toán ({donHang.TongThanhToanCuoi:N0} đ). Bắt buộc phải nhập Ngân hàng, Số tài khoản và Tên chủ tài khoản để hoàn tiền trước khi xác nhận!";
                 }
 
                 donHang.TrangThaiTt = "DA_HOAN_TIEN";
@@ -659,10 +659,10 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (canHoanTien)
             {
-                return $"💸 Đã xử lý {donHang.TenTrangThaiDhHienThi} đơn #{donHang.MaTraCuuDh}, {moTaKho}, thu hồi/hoàn điểm VIP và ghi nhận Phiếu Chi 'Chi hoàn tiền trả hàng' {donHang.TongThanhToanCuoi:N0} đ tới {maNganHangHoan} - STK: {soTaiKhoanHoan} ({tenChuTkHoan}) vào Sổ Quỹ!";
+                return $"Đã xử lý {donHang.TenTrangThaiDhHienThi} đơn #{donHang.MaTraCuuDh}, {moTaKho}, thu hồi/hoàn điểm VIP và ghi nhận Phiếu Chi 'Chi hoàn tiền trả hàng' {donHang.TongThanhToanCuoi:N0} đ tới {maNganHangHoan} - STK: {soTaiKhoanHoan} ({tenChuTkHoan}) vào Sổ Quỹ!";
             }
 
-            return $"🗑️ Đã chuyển đơn #{donHang.MaTraCuuDh} sang {donHang.TenTrangThaiDhHienThi} ({donHang.DotGiaoHangDaDiems.Count} phiếu giao, {moTaKho}) và hoàn lại điểm VIP (nếu có) thành công!";
+            return $"Đã chuyển đơn #{donHang.MaTraCuuDh} sang {donHang.TenTrangThaiDhHienThi} ({donHang.DotGiaoHangDaDiems.Count} phiếu giao, {moTaKho}) và hoàn lại điểm VIP (nếu có) thành công!";
         }
     }
 }

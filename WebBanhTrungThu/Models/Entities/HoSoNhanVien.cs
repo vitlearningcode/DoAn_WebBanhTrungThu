@@ -41,4 +41,13 @@ public partial class HoSoNhanVien
     [ForeignKey("MaNd")]
     [InverseProperty("HoSoNhanVien")]
     public virtual NguoiDung MaNdNavigation { get; set; } = null!;
+
+    [InverseProperty("MaNvNavigation")]
+    public virtual ICollection<LichLamViec> LichLamViecs { get; set; } = new List<LichLamViec>();
+
+    [InverseProperty("MaNvNavigation")]
+    public virtual ThietLapLuongNv? ThietLapLuongNv { get; set; }
+
+    [InverseProperty("MaNvNavigation")]
+    public virtual ICollection<ChiTietBangLuong> ChiTietBangLuongs { get; set; } = new List<ChiTietBangLuong>();
 }

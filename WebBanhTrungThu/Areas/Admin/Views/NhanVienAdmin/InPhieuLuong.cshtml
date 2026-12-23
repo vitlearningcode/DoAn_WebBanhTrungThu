@@ -1,0 +1,247 @@
+@model WebBanhTrungThu.ViewModels.InPhieuLuongViewModel
+@{
+    Layout = null;
+    var bl = Model.BangLuong;
+    string labelTrangThai = bl.TrangThai switch
+    {
+        "DA_CHI" => "Đã chi trả",
+        "DA_CHOT" => "Đã chốt",
+        _ => "Tạm tính"
+    };
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>In @(Model.LaInCaNhan ? "Phiếu Lương" : "Bảng Lương") - @bl.MaCodeBl</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        body {
+            background: #F4F6F8;
+            color: #111827;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            font-size: 13px;
+        }
+        .so-tien {
+            font-variant-numeric: tabular-nums;
+        }
+        .print-sheet {
+            max-width: 960px;
+            margin: 20px auto;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 28px 32px;
+        }
+        .print-sheet.is-single {
+            max-width: 680px;
+        }
+        .table th, .table td {
+            border-color: #D1D5DB !important;
+            padding: 7px 8px;
+        }
+        @@media print {
+            body {
+                background: #FFFFFF !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-sheet {
+                margin: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 8px 12px !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-2 no-print" style="max-width: @(Model.LaInCaNhan ? "680px" : "960px");">
+        <div class="d-flex justify-content-between align-items-center bg-white border rounded px-3 py-2 shadow-sm">
+            <a href="/Admin/NhanVienAdmin/BangLuong?maBlChon=@bl.MaBl" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại bảng lương
+            </a>
+            <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>In ngay (A4 / PDF)
+            </button>
+        </div>
+    </div>
+
+    <div class="print-sheet @(Model.LaInCaNhan ? "is-single" : "") shadow-sm">
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+                <div class="fw-bold text-primary" style="font-size: 16px;">NGUYỆT CÁT ERP</div>
+                <div class="text-muted small">Hệ thống Bánh Trung Thu &amp; Quà Tặng Doanh Nghiệp</div>
+            </div>
+            <div class="text-end small">
+                <div class="fw-semibold">Mã bảng lương: <span class="text-primary">@bl.MaCodeBl</span></div>
+                <div class="text-muted">Trạng thái: <strong>@labelTrangThai</strong></div>
+                <div class="text-muted">Ngày in: <span class="so-tien">@Model.NgayIn.ToString("dd/MM/yyyy HH:mm")</span></div>
+            </div>
+        </div>
+
+        <div class="text-center mb-4">
+            <h1 class="fw-bold text-uppercase mb-1" style="font-size: 19px;">
+                @(Model.LaInCaNhan ? "PHIẾU LƯƠNG NHÂN VIÊN" : "BẢNG TỔNG HỢP THANH TOÁN LƯƠNG")
+            </h1>
+            <div class="text-muted">
+                @bl.TenBangLuong · Kỳ: <strong class="so-tien">@bl.TuNgay.ToString("dd/MM/yyyy") - @bl.DenNgay.ToString("dd/MM/yyyy")</strong>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(bl.MaPhieuChiHienThi))
+            {
+                <div class="small text-success mt-1">
+                    <i class="bi bi-wallet2 me-1"></i>Chứng từ Sổ quỹ: <strong>@bl.MaPhieuChiHienThi</strong>
+                </div>
+            }
+        </div>
+
+        @if (Model.LaInCaNhan)
+        {
+            var nv = Model.DanhSachPhieuIn.First();
+            string nhanLoai = nv.LoaiLuong switch
+            {
+                "CO_DINH" => "Cố định tháng",
+                "THEO_GIO" => "Theo giờ",
+                "THEO_CA" => "Theo ca",
+                _ => "Chưa thiết lập"
+            };
+            <div class="row g-2 mb-3 small bg-light border rounded p-2">
+                <div class="col-6"><strong>Mã nhân viên:</strong> @nv.MaCodeNv</div>
+                <div class="col-6"><strong>Họ và tên:</strong> @nv.HoTen</div>
+                <div class="col-6"><strong>Chức vụ:</strong> @nv.ChucVu</div>
+                <div class="col-6"><strong>Chi nhánh:</strong> @nv.ChiNhanh</div>
+                <div class="col-6"><strong>Hình thức lương:</strong> @nhanLoai</div>
+                <div class="col-6"><strong>Công thực hiện:</strong> <span class="so-tien">@nv.SoCaLam ca (@nv.TongGioCong.ToString("0.##") giờ)</span></div>
+            </div>
+
+            <table class="table table-bordered align-middle mb-3">
+                <thead class="table-light">
+                    <tr>
+                        <th>Khoản mục</th>
+                        <th class="text-end" style="width: 180px;">Số tiền (VNĐ)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Lương cơ bản theo ca / công</td>
+                        <td class="text-end so-tien">@nv.LuongCoBan.ToString("N0") đ</td>
+                    </tr>
+                    <tr>
+                        <td>Hoa hồng bán hàng POS (Doanh số: <span class="so-tien">@nv.DoanhSoPos.ToString("N0") đ</span> · @nv.PhanTramHoaHongPos.ToString("0.##")%)</td>
+                        <td class="text-end so-tien">@nv.TienHoaHong.ToString("N0") đ</td>
+                    </tr>
+                    <tr>
+                        <td>Thưởng / Phụ cấp</td>
+                        <td class="text-end so-tien">@nv.ThuongPhuCap.ToString("N0") đ</td>
+                    </tr>
+                    <tr>
+                        <td>Khấu trừ (Tạm ứng / Phạt)</td>
+                        <td class="text-end so-tien text-danger">-@nv.KhauTru.ToString("N0") đ</td>
+                    </tr>
+                    <tr class="table-primary fw-bold">
+                        <td>THỰC LĨNH</td>
+                        <td class="text-end so-tien fs-6">@nv.ThucLinh.ToString("N0") đ</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            @if (!string.IsNullOrWhiteSpace(nv.GhiChu))
+            {
+                <div class="small text-muted mb-4"><strong>Ghi chú:</strong> @nv.GhiChu</div>
+            }
+
+            <div class="row text-center mt-5 pt-2 small">
+                <div class="col-6">
+                    <div class="fw-bold">NGƯỜI LẬP PHIẾU</div>
+                    <div class="text-muted fst-italic">(Ký, ghi rõ họ tên)</div>
+                    <div style="height: 60px;"></div>
+                </div>
+                <div class="col-6">
+                    <div class="fw-bold">NHÂN VIÊN NHẬN LƯƠNG</div>
+                    <div class="text-muted fst-italic">(Ký, ghi rõ họ tên)</div>
+                    <div style="height: 60px;"></div>
+                    <div class="fw-semibold">@nv.HoTen</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <table class="table table-bordered align-middle mb-3" style="font-size: 12px;">
+                <thead class="table-light text-center">
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã NV</th>
+                        <th class="text-start">Họ tên</th>
+                        <th>Ca / Giờ</th>
+                        <th class="text-end">Lương CB</th>
+                        <th class="text-end">DS POS</th>
+                        <th class="text-end">Hoa hồng</th>
+                        <th class="text-end">Thưởng/PC</th>
+                        <th class="text-end">Khấu trừ</th>
+                        <th class="text-end">Thực lĩnh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int stt = 1;
+                    }
+                    @foreach (var ct in Model.DanhSachPhieuIn)
+                    {
+                        <tr>
+                            <td class="text-center so-tien">@(stt++)</td>
+                            <td class="fw-semibold">@ct.MaCodeNv</td>
+                            <td>
+                                <div class="fw-semibold">@ct.HoTen</div>
+                                <div class="text-muted" style="font-size: 10.5px;">@ct.ChucVu</div>
+                            </td>
+                            <td class="text-center so-tien">@ct.SoCaLam / @ct.TongGioCong.ToString("0.##")g</td>
+                            <td class="text-end so-tien">@ct.LuongCoBan.ToString("N0")</td>
+                            <td class="text-end so-tien">@ct.DoanhSoPos.ToString("N0")</td>
+                            <td class="text-end so-tien">@ct.TienHoaHong.ToString("N0")</td>
+                            <td class="text-end so-tien">@ct.ThuongPhuCap.ToString("N0")</td>
+                            <td class="text-end so-tien">@ct.KhauTru.ToString("N0")</td>
+                            <td class="text-end so-tien fw-bold">@ct.ThucLinh.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="3">TỔNG CỘNG (@Model.DanhSachPhieuIn.Count NV)</td>
+                        <td class="text-center so-tien">@bl.TongSoCa / @bl.TongGioCong.ToString("0.##")g</td>
+                        <td class="text-end so-tien">@bl.TongLuongCoBan.ToString("N0")</td>
+                        <td class="text-end so-tien">@bl.TongDoanhSoPos.ToString("N0")</td>
+                        <td class="text-end so-tien">@bl.TongTienHoaHong.ToString("N0")</td>
+                        <td class="text-end so-tien">@bl.TongThuongPhuCap.ToString("N0")</td>
+                        <td class="text-end so-tien">@bl.TongKhauTru.ToString("N0")</td>
+                        <td class="text-end so-tien text-primary">@bl.TongQuyLuong.ToString("N0")</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="row text-center mt-5 pt-2 small">
+                <div class="col-4">
+                    <div class="fw-bold">NGƯỜI LẬP BIỂU</div>
+                    <div class="text-muted fst-italic">(Ký, ghi rõ họ tên)</div>
+                    <div style="height: 60px;"></div>
+                    <div>@(bl.TenNguoiLap ?? "")</div>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold">KẾ TOÁN / THỦ QUỸ</div>
+                    <div class="text-muted fst-italic">(Ký, ghi rõ họ tên)</div>
+                    <div style="height: 60px;"></div>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold">CHỦ CỬA HÀNG</div>
+                    <div class="text-muted fst-italic">(Ký, đóng dấu)</div>
+                    <div style="height: 60px;"></div>
+                </div>
+            </div>
+        }
+    </div>
+</body>
+</html>

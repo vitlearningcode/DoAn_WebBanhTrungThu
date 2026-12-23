@@ -49,7 +49,7 @@ namespace WebBanhTrungThu.ViewModels
 
     public class CaiDatHeThongViewModel
     {
-        public string MucDangChon { get; set; } = "momo";
+        public string MucDangChon { get; set; } = "hanghoa";
         public CauHinhThanhToanQr CauHinhQr { get; set; } = new();
         public string AnhQrMauBase64 { get; set; } = string.Empty;
         public string NoiDungCkMau { get; set; } = "NGUYETCAT TT2026-8888";
@@ -58,6 +58,14 @@ namespace WebBanhTrungThu.ViewModels
         public CauHinhHoiVienVip CauHinhHoiVienVip { get; set; } = new();
         public List<CauHinhLandingPage> DanhSachBanner { get; set; } = new();
         public List<KhoHinhAnh> DanhSachAnhBanner { get; set; } = new();
+
+        // Số liệu thực tế từ SQL cho tab Hàng hóa & Kho FEFO (Phase 2)
+        public int SoThuongHieu { get; set; }
+        public int SoDanhMuc { get; set; }
+        public int SoViTriKho { get; set; }
+        public int SoMauVoHop { get; set; }
+        public int SoSanPham { get; set; }
+        public int SoLoFefoDangBan { get; set; }
     }
 
     public class LuuBannerLandingRequest

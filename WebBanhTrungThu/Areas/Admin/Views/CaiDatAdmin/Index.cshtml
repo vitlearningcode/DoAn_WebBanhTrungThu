@@ -1,35 +1,45 @@
 @model WebBanhTrungThu.ViewModels.CaiDatHeThongViewModel
 @{
-    ViewData["Title"] = "Cài đặt hệ thống - Nguyệt Cát ERP";
+    ViewData["Title"] = "Thiết lập hệ thống - Nguyệt Cát ERP";
     string muc = Model.MucDangChon;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <div>
-        <h1 class="kv-page-heading mb-1">Cài đặt hệ thống</h1>
-        <p class="text-muted mb-0" style="font-size: 13px;">Quản lý thông tin thanh toán QR, chi nhánh đại lý, biểu phí giao hàng và chính sách hội viên VIP.</p>
-    </div>
-</div>
-
 <div class="kv-settings-layout">
+    <!-- SIDEBAR TRÁI (240px, STICKY) -->
     <aside class="kv-settings-sidebar">
-        <nav class="kv-settings-nav" aria-label="Danh mục cài đặt hệ thống">
-            <a href="/Admin/CaiDatAdmin/Index?muc=momo" class="kv-settings-nav-item @(muc == "momo" ? "active" : "")">
-                <i class="bi bi-qr-code-scan"></i>
-                <span>Thanh toán &amp; QR MoMo</span>
+        <div class="kv-settings-sidebar-heading">
+            <h1 class="kv-page-heading mb-1" style="font-size: 19px;">Thiết lập</h1>
+            <p class="text-muted mb-0" style="font-size: 12px;">Cấu hình vận hành Nguyệt Cát ERP</p>
+        </div>
+
+        <nav class="kv-settings-nav" aria-label="Danh mục thiết lập hệ thống">
+            <div class="kv-settings-group-label">Hàng hóa &amp; Kho</div>
+            <a href="/Admin/CaiDatAdmin/Index?muc=hanghoa" class="kv-settings-nav-item @(muc == "hanghoa" ? "active" : "")">
+                <i class="bi bi-box-seam"></i>
+                <span>Hàng hóa &amp; Kho FEFO</span>
             </a>
-            <a href="/Admin/CaiDatAdmin/Index?muc=cuahang" class="kv-settings-nav-item @(muc == "cuahang" ? "active" : "")">
-                <i class="bi bi-shop"></i>
-                <span>Thông tin Đại lý &amp; Chi nhánh</span>
-            </a>
+
+            <div class="kv-settings-group-label">Tiện ích</div>
             <a href="/Admin/CaiDatAdmin/Index?muc=vanchuyen" class="kv-settings-nav-item @(muc == "vanchuyen" ? "active" : "")">
                 <i class="bi bi-truck"></i>
-                <span>Vận chuyển &amp; Phí giao hàng</span>
+                <span>Giao hàng &amp; Vận chuyển</span>
+            </a>
+            <a href="/Admin/CaiDatAdmin/Index?muc=momo" class="kv-settings-nav-item @(muc == "momo" ? "active" : "")">
+                <i class="bi bi-qr-code-scan"></i>
+                <span>Thanh toán &amp; VietQR</span>
             </a>
             <a href="/Admin/CaiDatAdmin/Index?muc=hoivien" class="kv-settings-nav-item @(muc == "hoivien" ? "active" : "")">
                 <i class="bi bi-award"></i>
-                <span>Hội viên VIP &amp; Điểm tích lũy</span>
+                <span>Hội viên VIP &amp; Điểm</span>
             </a>
+
+            <div class="kv-settings-group-label">Cửa hàng</div>
+            <a href="/Admin/CaiDatAdmin/Index?muc=cuahang" class="kv-settings-nav-item @(muc == "cuahang" ? "active" : "")">
+                <i class="bi bi-shop"></i>
+                <span>Thông tin Cửa hàng</span>
+            </a>
+
+            <div class="kv-settings-group-label">Giao diện</div>
             <a href="/Admin/CaiDatAdmin/Index?muc=banner" class="kv-settings-nav-item @(muc == "banner" ? "active" : "")">
                 <i class="bi bi-images"></i>
                 <span>Banner &amp; Trang chủ</span>
@@ -37,24 +47,144 @@
         </nav>
     </aside>
 
+    <!-- NỘI DUNG PHẢI -->
     <section class="kv-settings-content">
-        @switch (muc)
-        {
-            case "cuahang":
-                @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatCuaHang.cshtml", Model)
-                break;
-            case "vanchuyen":
-                @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatVanChuyen.cshtml", Model)
-                break;
-            case "hoivien":
-                @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatHoiVienVip.cshtml", Model)
-                break;
-            case "banner":
-                @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatBannerTrangChu.cshtml", Model)
-                break;
-            default:
-                @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatThanhToanMoMo.cshtml", Model)
-                break;
-        }
+        <div class="kv-setting-search-bar mb-3">
+            <div class="kv-search-box w-100">
+                <i class="bi bi-search"></i>
+                <input id="txtTimThietLap"
+                       type="search"
+                       placeholder="Tìm kiếm thiết lập (vd: mã vạch, FEFO, freeship, MoMo, VIP, chi nhánh, banner)..."
+                       autocomplete="off" />
+            </div>
+        </div>
+
+        <div id="ketQuaTimKhacTab" class="kv-setting-jump-box mb-3" style="display: none;"></div>
+
+        <div id="khongTimThayThietLap" class="kv-card p-4 text-center text-muted mb-3" style="display: none;">
+            <i class="bi bi-search fs-4 d-block mb-1"></i>
+            Không tìm thấy mục thiết lập phù hợp trong tab hiện tại.
+        </div>
+
+        <div id="noiDungTabThietLap">
+            @switch (muc)
+            {
+                case "cuahang":
+                    @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatCuaHang.cshtml", Model)
+                    break;
+                case "vanchuyen":
+                    @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatVanChuyen.cshtml", Model)
+                    break;
+                case "hoivien":
+                    @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatHoiVienVip.cshtml", Model)
+                    break;
+                case "banner":
+                    @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatBannerTrangChu.cshtml", Model)
+                    break;
+                case "momo":
+                    @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatThanhToanMoMo.cshtml", Model)
+                    break;
+                default:
+                    @await Html.PartialAsync("~/Areas/Admin/Views/CaiDatAdmin/PhanKhu/_CaiDatHangHoaVaKho.cshtml", Model)
+                    break;
+            }
+        </div>
     </section>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+            const currentMuc = "@muc";
+            const catalog = [
+                { muc: "hanghoa", title: "Hàng hóa & Kho FEFO", keywords: "hàng hóa kho fefo mã vạch ean-13 danh mục thương hiệu vị trí kho vỏ hộp giá vốn bình quân rbac pbkdf2 backgroundservice" },
+                { muc: "vanchuyen", title: "Giao hàng & Vận chuyển", keywords: "giao hàng vận chuyển ship freeship 500k hỏa tốc 6h phí ship khu vực" },
+                { muc: "momo", title: "Thanh toán & VietQR", keywords: "thanh toán momo vietqr qr chuyển khoản ngân hàng bin cú pháp thời hạn giữ qr sổ quỹ" },
+                { muc: "hoivien", title: "Hội viên VIP & Điểm", keywords: "hội viên vip điểm tích lũy quy đổi trần tiêu điểm đồng bạc vàng kim cương" },
+                { muc: "cuahang", title: "Thông tin Cửa hàng", keywords: "cửa hàng đại lý chi nhánh long xuyên quận 1 hotline email giờ mở cửa" },
+                { muc: "banner", title: "Banner & Trang chủ", keywords: "banner trang chủ landing page hero slider cta đếm ngược ảnh nền" }
+            ];
+
+            const norm = (s) => String(s || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/đ/g, "d")
+                .trim();
+
+            const inp = document.getElementById("txtTimThietLap");
+            const jumpBox = document.getElementById("ketQuaTimKhacTab");
+            const emptyBox = document.getElementById("khongTimThayThietLap");
+            const contentRoot = document.getElementById("noiDungTabThietLap");
+            if (!inp || !contentRoot) return;
+
+            function applyFilter() {
+                const q = norm(inp.value);
+                const rows = contentRoot.querySelectorAll(".kv-setting-row[data-search-text]");
+                const cards = contentRoot.querySelectorAll(".kv-setting-searchable");
+
+                if (!q) {
+                    rows.forEach((r) => (r.style.display = ""));
+                    cards.forEach((c) => (c.style.display = ""));
+                    if (emptyBox) emptyBox.style.display = "none";
+                    if (jumpBox) {
+                        jumpBox.style.display = "none";
+                        jumpBox.innerHTML = "";
+                    }
+                    return;
+                }
+
+                let visibleRows = 0;
+                if (rows.length > 0) {
+                    rows.forEach((row) => {
+                        const hay = norm((row.getAttribute("data-search-text") || "") + " " + row.textContent);
+                        const match = hay.includes(q);
+                        row.style.display = match ? "" : "none";
+                        if (match) visibleRows++;
+                    });
+
+                    cards.forEach((card) => {
+                        const cardRows = card.querySelectorAll(".kv-setting-row[data-search-text]");
+                        if (cardRows.length > 0) {
+                            const hasAny = Array.from(cardRows).some((r) => r.style.display !== "none");
+                            card.style.display = hasAny ? "" : "none";
+                        } else {
+                            const hay = norm((card.getAttribute("data-search-text") || "") + " " + card.textContent);
+                            const match = hay.includes(q);
+                            card.style.display = match ? "" : "none";
+                            if (match) visibleRows++;
+                        }
+                    });
+                } else {
+                    const hay = norm(contentRoot.textContent);
+                    visibleRows = hay.includes(q) ? 1 : 0;
+                    contentRoot.style.display = visibleRows > 0 ? "" : "none";
+                }
+
+                if (emptyBox) {
+                    emptyBox.style.display = visibleRows === 0 ? "block" : "none";
+                }
+
+                if (jumpBox) {
+                    const others = catalog.filter((c) => c.muc !== currentMuc && norm(c.title + " " + c.keywords).includes(q));
+                    if (others.length > 0) {
+                        jumpBox.style.display = "block";
+                        jumpBox.innerHTML = `
+                            <div class="small fw-semibold text-muted mb-2">
+                                <i class="bi bi-compass me-1"></i>Kết quả liên quan ở mục thiết lập khác:
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                ${others.map((o) => `<a href="/Admin/CaiDatAdmin/Index?muc=${o.muc}" class="kv-setting-jump-pill"><i class="bi bi-arrow-right-short"></i>${o.title}</a>`).join("")}
+                            </div>`;
+                    } else {
+                        jumpBox.style.display = "none";
+                        jumpBox.innerHTML = "";
+                    }
+                }
+            }
+
+            inp.addEventListener("input", applyFilter);
+        })();
+    </script>
+}

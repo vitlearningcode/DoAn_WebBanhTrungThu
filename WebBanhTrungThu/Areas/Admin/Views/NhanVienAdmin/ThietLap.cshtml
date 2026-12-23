@@ -1,0 +1,65 @@
+@model WebBanhTrungThu.ViewModels.ThietLapNhanVienViewModel
+@{
+    ViewData["Title"] = "Thiết lập nhân viên - Nguyệt Cát ERP";
+    string muc = Model.MucDangChon;
+}
+
+<div class="kv-settings-layout">
+    <!-- Sidebar trái 240px sticky -->
+    <aside class="kv-settings-sidebar">
+        <div class="kv-settings-sidebar-heading">
+            <h1 class="kv-page-heading mb-1" style="font-size: 18px;">
+                <i class="bi bi-sliders text-primary me-1"></i>Thiết lập nhân viên
+            </h1>
+            <p class="text-muted mb-0" style="font-size: 12px;">Cấu hình ca làm, lương &amp; hoa hồng</p>
+        </div>
+
+        <nav class="kv-settings-nav" aria-label="Danh mục thiết lập nhân viên">
+            <div class="kv-settings-group-label">Thiết lập</div>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=khoitao" class="kv-settings-nav-item @(muc == "khoitao" ? "active" : "")">
+                <i class="bi bi-sliders"></i>
+                <span>Khởi tạo</span>
+            </a>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=ca" class="kv-settings-nav-item @(muc == "ca" ? "active" : "")">
+                <i class="bi bi-clock"></i>
+                <span>Ca làm việc</span>
+            </a>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="kv-settings-nav-item @(muc == "luong" ? "active" : "")">
+                <i class="bi bi-currency-dollar"></i>
+                <span>Tính lương &amp; Hoa hồng</span>
+            </a>
+
+            <div class="kv-settings-group-label">Tiện ích</div>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=chamcong" class="kv-settings-nav-item @(muc == "chamcong" ? "active" : "") justify-content-between">
+                <span class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="bi bi-chat-dots"></i>
+                    <span class="text-truncate">Chấm công</span>
+                </span>
+                <span class="kv-hrm-coming-badge">Sắp ra mắt</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Nội dung bên phải -->
+    <section class="kv-settings-content">
+        @switch (muc)
+        {
+            case "ca":
+                @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapCaLamViec.cshtml", Model)
+                break;
+            case "luong":
+                @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapLuongHoaHong.cshtml", Model)
+                break;
+            case "chamcong":
+                @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapChamCong.cshtml", Model)
+                break;
+            default:
+                @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapKhoiTao.cshtml", Model)
+                break;
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-hrm.js" asp-append-version="true"></script>
+}

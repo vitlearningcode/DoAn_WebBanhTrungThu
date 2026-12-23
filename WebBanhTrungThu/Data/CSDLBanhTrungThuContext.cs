@@ -90,6 +90,16 @@ public partial class CSDLBanhTrungThuContext : DbContext
 
     public virtual DbSet<PhieuKhoVoHop> PhieuKhoVoHops { get; set; }
 
+    public virtual DbSet<CaLamViec> CaLamViecs { get; set; }
+
+    public virtual DbSet<LichLamViec> LichLamViecs { get; set; }
+
+    public virtual DbSet<ThietLapLuongNv> ThietLapLuongNvs { get; set; }
+
+    public virtual DbSet<BangLuong> BangLuongs { get; set; }
+
+    public virtual DbSet<ChiTietBangLuong> ChiTietBangLuongs { get; set; }
+
 //    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 //#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
 //        => optionsBuilder.UseSqlServer("Server=DESKTOP-R0BDS56;Database=CSDL_BanhTrungThu;Trusted_Connection=True;TrustServerCertificate=True;");
@@ -718,6 +728,109 @@ public partial class CSDLBanhTrungThuContext : DbContext
                 .HasForeignKey(d => d.MaVh)
                 .OnDelete(DeleteBehavior.NoAction)
                 .HasConstraintName("FK_NKTK_MauVoHop");
+        });
+
+        modelBuilder.Entity<CaLamViec>(entity =>
+        {
+            entity.ToTable("CaLamViec");
+            entity.HasKey(e => e.MaCa);
+            entity.Property(e => e.SoGioCong).HasDefaultValue(4.00m);
+            entity.Property(e => e.MauHienThi).HasDefaultValue("blue");
+            entity.Property(e => e.HeSoLuong).HasDefaultValue(1.00m);
+            entity.Property(e => e.DangHoatDong).HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<LichLamViec>(entity =>
+        {
+            entity.ToTable("LichLamViec");
+            entity.HasKey(e => e.MaLich);
+            entity.HasIndex(e => new { e.MaNv, e.MaCa, e.NgayLam }, "UQ_LichLamViec_Nv_Ca_Ngay").IsUnique();
+            entity.Property(e => e.LapLaiHangTuan).HasDefaultValue(false);
+            entity.Property(e => e.NgayTao).HasDefaultValueSql("(getdate())");
+
+            entity.HasOne(d => d.MaNvNavigation)
+                .WithMany(p => p.LichLamViecs)
+                .HasForeignKey(d => d.MaNv)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_LichLamViec_HoSoNhanVien");
+
+            entity.HasOne(d => d.MaCaNavigation)
+                .WithMany(p => p.LichLamViecs)
+                .HasForeignKey(d => d.MaCa)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_LichLamViec_CaLamViec");
+
+            entity.HasOne(d => d.MaNdLapNavigation)
+                .WithMany(p => p.LichLamViecsDaLap)
+                .HasForeignKey(d => d.MaNdLap)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_LichLamViec_NguoiDung");
+        });
+
+        modelBuilder.Entity<ThietLapLuongNv>(entity =>
+        {
+            entity.ToTable("ThietLapLuongNv");
+            entity.HasKey(e => e.MaTll);
+            entity.HasIndex(e => e.MaNv, "UQ_ThietLapLuongNv_MaNv").IsUnique();
+            entity.Property(e => e.LoaiLuong).HasDefaultValue("THEO_CA");
+            entity.Property(e => e.MucLuong).HasDefaultValue(0m);
+            entity.Property(e => e.PhanTramHoaHongPos).HasDefaultValue(0m);
+            entity.Property(e => e.PhuCap).HasDefaultValue(0m);
+            entity.Property(e => e.NgayCapNhat).HasDefaultValueSql("(getdate())");
+
+            entity.HasOne(d => d.MaNvNavigation)
+                .WithOne(p => p.ThietLapLuongNv)
+                .HasForeignKey<ThietLapLuongNv>(d => d.MaNv)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_ThietLapLuongNv_HoSoNhanVien");
+        });
+
+        modelBuilder.Entity<BangLuong>(entity =>
+        {
+            entity.ToTable("BangLuong");
+            entity.HasKey(e => e.MaBl);
+            entity.HasIndex(e => e.MaCodeBl, "UQ_BangLuong_MaCodeBl").IsUnique();
+            entity.Property(e => e.TongQuyLuong).HasDefaultValue(0m);
+            entity.Property(e => e.TrangThai).HasDefaultValue("TAM_TINH");
+            entity.Property(e => e.NgayTao).HasDefaultValueSql("(getdate())");
+
+            entity.HasOne(d => d.MaPhieuChiNavigation)
+                .WithMany(p => p.BangLuongs)
+                .HasForeignKey(d => d.MaPhieuChi)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_BangLuong_PhieuThuChi");
+
+            entity.HasOne(d => d.MaNdLapNavigation)
+                .WithMany(p => p.BangLuongsDaLap)
+                .HasForeignKey(d => d.MaNdLap)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_BangLuong_NguoiDung");
+        });
+
+        modelBuilder.Entity<ChiTietBangLuong>(entity =>
+        {
+            entity.ToTable("ChiTietBangLuong");
+            entity.HasKey(e => e.MaCtbl);
+            entity.Property(e => e.SoCaLam).HasDefaultValue(0);
+            entity.Property(e => e.TongGioCong).HasDefaultValue(0m);
+            entity.Property(e => e.LuongCoBan).HasDefaultValue(0m);
+            entity.Property(e => e.DoanhSoPos).HasDefaultValue(0m);
+            entity.Property(e => e.TienHoaHong).HasDefaultValue(0m);
+            entity.Property(e => e.ThuongPhuCap).HasDefaultValue(0m);
+            entity.Property(e => e.KhauTru).HasDefaultValue(0m);
+            entity.Property(e => e.ThucLinh).HasDefaultValue(0m);
+
+            entity.HasOne(d => d.MaBlNavigation)
+                .WithMany(p => p.ChiTietBangLuongs)
+                .HasForeignKey(d => d.MaBl)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_CTBL_BangLuong");
+
+            entity.HasOne(d => d.MaNvNavigation)
+                .WithMany(p => p.ChiTietBangLuongs)
+                .HasForeignKey(d => d.MaNv)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_CTBL_HoSoNhanVien");
         });
 
         OnModelCreatingPartial(modelBuilder);
