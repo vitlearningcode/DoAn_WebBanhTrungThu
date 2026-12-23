@@ -37,7 +37,7 @@
                 Cảnh báo FEFO: Phát hiện @danhSachLoCanhBaoFefo.Count lô bánh cần ưu tiên xuất kho / kích hoạt xả kho cận Date
             </div>
             <a href="/Admin/KiemKhoAdmin/Index" class="text-decoration-none fw-semibold" style="font-size: 12.5px; color: #92400E;">
-                Quản lý kiểm kho →
+                Quản lý kiểm kho <i class="bi bi-arrow-right ms-1"></i>
             </a>
         </div>
         <div>
@@ -59,14 +59,14 @@
                         @if (daApGiaXa30)
                         {
                             <button type="button" class="nut-kich-hoat-xa-kho-nhanh da-ap-gia-xa" disabled>
-                                ✓ Đã áp giá xả kho -@(loCb.PhanTramGiamCanDate.ToString("N0"))%
+                                <i class="bi bi-check-lg me-1"></i>Đã áp giá xả kho -@(loCb.PhanTramGiamCanDate.ToString("N0"))%
                             </button>
                         }
                         else
                         {
                             <button type="button" class="nut-kich-hoat-xa-kho-nhanh"
                                     onclick="kichHoatXaKhoNhanhDashboard(@loCb.MaLo, this)">
-                                ⚡ Kích hoạt xả kho -30%
+                                <i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%
                             </button>
                         }
                     </div>
@@ -138,7 +138,7 @@
                     <div class="fs-5 fw-bold text-danger kpi-value">@Model.SoLoSapHetHan Lô cận Date</div>
                     <small>
                         <a href="/Admin/SanPhamAdmin/Index" class="text-decoration-none" style="color: #0070F4;">
-                            Kiểm tra hàng hóa →
+                            Kiểm tra hàng hóa <i class="bi bi-arrow-right ms-1"></i>
                         </a>
                     </small>
                 </div>
@@ -156,7 +156,7 @@
                 <span class="fw-bold text-dark" style="font-size: 14px;">
                     TOP HÀNG HÓA BÁN CHẠY
                 </span>
-                <a href="/Admin/SanPhamAdmin/Index" class="text-decoration-none small" style="color: #0070F4;">Xem danh mục hàng hóa →</a>
+                <a href="/Admin/SanPhamAdmin/Index" class="text-decoration-none small" style="color: #0070F4;">Xem danh mục hàng hóa <i class="bi bi-arrow-right ms-1"></i></a>
             </div>
 
             <div class="p-1">
@@ -186,10 +186,10 @@
                 <span class="fw-bold text-dark" style="font-size: 14px;">
                     LÔ SẢN XUẤT & HẠN SỬ DỤNG (FEFO)
                 </span>
-                <a href="/Admin/DonHangAdmin/Index" class="text-decoration-none small" style="color: #0070F4;">Danh sách hóa đơn →</a>
+                <a href="/Admin/DonHangAdmin/Index" class="text-decoration-none small" style="color: #0070F4;">Danh sách hóa đơn <i class="bi bi-arrow-right ms-1"></i></a>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive kv-table-scroll-box kv-dashboard-fefo-scroll">
                 <table class="kv-table">
                     <thead>
                         <tr>
@@ -237,7 +237,7 @@
                     <div class="d-flex gap-2 align-items-start pb-2 border-bottom">
                         <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center flex-shrink-0"
                              style="width: 32px; height: 32px; font-size: 14px;">
-                            @hd.BieuTuong
+                            <i class="bi @hd.BieuTuong text-@hd.MauSac"></i>
                         </div>
                         <div class="flex-grow-1">
                             <div class="fw-medium text-dark" style="font-size: 13px;">@hd.TieuDe</div>
@@ -274,7 +274,7 @@
                 const data = await res.json();
                 if (data && data.thanhCong) {
                     nutBam.classList.add("da-ap-gia-xa");
-                    nutBam.innerText = "✓ Đã áp giá xả kho -30%";
+                    nutBam.innerHTML = '<i class="bi bi-check-lg me-1"></i>Đã áp giá xả kho -30%';
 
                     const oGiam = document.getElementById("oGiamLoDashboard_" + maLo);
                     if (oGiam) oGiam.innerText = "30%";
@@ -285,12 +285,12 @@
                     }
                 } else {
                     nutBam.disabled = false;
-                    nutBam.innerText = "⚡ Kích hoạt xả kho -30%";
+                    nutBam.innerHTML = '<i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%';
                     alert((data && data.thongBao) || "Không thể kích hoạt xả kho!");
                 }
             } catch (err) {
                 nutBam.disabled = false;
-                nutBam.innerText = "⚡ Kích hoạt xả kho -30%";
+                nutBam.innerHTML = '<i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%';
                 alert("Lỗi kết nối máy chủ khi kích hoạt xả kho!");
             }
         }

@@ -369,19 +369,19 @@
             const data = await resp.json();
             if (data && data.thanhCong) {
                 nutBam.classList.add('da-ap-gia-xa');
-                nutBam.innerText = '✓ Đã áp giá xả kho -30%';
+                nutBam.innerHTML = '<i class="bi bi-check-lg me-1"></i>Đã áp giá xả kho -30%';
 
                 if (typeof window.capNhatGiaBanhXaKhoTrongTabsPos === 'function') {
                     window.capNhatGiaBanhXaKhoTrongTabsPos(maBanh, data.mucGiam || 30, data.giaMoi);
                 }
             } else {
                 nutBam.disabled = false;
-                nutBam.innerHTML = '<i class="bi bi-lightning-charge-fill"></i> Kích hoạt xả kho -30%';
+                nutBam.innerHTML = '<i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%';
                 alert((data && data.thongBao) || 'Không thể kích hoạt xả kho!');
             }
         } catch (err) {
             nutBam.disabled = false;
-            nutBam.innerHTML = '<i class="bi bi-lightning-charge-fill"></i> Kích hoạt xả kho -30%';
+            nutBam.innerHTML = '<i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%';
             alert('Lỗi kết nối máy chủ khi kích hoạt xả kho!');
         }
     };
@@ -435,7 +435,7 @@
 <div class="modal fade" id="modalPhieuInPos" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" style="max-width: 390px;">
     <div class="modal-content border-0 shadow-lg">
-      <div class="modal-header py-2 px-3" style="background: #00B63E; color: #fff;">
+      <div class="modal-header py-2 px-3" style="background: #10B981; color: #fff;">
         <h6 class="modal-title fw-bold mb-0"><i class="bi bi-check-circle-fill me-1"></i> Hóa đơn nhiệt K80 - Nguyệt Cát ERP POS</h6>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>

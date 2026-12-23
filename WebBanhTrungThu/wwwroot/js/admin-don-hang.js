@@ -186,10 +186,10 @@
                 : 'Khách yêu cầu hủy đơn & hoàn nhập lô';
         }
 
-        document.getElementById('lblHuyTrangThaiTt').textContent =
+        document.getElementById('lblHuyTrangThaiTt').innerHTML =
             _huyDonDangDaTt
-                ? ('Đã thanh toán (' + _huyDonSoTien.toLocaleString('vi-VN') + ' đ) ➔ Bắt buộc hoàn tiền')
-                : ('Chưa thanh toán (' + tenPhuongThucTtDep(phuongThucTt) + ') ➔ Hủy trực tiếp');
+                ? ('Đã thanh toán (' + _huyDonSoTien.toLocaleString('vi-VN') + ' đ)<i class="bi bi-arrow-right mx-1"></i>Bắt buộc hoàn tiền')
+                : ('Chưa thanh toán (' + tenPhuongThucTtDep(phuongThucTt) + ')<i class="bi bi-arrow-right mx-1"></i>Hủy trực tiếp');
 
         const boxHoanTien = document.getElementById('boxHoanTienVietQr');
         const btnSubmit = document.getElementById('btnSubmitXacNhanHuy');
@@ -262,7 +262,7 @@
             const stk = (document.getElementById('txtSoTaiKhoanHoan')?.value || '').trim();
             const tenTk = (document.getElementById('txtTenChuTkHoan')?.value || '').trim();
             if (!stk || !tenTk) {
-                alert('⚠️ Đơn hàng này khách đã thanh toán! Vui lòng nhập đầy đủ Số tài khoản và Tên chủ tài khoản ngân hàng của khách để hoàn tiền trước khi xác nhận.');
+                alert('Đơn hàng này khách đã thanh toán! Vui lòng nhập đầy đủ Số tài khoản và Tên chủ tài khoản ngân hàng của khách để hoàn tiền trước khi xác nhận.');
                 return false;
             }
         }

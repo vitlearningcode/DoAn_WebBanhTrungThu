@@ -89,7 +89,7 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
         {
             if (laAdminOverride && !(User.IsInRole("QUAN_TRI") || User.IsInRole("ADMIN")))
             {
-                TempData["ThongBaoAdmin"] = "⚠️ Chỉ Quản trị viên (Chủ cửa hàng) mới có quyền điều chỉnh trạng thái thủ công!";
+                TempData["ThongBaoAdmin"] = "Chỉ Quản trị viên (Chủ cửa hàng) mới có quyền điều chỉnh trạng thái thủ công!";
                 return RedirectToAction(nameof(Index));
             }
 

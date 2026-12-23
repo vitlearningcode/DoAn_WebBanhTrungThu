@@ -1,18 +1,31 @@
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
 :root {
     --kv-blue: #0070F4;
     --kv-blue-dark: #005AC3;
-    --kv-blue-soft: #F2F8FE;
-    --kv-green: #00B63E;
-    --kv-green-hover: #009A34;
-    --kv-bg: #F0F2F5;
-    --kv-text: #1F2937;
+    --kv-blue-soft: #F0F6FF;
+    --kv-green: #10B981;
+    --kv-green-hover: #059669;
+    --kv-bg: #F4F6F8;
+    --kv-text: #111827;
+    --kv-text-secondary: #4B5563;
     --kv-muted: #6B7280;
     --kv-border: #E5E7EB;
-    --kv-header-border: #E8EAED;
+    --kv-header-border: #E5E7EB;
 }
 
-html, body {
+html {
     overflow-y: scroll;
+    overflow-x: hidden;
+    overflow-x: clip;
+    background-color: var(--kv-bg);
+}
+
+body, body.kv-admin-body {
+    overflow-x: hidden;
+    overflow-x: clip;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--kv-bg);
     color: var(--kv-text);
@@ -256,15 +269,18 @@ html, body {
 
 /* BỐ CỤC CHUNG CÁC TRANG TRONG ADMIN */
 .kv-page-container {
-    padding: 16px 20px 36px;
-    max-width: 1600px;
+    padding: 16px 20px 28px;
+    max-width: 1480px;
     margin: 0 auto;
+    width: 100%;
 }
 
 .kv-layout-2col {
     display: flex;
     gap: 16px;
     align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
 }
 
 .kv-sidebar-filter {
@@ -272,31 +288,106 @@ html, body {
     flex-shrink: 0;
 }
 
+@media (min-width: 992px) {
+    .kv-sidebar-filter {
+        position: sticky;
+        top: 108px;
+        max-height: calc(100vh - 124px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #CBD5E1 transparent;
+    }
+}
+
 .kv-main-table-area {
-    flex-grow: 1;
+    flex: 1 1 0%;
     min-width: 0;
     max-width: 100%;
 }
 
 .kv-card {
     background: #FFFFFF;
-    border-radius: 6px;
+    border-radius: 8px;
     border: 1px solid var(--kv-border);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     max-width: 100%;
 }
 
-.kv-main-table-area .table-responsive {
+.kv-main-table-area .table-responsive,
+.kv-table-scroll-box {
     width: 100%;
     max-width: 100%;
+    max-height: calc(100vh - 250px);
+    min-height: 320px;
     overflow-x: auto;
+    overflow-y: auto;
+    border-radius: 0 0 8px 8px;
+    position: relative;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+}
+
+.kv-table-scroll-box.kv-table-scroll-compact {
+    min-height: 0;
+    max-height: 380px;
+}
+
+.kv-table-scroll-box.kv-dashboard-fefo-scroll {
+    min-height: 0;
+    max-height: 360px;
+}
+
+.kv-detail-box .table-responsive {
+    min-height: 0;
+    max-height: 260px;
+    border-radius: 6px;
+}
+
+/* Custom thin 6px scrollbars */
+.kv-main-table-area .table-responsive::-webkit-scrollbar,
+.kv-table-scroll-box::-webkit-scrollbar,
+.kv-sidebar-filter::-webkit-scrollbar,
+.kv-kh-history-scroll::-webkit-scrollbar,
+.banner-canh-bao-fefo::-webkit-scrollbar,
+.kv-modal-body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.kv-main-table-area .table-responsive::-webkit-scrollbar-track,
+.kv-table-scroll-box::-webkit-scrollbar-track,
+.kv-sidebar-filter::-webkit-scrollbar-track,
+.kv-kh-history-scroll::-webkit-scrollbar-track,
+.banner-canh-bao-fefo::-webkit-scrollbar-track,
+.kv-modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.kv-main-table-area .table-responsive::-webkit-scrollbar-thumb,
+.kv-table-scroll-box::-webkit-scrollbar-thumb,
+.kv-sidebar-filter::-webkit-scrollbar-thumb,
+.kv-kh-history-scroll::-webkit-scrollbar-thumb,
+.banner-canh-bao-fefo::-webkit-scrollbar-thumb,
+.kv-modal-body::-webkit-scrollbar-thumb {
+    background-color: #CBD5E1;
+    border-radius: 999px;
+}
+
+.kv-main-table-area .table-responsive::-webkit-scrollbar-thumb:hover,
+.kv-table-scroll-box::-webkit-scrollbar-thumb:hover,
+.kv-sidebar-filter::-webkit-scrollbar-thumb:hover,
+.kv-kh-history-scroll::-webkit-scrollbar-thumb:hover,
+.banner-canh-bao-fefo::-webkit-scrollbar-thumb:hover,
+.kv-modal-body::-webkit-scrollbar-thumb:hover {
+    background-color: #94A3B8;
 }
 
 .kv-filter-box {
     background: #FFFFFF;
-    border-radius: 6px;
+    border-radius: 8px;
     border: 1px solid var(--kv-border);
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     padding: 12px 14px;
     margin-bottom: 10px;
 }
@@ -312,7 +403,7 @@ html, body {
 }
 
 /* BẢNG DỮ LIỆU NGUYETCAT_ERP TỐI GIẢN & THẲNG HÀNG SỐ LIỆU TABULAR-NUMS (NHÁNH 5.0.1) */
-td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
+td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="number"] {
     font-variant-numeric: tabular-nums;
 }
 
@@ -324,6 +415,10 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
     border-radius: 8px;
     padding: 10px 14px;
     margin-bottom: 14px;
+    max-height: 185px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #F59E0B transparent;
 }
 
 .dong-lo-canh-bao-fefo {
@@ -367,17 +462,27 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
 
 .kv-table {
     width: 100%;
+    min-width: 760px;
     border-collapse: collapse;
     background: #FFFFFF;
 }
 
+.kv-detail-box table,
+.kv-table.kv-table-no-min {
+    min-width: 0;
+}
+
 .kv-table thead th {
-    background-color: #F4F6F8;
-    color: #1F2937;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #F0F6FF;
+    color: #111827;
     font-weight: 600;
     font-size: 13px;
     padding: 10px 12px;
-    border-bottom: 1px solid var(--kv-border);
+    border-bottom: none;
+    box-shadow: inset 0 -1px 0 #DBEAFE;
     white-space: nowrap;
 }
 
@@ -398,7 +503,31 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
     padding: 9px 12px;
     vertical-align: middle;
     font-size: 13.5px;
-    color: #1F2937;
+    color: #111827;
+}
+
+.kv-table th:last-child,
+.kv-table tr.kv-master-row > td:last-child {
+    white-space: nowrap;
+}
+
+.kv-table td .d-inline-flex {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.kv-table tr.kv-master-row > td .btn-sm,
+.kv-table tr.kv-master-row > td .btn-kv-blue,
+.kv-table tr.kv-master-row > td .btn-kv-green,
+.kv-table tr.kv-master-row > td .btn-kv-outline {
+    white-space: nowrap;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
 }
 
 /* Bảng Nhân viên: thu gọn padding ngang để cột Thao tác lọt khung ở 1440px / 1080px */
@@ -523,7 +652,8 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
 .kv-filter-card {
     background: #FFFFFF;
     border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
     padding: 12px 14px;
     margin-bottom: 10px;
 }
@@ -1046,7 +1176,7 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
 }
 
 .kv-step-item.done .kv-step-circle {
-    background: #00B63E;
+    background: #10B981;
     color: #FFFFFF;
 }
 
@@ -1063,7 +1193,7 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
 }
 
 .kv-step-item.done .kv-step-label {
-    color: #00B63E;
+    color: #059669;
 }
 
 .kv-step-item.current .kv-step-label {
@@ -1097,11 +1227,8 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
 
 @media (max-width: 1280px) {
     .kv-top-links {
-        gap: 7px;
+        gap: 8px;
         font-size: 12px;
-    }
-    .kv-top-link i {
-        display: none;
     }
     .kv-admin-username {
         max-width: 105px;
@@ -1371,6 +1498,32 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f8fafc !important;
-    box-shadow: inset 0 -1px 0 #e5e7eb;
+    background: #F0F6FF !important;
+    color: #111827;
+    box-shadow: inset 0 -1px 0 #DBEAFE;
+}
+
+/* Uniform Bootstrap Icon sizing (14px buttons/nav, 16px headers) */
+.kv-nav-link .bi:not(.bi-chevron-down),
+.kv-top-link .bi,
+.kv-dropdown-item .bi,
+.btn-kv-blue .bi,
+.btn-kv-green .bi,
+.btn-kv-outline .bi,
+.btn-kv-danger-outline .bi,
+.kv-btn-primary .bi,
+.kv-btn-tool .bi,
+.btn-kv-pos-highlight .bi,
+.kv-logout-btn .bi,
+.nut-kich-hoat-xa-kho-nhanh .bi {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.kv-page-heading .bi,
+.kv-modal-title .bi,
+.modal-title .bi,
+.kv-icon-btn .bi {
+    font-size: 16px;
+    line-height: 1;
 }

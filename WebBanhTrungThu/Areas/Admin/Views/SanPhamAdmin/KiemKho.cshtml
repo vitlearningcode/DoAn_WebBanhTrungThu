@@ -8,69 +8,6 @@
 }
 
 <style>
-    .kv-layout-2col {
-        display: flex;
-        align-items: flex-start;
-        gap: 16px;
-        width: 100%;
-    }
-
-    .kv-sidebar-filter {
-        width: 250px;
-        min-width: 250px;
-        flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .kv-main-table-area {
-        flex-grow: 1;
-        min-width: 0;
-    }
-
-    .kv-page-heading {
-        font-size: 20px;
-        font-weight: 700;
-        color: #111827;
-        margin: 0 0 4px 0;
-    }
-
-    .kv-filter-box {
-        background: #FFFFFF;
-        border: 1px solid #E5E7EB;
-        border-radius: 6px;
-        padding: 12px 14px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    }
-
-    .kv-filter-title {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 13px;
-        font-weight: 700;
-        color: #1F2937;
-        margin-bottom: 10px;
-    }
-
-    .kv-input {
-        width: 100%;
-        height: 34px;
-        font-size: 13px;
-        border: 1px solid #D1D5DB;
-        border-radius: 5px;
-        padding: 4px 10px;
-        color: #1F2937;
-        background: #fff;
-    }
-
-    .kv-input:focus {
-        outline: none;
-        border-color: #0070F4;
-        box-shadow: 0 0 0 2px rgba(0, 112, 244, 0.12);
-    }
-
     .kv-badge-lo {
         display: inline-block;
         padding: 3px 8px;
@@ -195,7 +132,7 @@
 
         <!-- Bảng danh sách Lô sản xuất bánh -->
         <div class="kv-card overflow-hidden">
-            <div class="table-responsive">
+            <div class="table-responsive kv-table-scroll-box">
                 <table class="kv-table align-middle mb-0">
                     <thead>
                         <tr>

@@ -122,7 +122,7 @@
             btn.onclick = () => chuyenTabHoaDon(t.id);
             btn.innerHTML = `
                 <span><i class="bi bi-receipt me-1"></i>${t.tenTab}${soMon > 0 ? ` (${soMon})` : ''}</span>
-                <span class="pos-tab-close" title="Đóng hóa đơn này" onclick="event.stopPropagation(); dongTabHoaDon(${t.id});">×</span>
+                <span class="pos-tab-close" title="Đóng hóa đơn này" onclick="event.stopPropagation(); dongTabHoaDon(${t.id});"><i class="bi bi-x"></i></span>
             `;
             bar.appendChild(btn);
         });

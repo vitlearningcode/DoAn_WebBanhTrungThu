@@ -33,7 +33,7 @@ namespace WebBanhTrungThu.ViewModels
 
     public class HoatDongGanDayItem
     {
-        public string BieuTuong { get; set; } = "🧾";
+        public string BieuTuong { get; set; } = "bi-receipt";
         public string MauSac { get; set; } = "primary";
         public string TieuDe { get; set; } = string.Empty;
         public string MoTaChiTiet { get; set; } = string.Empty;

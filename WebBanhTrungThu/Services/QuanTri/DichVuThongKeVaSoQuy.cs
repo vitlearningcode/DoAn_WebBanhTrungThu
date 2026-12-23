@@ -100,7 +100,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 hoatDongs.Add(new HoatDongGanDayItem
                 {
-                    BieuTuong = "🧾",
+                    BieuTuong = "bi-receipt",
                     MauSac = "primary",
                     TieuDe = $"{dh.HoTenNguoiMua} vừa đặt đơn #{dh.MaTraCuuDh}",
                     MoTaChiTiet = $"Giá trị: {dh.TongThanhToanCuoi:N0} đ • {(dh.MaNd.HasValue ? "Member" : "Guest KVL")}",
@@ -120,7 +120,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 hoatDongs.Add(new HoatDongGanDayItem
                 {
-                    BieuTuong = "🔄",
+                    BieuTuong = "bi-arrow-repeat",
                     MauSac = "success",
                     TieuDe = $"Hợp nhất giỏ hàng Guest ({p.MaPhienKvl})",
                     MoTaChiTiet = $"Đã gộp vào tài khoản Member: {p.MaNdDaGopNavigation?.HoTen ?? $"#{p.MaNdDaGop}"}",
@@ -140,7 +140,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 hoatDongs.Add(new HoatDongGanDayItem
                 {
-                    BieuTuong = "🌕",
+                    BieuTuong = "bi-envelope-paper-heart",
                     MauSac = "warning",
                     TieuDe = $"Người nhận {t.TenNguoiNhan} đã mở Thiệp QR 3D",
                     MoTaChiTiet = $"Token: {t.MaTokenThiepQr} • Đã mở xem {t.SoLanMoThiep} lần (Đơn #{t.MaDhNavigation?.MaTraCuuDh})",
