@@ -15,6 +15,16 @@ namespace WebBanhTrungThu.ViewModels
         public int SoLoSapHetHan { get; set; }
         public int SoBanhTonKhoThap { get; set; }
 
+        // Analytics mở rộng cho Dashboard 2 cột + Chart.js (Phase 2)
+        public decimal DoanhThuHomNay { get; set; }
+        public int SoDonHomNay { get; set; }
+        public int SoDonHuyHomNay { get; set; }
+        public int SoVoHopSapHet { get; set; }
+        public int TongTonVoHop { get; set; }
+        public int SoMauVoHop { get; set; }
+        public string PhamViMacDinh { get; set; } = "TAT_CA";
+        public DashboardBieuDoResponse DuLieuBieuDoMacDinh { get; set; } = new();
+
         public List<TopBanhBanChayItem> TopBanhBanChay { get; set; } = new();
         public List<HoatDongGanDayItem> DanhSachHoatDong { get; set; } = new();
         public List<LoSanXuatBanh> DanhSachLoCanDate { get; set; } = new();
@@ -29,6 +39,39 @@ namespace WebBanhTrungThu.ViewModels
         public int SoLuongBan { get; set; }
         public decimal DoanhThu { get; set; }
         public int PhanTram { get; set; }
+    }
+
+    public class TopKhachHangItem
+    {
+        public string TenKhachHang { get; set; } = string.Empty;
+        public string Sdt { get; set; } = string.Empty;
+        public int SoDonHang { get; set; }
+        public decimal TongChiTieu { get; set; }
+        public bool LaHoiVien { get; set; }
+    }
+
+    public class DoanhThuNhanVienItem
+    {
+        public int MaNd { get; set; }
+        public string MaCodeNv { get; set; } = string.Empty;
+        public string HoTen { get; set; } = string.Empty;
+        public string ChucVu { get; set; } = string.Empty;
+        public int SoDonHang { get; set; }
+        public decimal DoanhThu { get; set; }
+    }
+
+    public class DashboardBieuDoResponse
+    {
+        public string PhamVi { get; set; } = "TAT_CA";
+        public string KieuDoanhThu { get; set; } = "NGAY";
+        public string KieuTopHang { get; set; } = "DOANH_THU";
+        public decimal TongDoanhThuKy { get; set; }
+        public int SoDonKy { get; set; }
+        public List<string> NhanDoanhThu { get; set; } = new();
+        public List<decimal> GiaTriDoanhThu { get; set; } = new();
+        public List<TopBanhBanChayItem> TopHangBanChay { get; set; } = new();
+        public List<TopKhachHangItem> TopKhachHang { get; set; } = new();
+        public List<DoanhThuNhanVienItem> DoanhThuNhanVien { get; set; } = new();
     }
 
     public class HoatDongGanDayItem

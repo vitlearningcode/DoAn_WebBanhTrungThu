@@ -1,298 +1,332 @@
+@using System.Text.Json
 @model WebBanhTrungThu.ViewModels.AdminDashboardViewModel
 @{
     ViewData["Title"] = "Tổng quan - Nguyệt Cát ERP";
     var homNay = DateOnly.FromDateTime(DateTime.Today);
     var mocCanhBaoFefo = DateOnly.FromDateTime(DateTime.Today.AddDays(10));
 
-    bool laAdminDashboard = User.IsInRole("QUAN_TRI") || User.IsInRole("ADMIN");
-    var danhSachLoCanhBaoFefo = Model.DanhSachLoCanDate
+    var danhSachLoFefo = Model.DanhSachLoCanDate
         .Where(l => l.SlconLai > 0
             && !string.Equals(l.TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(l.TrangThaiLo, "HET_HAN", StringComparison.OrdinalIgnoreCase)
-            && (l.HanSuDung <= mocCanhBaoFefo || l.PhanTramGiamCanDate > 0 || string.Equals(l.TrangThaiLo, "XA_CAN_DATE", StringComparison.OrdinalIgnoreCase)))
+            && !string.Equals(l.TrangThaiLo, "HET_HAN", StringComparison.OrdinalIgnoreCase))
         .OrderBy(l => l.HanSuDung)
         .ToList();
 
-    (string TenTrangThaiLo, string StyleBadgeLo) AnhXaTrangThaiLo(WebBanhTrungThu.Models.Entities.LoSanXuatBanh lo)
+    var jsonOptions = new JsonSerializerOptions
     {
-        if (lo.HanSuDung < homNay || string.Equals(lo.TrangThaiLo, "HET_HAN", StringComparison.OrdinalIgnoreCase))
-        {
-            return ("Đã hết hạn", "background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA;");
-        }
-        if (lo.PhanTramGiamCanDate > 0 || string.Equals(lo.TrangThaiLo, "XA_CAN_DATE", StringComparison.OrdinalIgnoreCase) || lo.HanSuDung <= mocCanhBaoFefo)
-        {
-            return ("Xả kho cận Date", "background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;");
-        }
-        return ("Đang bán", "background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0;");
-    }
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+    string initJson = JsonSerializer.Serialize(Model.DuLieuBieuDoMacDinh, jsonOptions);
+
+    string pvMacDinh = Model.PhamViMacDinh;
+    var tuyChonPhamVi = new (string Value, string Text)[]
+    {
+        ("TAT_CA", "Tất cả thời gian"),
+        ("THANG_NAY", "Tháng này"),
+        ("THANG_TRUOC", "Tháng trước"),
+        ("7_NGAY", "7 ngày qua"),
+        ("HOM_NAY", "Hôm nay")
+    };
 }
 
-@if (laAdminDashboard && danhSachLoCanhBaoFefo.Any())
-{
-    <!-- THANH CẢNH BÁO LÔ CẬN DATE TỰ ĐỘNG & XẢ KHO -30% 1-CLICK (SMART FEFO BANNER - NHÁNH 5.0.2) -->
-    <div class="banner-canh-bao-fefo" id="bannerCanhBaoFefoDashboard">
-        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
-            <div class="fw-bold" style="font-size: 13.5px;">
-                <i class="bi bi-exclamation-triangle-fill me-1" style="color: #D97706;"></i>
-                Cảnh báo FEFO: Phát hiện @danhSachLoCanhBaoFefo.Count lô bánh cần ưu tiên xuất kho / kích hoạt xả kho cận Date
+<div class="kv-dash-grid">
+    <!-- CỘT TRÁI: PHÂN TÍCH & BIỂU ĐỒ CHÍNH -->
+    <div class="kv-dash-main">
+        <!-- CARD 1: KẾT QUẢ BÁN HÀNG HÔM NAY -->
+        <section class="kv-card kv-dash-card">
+            <div class="kv-dash-card-header">
+                <h2 class="kv-dash-card-title">Kết quả bán hàng hôm nay</h2>
+                <span class="text-muted small">Cập nhật theo dữ liệu thực tế SQL Server</span>
             </div>
-            <a href="/Admin/KiemKhoAdmin/Index" class="text-decoration-none fw-semibold" style="font-size: 12.5px; color: #92400E;">
-                Quản lý kiểm kho <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-        </div>
-        <div>
-            @foreach (var loCb in danhSachLoCanhBaoFefo)
-            {
-                int soNgayCon = Math.Max(0, loCb.HanSuDung.DayNumber - homNay.DayNumber);
-                bool daApGiaXa30 = loCb.PhanTramGiamCanDate >= 30;
-                <div class="dong-lo-canh-bao-fefo">
-                    <div>
-                        <strong style="color: #78350F;">@loCb.MaLoCode</strong>
-                        <span class="mx-1">•</span>
-                        <span class="fw-semibold">@(loCb.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu")</span>
-                        <span class="mx-1">•</span>
-                        <span class="ton-kho">Tồn kho: <strong>@loCb.SlconLai.ToString("N0")</strong> bánh</span>
-                        <span class="mx-1">•</span>
-                        <span class="ton-kho">Còn <strong>@soNgayCon</strong> ngày sử dụng (HSD: @loCb.HanSuDung.ToString("dd/MM/yyyy"))</span>
+
+            <div class="kv-dash-kpi-grid">
+                <div class="kv-dash-kpi-cell">
+                    <div class="kv-dash-kpi-icon is-blue">
+                        <i class="bi bi-currency-dollar"></i>
                     </div>
-                    <div>
-                        @if (daApGiaXa30)
-                        {
-                            <button type="button" class="nut-kich-hoat-xa-kho-nhanh da-ap-gia-xa" disabled>
-                                <i class="bi bi-check-lg me-1"></i>Đã áp giá xả kho -@(loCb.PhanTramGiamCanDate.ToString("N0"))%
-                            </button>
-                        }
-                        else
-                        {
-                            <button type="button" class="nut-kich-hoat-xa-kho-nhanh"
-                                    onclick="kichHoatXaKhoNhanhDashboard(@loCb.MaLo, this)">
-                                <i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%
-                            </button>
-                        }
+                    <div class="min-w-0">
+                        <div class="kv-dash-kpi-label">Doanh thu thuần</div>
+                        <div class="kv-dash-kpi-val text-primary so-tien">@Model.DoanhThuHomNay.ToString("N0") đ</div>
+                        <div class="kv-dash-kpi-sub so-tien">Tổng thực tế: @Model.TongDoanhThuThucTe.ToString("N0") đ</div>
                     </div>
                 </div>
-            }
-        </div>
-    </div>
-}
 
-<!-- HÀNG 1: KẾT QUẢ BÁN HÀNG HÔM NAY -->
-<div class="kv-card p-3 mb-3">
-    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
-        <span class="fw-bold text-dark" style="font-size: 14px;">
-            KẾT QUẢ BÁN HÀNG HÔM NAY
-        </span>
-    </div>
-
-    <div class="row g-3">
-        <!-- Chỉ số 1: Doanh thu thuần -->
-        <div class="col-md-6 col-xl-3 border-end">
-            <div class="d-flex align-items-center gap-3 px-2">
-                <div class="kv-kpi-icon" style="background: #EBF5FF; color: #0070F4;">
-                    <i class="bi bi-currency-dollar"></i>
+                <div class="kv-dash-kpi-cell">
+                    <div class="kv-dash-kpi-icon is-indigo">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="kv-dash-kpi-label">Hóa đơn</div>
+                        <div class="kv-dash-kpi-val text-dark so-tien">@Model.SoDonHomNay.ToString("N0")</div>
+                        <div class="kv-dash-kpi-sub so-tien">Tổng hệ thống: @Model.TongSoDonHang.ToString("N0") đơn</div>
+                    </div>
                 </div>
-                <div>
-                    <div class="text-muted small">@Model.TongSoDonHang Hóa đơn</div>
-                    <div class="fs-5 fw-bold text-primary kpi-value so-tien">@Model.TongDoanhThuThucTe.ToString("N0")</div>
-                    <small class="text-muted">Doanh thu thuần (@Model.SoDonB2B đơn sỉ)</small>
+
+                <div class="kv-dash-kpi-cell">
+                    <div class="kv-dash-kpi-icon is-amber">
+                        <i class="bi bi-arrow-return-left"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="kv-dash-kpi-label">Đơn hủy</div>
+                        <div class="kv-dash-kpi-val text-dark so-tien">@Model.SoDonHuyHomNay.ToString("N0")</div>
+                        <div class="kv-dash-kpi-sub">Đơn hủy trong ngày</div>
+                    </div>
+                </div>
+
+                <div class="kv-dash-kpi-cell">
+                    <div class="kv-dash-kpi-icon is-rose">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="kv-dash-kpi-label">Lô cận Date</div>
+                        <div class="kv-dash-kpi-val text-danger so-tien">@Model.SoLoSapHetHan.ToString("N0")</div>
+                        <div class="kv-dash-kpi-sub">@Model.SoVoHopSapHet mẫu vỏ tồn thấp</div>
+                    </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Chỉ số 2: Đơn hàng Member vs Guest -->
-        <div class="col-md-6 col-xl-3 border-end">
-            <div class="d-flex align-items-center gap-3 px-2">
-                <div class="kv-kpi-icon" style="background: #ECFDF5; color: #00B63E;">
-                    <i class="bi bi-receipt"></i>
+        <!-- CARD 2: BIỂU ĐỒ DOANH THU THUẦN -->
+        <section class="kv-card kv-dash-card">
+            <div class="kv-dash-card-header flex-wrap gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <h2 class="kv-dash-card-title mb-0">Doanh thu thuần</h2>
+                    <span class="kv-dash-total-pill so-tien" id="lblTongDoanhThuKy">
+                        @Model.DuLieuBieuDoMacDinh.TongDoanhThuKy.ToString("N0") đ
+                    </span>
+                    <span class="text-muted small" id="lblSoDonKy">
+                        @Model.DuLieuBieuDoMacDinh.SoDonKy.ToString("N0") đơn
+                    </span>
                 </div>
-                <div>
-                    <div class="text-muted small">Phân loại khách đặt</div>
-                    <div class="fs-5 fw-bold text-dark kpi-value">@Model.SoDonMember Hội viên / @Model.SoDonGuest Khách lẻ</div>
-                    <small class="text-muted">Đơn lẻ &amp; Đơn số lượng lớn</small>
-                </div>
-            </div>
-        </div>
 
-        <!-- Chỉ số 3: Hộp tự chọn & Thiệp QR -->
-        <div class="col-md-6 col-xl-3 border-end">
-            <div class="d-flex align-items-center gap-3 px-2">
-                <div class="kv-kpi-icon" style="background: #FEF3C7; color: #D97706;">
-                    <i class="bi bi-box2-heart"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Hộp quà tự chọn & Thiệp QR</div>
-                    <div class="fs-5 fw-bold text-dark kpi-value">@Model.TongSoHopTuChonDaTao Hộp</div>
-                    <small class="text-muted">Lượt quét Thiệp 3D: @Model.TongLuotMoThiepQr3D lần</small>
-                </div>
-            </div>
-        </div>
-
-        <!-- Chỉ số 4: Cảnh báo lô cận Date -->
-        <div class="col-md-6 col-xl-3">
-            <div class="d-flex align-items-center gap-3 px-2">
-                <div class="kv-kpi-icon" style="background: #FEF2F2; color: #DC2626;">
-                    <i class="bi bi-exclamation-circle"></i>
-                </div>
-                <div>
-                    <div class="text-muted small">Lô hạn sử dụng (FEFO)</div>
-                    <div class="fs-5 fw-bold text-danger kpi-value">@Model.SoLoSapHetHan Lô cận Date</div>
-                    <small>
-                        <a href="/Admin/SanPhamAdmin/Index" class="text-decoration-none" style="color: #0070F4;">
-                            Kiểm tra hàng hóa <i class="bi bi-arrow-right ms-1"></i>
-                        </a>
-                    </small>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- PHẦN GIỮA: CHIA 2 CỘT 8 - 4 CHUẨN NGUYETCAT_ERP -->
-<div class="row g-3">
-    <div class="col-lg-8">
-        <!-- TOP HÀNG HÓA BÁN CHẠY -->
-        <div class="kv-card p-3 mb-3">
-            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                <span class="fw-bold text-dark" style="font-size: 14px;">
-                    TOP HÀNG HÓA BÁN CHẠY
-                </span>
-                <a href="/Admin/SanPhamAdmin/Index" class="text-decoration-none small" style="color: #0070F4;">Xem danh mục hàng hóa <i class="bi bi-arrow-right ms-1"></i></a>
+                <select id="selPhamViDoanhThu" class="form-select form-select-sm kv-dash-select" aria-label="Chọn phạm vi doanh thu">
+                    @foreach (var opt in tuyChonPhamVi)
+                    {
+                        <option value="@opt.Value" selected="@(opt.Value == pvMacDinh ? "selected" : null)">@opt.Text</option>
+                    }
+                </select>
             </div>
 
-            <div class="p-1">
-                @foreach (var top in Model.TopBanhBanChay)
-                {
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-dark fw-medium">
-                                @top.TenBanh <span class="text-muted small">(SL: @top.SoLuongBan.ToString("N0"))</span>
-                            </span>
-                            <span class="fw-semibold text-primary">@top.DoanhThu.ToString("N0")</span>
+            <div class="kv-dash-tabs" role="tablist" aria-label="Kiểu thống kê doanh thu">
+                <button type="button" class="kv-dash-tab active" data-kieu-doanh-thu="NGAY" role="tab">Theo ngày</button>
+                <button type="button" class="kv-dash-tab" data-kieu-doanh-thu="GIO" role="tab">Theo giờ</button>
+                <button type="button" class="kv-dash-tab" data-kieu-doanh-thu="THU" role="tab">Theo thứ</button>
+            </div>
+
+            <div class="kv-dash-chart-box" style="height: 280px;">
+                <canvas id="chartDoanhThu"></canvas>
+                <div id="emptyDoanhThu" class="kv-dash-empty" style="display: none;">
+                    <i class="bi bi-inbox"></i>
+                    <span>Chưa có doanh thu phát sinh trong khoảng thời gian đã chọn</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROW 3: TOP 10 HÀNG BÁN CHẠY & TOP 10 KHÁCH MUA NHIỀU NHẤT -->
+        <div class="kv-dash-2col">
+            <section class="kv-card kv-dash-card">
+                <div class="kv-dash-card-header flex-wrap gap-2">
+                    <h2 class="kv-dash-card-title mb-0">Top 10 hàng bán chạy</h2>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <select id="selKieuTopHang" class="form-select form-select-sm kv-dash-select" aria-label="Tiêu chí top hàng bán chạy">
+                            <option value="DOANH_THU" selected>Theo doanh thu thuần</option>
+                            <option value="SO_LUONG">Theo số lượng</option>
+                        </select>
+                        <select id="selPhamViTopHang" class="form-select form-select-sm kv-dash-select" aria-label="Phạm vi top hàng bán chạy">
+                            @foreach (var opt in tuyChonPhamVi)
+                            {
+                                <option value="@opt.Value" selected="@(opt.Value == pvMacDinh ? "selected" : null)">@opt.Text</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="kv-dash-chart-box" style="height: 280px;">
+                    <canvas id="chartTopHang"></canvas>
+                    <div id="emptyTopHang" class="kv-dash-empty" style="display: none;">
+                        <i class="bi bi-inbox"></i>
+                        <span>Chưa có dữ liệu hàng bán chạy trong kỳ này</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="kv-card kv-dash-card">
+                <div class="kv-dash-card-header flex-wrap gap-2">
+                    <h2 class="kv-dash-card-title mb-0">Top 10 khách mua nhiều nhất</h2>
+                    <select id="selPhamViTopKhach" class="form-select form-select-sm kv-dash-select" aria-label="Phạm vi top khách hàng">
+                        @foreach (var opt in tuyChonPhamVi)
+                        {
+                            <option value="@opt.Value" selected="@(opt.Value == pvMacDinh ? "selected" : null)">@opt.Text</option>
+                        }
+                    </select>
+                </div>
+
+                <div id="listTopKhachHang" class="kv-dash-rank-list" style="max-height: 280px;"></div>
+            </section>
+        </div>
+
+        <!-- ROW 4: DOANH THU THEO NHÂN VIÊN & LÔ SẢN XUẤT FEFO -->
+        <div class="kv-dash-2col">
+            <section class="kv-card kv-dash-card d-flex flex-column">
+                <div class="kv-dash-card-header flex-wrap gap-2">
+                    <h2 class="kv-dash-card-title mb-0">Doanh thu theo nhân viên</h2>
+                    <select id="selPhamViNhanVien" class="form-select form-select-sm kv-dash-select" aria-label="Phạm vi doanh thu nhân viên">
+                        @foreach (var opt in tuyChonPhamVi)
+                        {
+                            <option value="@opt.Value" selected="@(opt.Value == pvMacDinh ? "selected" : null)">@opt.Text</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="kv-dash-chart-box" style="height: 250px;">
+                    <canvas id="chartNhanVien"></canvas>
+                    <div id="emptyNhanVien" class="kv-dash-empty" style="display: none;">
+                        <i class="bi bi-inbox"></i>
+                        <span>Chưa có đơn hàng POS do nhân viên lập trong kỳ</span>
+                    </div>
+                </div>
+
+                <div class="kv-dash-card-footer">
+                    <a href="/Admin/NhanVienAdmin/Index" class="kv-dash-link">
+                        Quản lý nhân viên <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </section>
+
+            <section class="kv-card kv-dash-card d-flex flex-column">
+                <div class="kv-dash-card-header flex-wrap gap-2">
+                    <h2 class="kv-dash-card-title mb-0">Lô sản xuất &amp; Xả kho FEFO</h2>
+                    <span class="badge rounded-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-size: 11.5px;">
+                        @danhSachLoFefo.Count lô đang hoạt động
+                    </span>
+                </div>
+
+                <div class="kv-dash-fefo-list" style="max-height: 250px;">
+                    @if (danhSachLoFefo.Any())
+                    {
+                        foreach (var lo in danhSachLoFefo)
+                        {
+                            int soNgayCon = Math.Max(0, lo.HanSuDung.DayNumber - homNay.DayNumber);
+                            bool daApGiaXa30 = lo.PhanTramGiamCanDate >= 30;
+                            bool sapHetHan = lo.HanSuDung <= mocCanhBaoFefo || lo.PhanTramGiamCanDate > 0 || string.Equals(lo.TrangThaiLo, "XA_CAN_DATE", StringComparison.OrdinalIgnoreCase);
+
+                            <div class="kv-dash-fefo-item" id="dongLoDashboard_@lo.MaLo">
+                                <div class="min-w-0">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <strong class="text-primary" style="font-size: 12.5px;">@lo.MaLoCode</strong>
+                                        <span class="kv-fefo-pill @(sapHetHan ? "warn" : "ok")" id="badgeGiamLoDashboard_@lo.MaLo">
+                                            @(lo.PhanTramGiamCanDate > 0 ? $"-{lo.PhanTramGiamCanDate:N0}%" : (sapHetHan ? "Cận date" : "Đang bán"))
+                                        </span>
+                                    </div>
+                                    <div class="fw-medium text-dark text-truncate" style="font-size: 13px;">
+                                        @(lo.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu")
+                                    </div>
+                                    <div class="text-muted" style="font-size: 11.5px;">
+                                        Tồn: <strong class="ton-kho">@lo.SlconLai.ToString("N0")</strong>
+                                        <span class="mx-1">|</span>
+                                        HSD: @lo.HanSuDung.ToString("dd/MM/yyyy") (còn @soNgayCon ngày)
+                                    </div>
+                                </div>
+
+                                <div class="flex-shrink-0">
+                                    @if (daApGiaXa30)
+                                    {
+                                        <button type="button" class="nut-kich-hoat-xa-kho-nhanh da-ap-gia-xa" disabled>
+                                            <i class="bi bi-check-lg me-1"></i>Đã xả -@(lo.PhanTramGiamCanDate.ToString("N0"))%
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="nut-kich-hoat-xa-kho-nhanh"
+                                                onclick="kichHoatXaKhoNhanhDashboard(@lo.MaLo, this)">
+                                            <i class="bi bi-lightning-charge me-1"></i>Xả kho -30%
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="kv-dash-empty" style="min-height: 200px;">
+                            <i class="bi bi-check-circle"></i>
+                            <span>Không có lô bánh nào cần ưu tiên xả kho</span>
                         </div>
-                        <div class="progress" style="height: 10px; background-color: #F3F4F6; border-radius: 4px;">
-                            <div class="progress-bar" role="progressbar"
-                                 style="width: @(Math.Max(10, top.PhanTram))%; background-color: #0070F4;"
-                                 aria-valuenow="@top.PhanTram" aria-valuemin="0" aria-valuemax="100">
+                    }
+                </div>
+
+                <div class="kv-dash-card-footer">
+                    <a href="/Admin/SanPhamAdmin/KiemKho" class="kv-dash-link">
+                        Xem kiểm kho FEFO <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: TRUY CẬP NHANH & HOẠT ĐỘNG GẦN ĐÂY (320px) -->
+    <aside class="kv-dash-rail">
+        <a href="/Admin/CaiDatAdmin/Index?muc=momo" class="kv-dash-quick-card">
+            <div class="kv-dash-quick-icon is-blue">
+                <i class="bi bi-qr-code-scan"></i>
+            </div>
+            <div class="min-w-0 flex-grow-1">
+                <div class="fw-semibold text-dark" style="font-size: 13.5px;">Thanh toán &amp; VietQR</div>
+                <div class="text-muted text-truncate" style="font-size: 12px;">Cấu hình QR MoMo / VietQR tự động</div>
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+
+        <a href="/Admin/VoHopAdmin/Index" class="kv-dash-quick-card">
+            <div class="kv-dash-quick-icon is-teal">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="min-w-0 flex-grow-1">
+                <div class="fw-semibold text-dark" style="font-size: 13.5px;">Kho Vỏ hộp &amp; Tồn lô</div>
+                <div class="text-muted text-truncate" style="font-size: 12px;">@Model.SoMauVoHop mẫu vỏ • @Model.TongTonVoHop.ToString("N0") vỏ tồn • @Model.SoLoSapHetHan lô cận date</div>
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+
+        <section class="kv-card kv-dash-card">
+            <div class="kv-dash-card-header">
+                <h2 class="kv-dash-card-title mb-0">Hoạt động gần đây</h2>
+                <span class="text-muted small">@Model.DanhSachHoatDong.Count mục</span>
+            </div>
+
+            <div class="kv-dash-activity-list" style="max-height: 580px;">
+                @if (Model.DanhSachHoatDong.Any())
+                {
+                    foreach (var hd in Model.DanhSachHoatDong)
+                    {
+                        <div class="kv-dash-activity-item">
+                            <div class="kv-dash-activity-badge is-@hd.MauSac">
+                                <i class="bi @hd.BieuTuong"></i>
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-medium text-dark" style="font-size: 13px; line-height: 1.35;">@hd.TieuDe</div>
+                                <div class="text-muted" style="font-size: 12px; line-height: 1.4;">@hd.MoTaChiTiet</div>
+                                <div class="text-muted mt-1" style="font-size: 11px;">@hd.ThoiGian</div>
                             </div>
                         </div>
+                    }
+                }
+                else
+                {
+                    <div class="kv-dash-empty" style="min-height: 180px;">
+                        <i class="bi bi-inbox"></i>
+                        <span>Chưa có hoạt động nào gần đây</span>
                     </div>
                 }
             </div>
-        </div>
-
-        <!-- THEO DÕI LÔ SẢN XUẤT -->
-        <div class="kv-card p-3">
-            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                <span class="fw-bold text-dark" style="font-size: 14px;">
-                    LÔ SẢN XUẤT & HẠN SỬ DỤNG (FEFO)
-                </span>
-                <a href="/Admin/DonHangAdmin/Index" class="text-decoration-none small" style="color: #0070F4;">Danh sách hóa đơn <i class="bi bi-arrow-right ms-1"></i></a>
-            </div>
-
-            <div class="table-responsive kv-table-scroll-box kv-dashboard-fefo-scroll">
-                <table class="kv-table">
-                    <thead>
-                        <tr>
-                            <th>Mã lô</th>
-                            <th>Tên hàng hóa</th>
-                            <th>Hạn sử dụng</th>
-                            <th class="text-end">Tồn lô</th>
-                            <th class="text-end">Giảm cận Date</th>
-                            <th>Trạng thái</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var lo in Model.DanhSachLoCanDate)
-                        {
-                            var ttLo = AnhXaTrangThaiLo(lo);
-                            <tr class="border-bottom" id="dongLoDashboard_@lo.MaLo">
-                                <td class="text-primary fw-medium">@lo.MaLoCode</td>
-                                <td class="fw-medium">@(lo.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu")</td>
-                                <td>@lo.HanSuDung.ToString("dd/MM/yyyy")</td>
-                                <td class="text-end ton-kho">@lo.SlconLai.ToString("N0") / @lo.SlnhapBanDau.ToString("N0")</td>
-                                <td class="text-end so-tien" id="oGiamLoDashboard_@lo.MaLo">@lo.PhanTramGiamCanDate.ToString("N0")%</td>
-                                <td id="oTrangThaiLoDashboard_@lo.MaLo">
-                                    <span class="badge" style="@ttLo.StyleBadgeLo">@ttLo.TenTrangThaiLo</span>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- CỘT 4: CÁC HOẠT ĐỘNG GẦN ĐÂY -->
-    <div class="col-lg-4">
-        <div class="kv-card p-3 h-100">
-            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                <span class="fw-bold text-dark" style="font-size: 14px;">
-                    CÁC HOẠT ĐỘNG GẦN ĐÂY
-                </span>
-            </div>
-
-            <div class="d-flex flex-column gap-3">
-                @foreach (var hd in Model.DanhSachHoatDong)
-                {
-                    <div class="d-flex gap-2 align-items-start pb-2 border-bottom">
-                        <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center flex-shrink-0"
-                             style="width: 32px; height: 32px; font-size: 14px;">
-                            <i class="bi @hd.BieuTuong text-@hd.MauSac"></i>
-                        </div>
-                        <div class="flex-grow-1">
-                            <div class="fw-medium text-dark" style="font-size: 13px;">@hd.TieuDe</div>
-                            <div class="text-muted" style="font-size: 12.5px;">@hd.MoTaChiTiet</div>
-                            <div class="text-muted mt-1" style="font-size: 11.5px;">
-                                @hd.ThoiGian
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
+        </section>
+    </aside>
 </div>
 
 @section Scripts {
     <script>
-        async function kichHoatXaKhoNhanhDashboard(maLo, nutBam) {
-            if (!nutBam) return;
-            nutBam.disabled = true;
-            nutBam.innerText = "Đang áp giá -30%...";
-
-            try {
-                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
-                const fd = new FormData();
-                fd.append("maLo", maLo);
-                fd.append("mucGiam", 30);
-                if (token) fd.append("__RequestVerificationToken", token);
-
-                const res = await fetch(`/Admin/BanHangPos/KichHoatXaKhoNhanh?maLo=${maLo}&mucGiam=30`, {
-                    method: "POST",
-                    body: fd
-                });
-                const data = await res.json();
-                if (data && data.thanhCong) {
-                    nutBam.classList.add("da-ap-gia-xa");
-                    nutBam.innerHTML = '<i class="bi bi-check-lg me-1"></i>Đã áp giá xả kho -30%';
-
-                    const oGiam = document.getElementById("oGiamLoDashboard_" + maLo);
-                    if (oGiam) oGiam.innerText = "30%";
-
-                    const oTrangThai = document.getElementById("oTrangThaiLoDashboard_" + maLo);
-                    if (oTrangThai) {
-                        oTrangThai.innerHTML = '<span class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;">Xả kho cận Date</span>';
-                    }
-                } else {
-                    nutBam.disabled = false;
-                    nutBam.innerHTML = '<i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%';
-                    alert((data && data.thongBao) || "Không thể kích hoạt xả kho!");
-                }
-            } catch (err) {
-                nutBam.disabled = false;
-                nutBam.innerHTML = '<i class="bi bi-lightning-charge me-1"></i>Kích hoạt xả kho -30%';
-                alert("Lỗi kết nối máy chủ khi kích hoạt xả kho!");
-            }
-        }
+        window.__DASHBOARD_INIT__ = @Html.Raw(initJson);
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="~/js/admin-dashboard.js" asp-append-version="true"></script>
 }

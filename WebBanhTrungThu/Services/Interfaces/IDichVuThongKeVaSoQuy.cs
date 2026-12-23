@@ -6,6 +6,7 @@ namespace WebBanhTrungThu.Services.Interfaces
     public interface IDichVuThongKeVaSoQuy : IDichVuCoSo
     {
         Task<AdminDashboardViewModel> XayDungDashboardAsync();
+        Task<DashboardBieuDoResponse> LayDuLieuBieuDoAsync(string? phamVi, string? kieuDoanhThu, string? kieuTopHang);
         Task<string> KhoiPhucDuLieuGocAsync();
         Task<(SoQuyAdminViewModel ViewModel, string LocPhuongThucHienTai)> XayDungSoQuyAsync(
             string? locPhuongThuc,

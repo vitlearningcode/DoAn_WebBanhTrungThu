@@ -1,0 +1,190 @@
+@model WebBanhTrungThu.ViewModels.CaiDatHeThongViewModel
+
+<div class="kv-setting-stack">
+    <!-- NHÓM 1: THÔNG TIN HÀNG HÓA -->
+    <div class="kv-setting-card kv-setting-searchable" data-search-text="thông tin hàng hóa mã vạch ean-13 danh mục bánh thương hiệu vị trí lưu kho sản phẩm vỏ hộp quà tặng">
+        <div class="kv-setting-card-header">
+            <h2 class="kv-setting-card-title">Thông tin hàng hóa</h2>
+            <p class="kv-setting-card-sub">Quản lý cấu trúc danh mục, thương hiệu, mã vạch và quy cách lưu kho cho bánh Trung Thu &amp; hộp quà.</p>
+        </div>
+
+        <div class="kv-setting-row" data-search-text="mã vạch ean-13 quét barcode pos">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-blue"><i class="bi bi-upc-scan"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Mã vạch EAN-13</div>
+                    <div class="kv-setting-row-desc">Tự động nhận diện mã vạch khi bán hàng tại quầy POS và kiểm kê kho.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-status-pill is-active"><i class="bi bi-check-circle-fill"></i> Đang bật</span>
+            </div>
+        </div>
+
+        <a href="/Admin/SanPhamAdmin/Index" class="kv-setting-row is-link" data-search-text="danh mục bánh nhóm hàng phân loại">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-indigo"><i class="bi bi-grid"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Danh mục bánh</div>
+                    <div class="kv-setting-row-desc">Phân nhóm bánh nướng, bánh dẻo, combo lễ hộp và trà đi kèm.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-setting-count">@Model.SoDanhMuc danh mục</span>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+        </a>
+
+        <a href="/Admin/SanPhamAdmin/Index" class="kv-setting-row is-link" data-search-text="thương hiệu phân phối nhà sản xuất kinh đô như lan brodard">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-teal"><i class="bi bi-patch-check"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Thương hiệu phân phối</div>
+                    <div class="kv-setting-row-desc">Các thương hiệu bánh Trung Thu đang phân phối chính hãng tại đại lý.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-setting-count">@Model.SoThuongHieu thương hiệu</span>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+        </a>
+
+        <a href="/Admin/SanPhamAdmin/Index" class="kv-setting-row is-link" data-search-text="vị trí lưu kho kệ trưng bày sắp xếp">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-amber"><i class="bi bi-geo-alt"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Vị trí lưu kho</div>
+                    <div class="kv-setting-row-desc">Đánh dấu kệ, tủ trưng bày giúp nhân viên nhặt hàng nhanh hơn.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-setting-count">@Model.SoViTriKho vị trí</span>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+        </a>
+
+        <a href="/Admin/SanPhamAdmin/Index" class="kv-setting-row is-link" data-search-text="sản phẩm bánh sku tồn kho giá bán">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-blue"><i class="bi bi-box-seam"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Danh mục sản phẩm bánh</div>
+                    <div class="kv-setting-row-desc">Quản lý giá lẻ, giá vốn, dinh dưỡng và hình ảnh từng vị bánh.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-setting-count">@Model.SoSanPham sản phẩm</span>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+        </a>
+
+        <a href="/Admin/VoHopAdmin/Index" class="kv-setting-row is-link" data-search-text="mẫu vỏ hộp quà tặng hộp 4 6 bánh bao bì">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-rose"><i class="bi bi-gift"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Mẫu vỏ hộp quà tặng</div>
+                    <div class="kv-setting-row-desc">Cấu hình sức chứa, tồn kho vỏ hộp và đơn giá hộp quà tự chọn.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-setting-count">@Model.SoMauVoHop mẫu vỏ</span>
+                <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+        </a>
+    </div>
+
+    <!-- NHÓM 2: GIÁ VỐN & TỒN KHO FEFO -->
+    <div class="kv-setting-card kv-setting-searchable" data-search-text="giá vốn bình quân gia quyền cố định tồn kho lô hạn sử dụng fefo kiểm kho xả hàng">
+        <div class="kv-setting-card-header">
+            <h2 class="kv-setting-card-title">Giá vốn &amp; Tồn kho FEFO</h2>
+            <p class="kv-setting-card-sub">Phương pháp tính giá vốn tự động khi nhập hàng và cơ chế xuất kho ưu tiên hạn sử dụng gần nhất.</p>
+        </div>
+
+        <div class="kv-setting-row is-column" data-search-text="giá vốn bình quân gia quyền cố định phiếu nhập kho">
+            <div class="kv-setting-row-title mb-2">Phương pháp tính giá vốn hàng hóa</div>
+            <div class="kv-setting-radio-grid">
+                <label class="kv-setting-radio-card is-selected">
+                    <input type="radio" name="phuongPhapGiaVon" value="BINH_QUAN" checked disabled />
+                    <div>
+                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Giá vốn bình quân gia quyền</div>
+                        <div class="text-muted" style="font-size: 12px;">
+                            Tự động tính lại giá vốn sau mỗi phiếu nhập kho trong hệ thống (<code>DichVuNhapKho</code>), phản ánh chính xác giá nhập thực tế.
+                        </div>
+                    </div>
+                </label>
+
+                <label class="kv-setting-radio-card">
+                    <input type="radio" name="phuongPhapGiaVon" value="CO_DINH" disabled />
+                    <div>
+                        <div class="fw-semibold text-muted" style="font-size: 13.5px;">Giá vốn cố định</div>
+                        <div class="text-muted" style="font-size: 12px;">
+                            Chỉ hiển thị tham khảo; hệ thống hiện áp dụng chế độ bình quân gia quyền để đảm bảo độ chính xác lợi nhuận.
+                        </div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <div class="kv-setting-row" data-search-text="quản lý tồn kho theo lô hạn sử dụng fefo xả kho cận date kiểm kho">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-amber"><i class="bi bi-clock-history"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Quản lý tồn kho theo Lô &amp; Hạn sử dụng (FEFO)</div>
+                    <div class="kv-setting-row-desc">Tự động ưu tiên trừ lô sắp hết hạn trước khi tạo đơn, cảnh báo và hỗ trợ xả kho nhanh -30%.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-status-pill is-active"><i class="bi bi-toggle-on"></i> Đang kích hoạt (@Model.SoLoFefoDangBan lô)</span>
+                <a href="/Admin/KiemKhoAdmin/Index" class="btn-kv-outline text-decoration-none py-1 px-2" style="font-size: 12.5px;">
+                    Mở kiểm kho
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- NHÓM 3: BẢO MẬT & VẬN HÀNH HỆ THỐNG -->
+    <div class="kv-setting-card kv-setting-searchable" data-search-text="bảo mật vận hành phân quyền rbac admin nhan_vien pbkdf2 passwordhasher backgroundservice qr 15 phút kvl 14 ngày">
+        <div class="kv-setting-card-header">
+            <h2 class="kv-setting-card-title">Bảo mật &amp; Vận hành</h2>
+            <p class="kv-setting-card-sub">Các cơ chế bảo vệ tài khoản, phân quyền nội bộ và tác vụ tự động chạy nền.</p>
+        </div>
+
+        <div class="kv-setting-row" data-search-text="phân quyền vai trò rbac policy chinhsachquantrihethong admin nhan_vien">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-indigo"><i class="bi bi-shield-lock"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Phân quyền theo vai trò (Policy-based RBAC)</div>
+                    <div class="kv-setting-row-desc">Tách biệt quyền hạn giữa <code>ADMIN</code> (Chủ cửa hàng) và <code>NHAN_VIEN</code> (Bán hàng POS / xử lý đơn).</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-status-pill is-active"><i class="bi bi-check-circle-fill"></i> Hoạt động</span>
+            </div>
+        </div>
+
+        <div class="kv-setting-row" data-search-text="mã hóa mật khẩu pbkdf2 passwordhasher bảo mật đăng nhập">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-green"><i class="bi bi-key"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Mã hóa mật khẩu PBKDF2 PasswordHasher</div>
+                    <div class="kv-setting-row-desc">Lưu trữ mật khẩu người dùng bằng hàm băm chuẩn ASP.NET Core Identity, không lưu văn bản thuần.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-status-pill is-active"><i class="bi bi-check-circle-fill"></i> Chuẩn hóa</span>
+            </div>
+        </div>
+
+        <div class="kv-setting-row" data-search-text="tác vụ nền tự động backgroundservice hủy đơn qr 15 phút dọn phiên kvl 14 ngày">
+            <div class="kv-setting-row-info">
+                <div class="kv-setting-row-icon is-blue"><i class="bi bi-cpu"></i></div>
+                <div>
+                    <div class="kv-setting-row-title">Tác vụ nền tự động (BackgroundService)</div>
+                    <div class="kv-setting-row-desc">Tự động hủy đơn thanh toán QR quá hạn 15 phút và dọn phiên khách vãng lai (KVL) sau 14 ngày.</div>
+                </div>
+            </div>
+            <div class="kv-setting-row-action">
+                <span class="kv-status-pill is-active"><i class="bi bi-check-circle-fill"></i> Đang chạy</span>
+            </div>
+        </div>
+    </div>
+</div>

@@ -24,7 +24,7 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
         }   
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? muc = "momo")
+        public async Task<IActionResult> Index(string? muc = "hanghoa")
         {
             var vm = await _dichVuCaiDat.XayDungTrangCaiDatAsync(muc);
             return View(vm);

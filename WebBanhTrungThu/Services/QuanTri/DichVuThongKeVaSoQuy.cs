@@ -25,6 +25,11 @@ namespace WebBanhTrungThu.Services.QuanTri
         // =================================================================================
         public async Task<AdminDashboardViewModel> XayDungDashboardAsync()
         {
+            DateTime bayGio = LayThoiGianHeThong();
+            DateTime homNayDate = bayGio.Date;
+            DateOnly homNay = LayNgayHienTai();
+            DateOnly mocCanDate = homNay.AddDays(10);
+
             var danhSachDon = await _db.DonHangs
                 .AsNoTracking()
                 .Include(d => d.DotGiaoHangDaDiems)
@@ -32,9 +37,14 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .OrderByDescending(d => d.NgayDat)
                 .ToListAsync();
 
-            decimal tongDoanhThu = danhSachDon
-                .Where(d => d.TrangThaiDh != "DA_HUY")
+            var donHopLe = danhSachDon.Where(d => d.TrangThaiDh != "DA_HUY").ToList();
+            decimal tongDoanhThu = donHopLe.Sum(d => d.TongThanhToanCuoi);
+
+            decimal doanhThuHomNay = donHopLe
+                .Where(d => d.NgayDat.Date == homNayDate)
                 .Sum(d => d.TongThanhToanCuoi);
+            int soDonHomNay = donHopLe.Count(d => d.NgayDat.Date == homNayDate);
+            int soDonHuyHomNay = danhSachDon.Count(d => d.NgayDat.Date == homNayDate && d.TrangThaiDh == "DA_HUY");
 
             int tongSoDon = danhSachDon.Count;
             int soDonMember = danhSachDon.Count(d => d.MaNd.HasValue);
@@ -47,6 +57,9 @@ namespace WebBanhTrungThu.Services.QuanTri
             var loCanDate = await _db.LoSanXuatBanhs
                 .AsNoTracking()
                 .Include(l => l.MaBanhNavigation)
+                .Where(l => l.SlconLai > 0
+                    && l.TrangThaiLo != "DA_HUY"
+                    && l.TrangThaiLo != "HET_HAN")
                 .OrderBy(l => l.HanSuDung)
                 .ToListAsync();
 
@@ -55,57 +68,57 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .OrderBy(v => v.SltonKhoVo)
                 .ToListAsync();
 
-            int soLoSapHetHan = loCanDate.Count(l => l.PhanTramGiamCanDate > 0 || l.TrangThaiLo == "XA_CAN_DATE");
+            int soLoSapHetHan = loCanDate.Count(l =>
+                l.HanSuDung <= mocCanDate
+                || l.PhanTramGiamCanDate > 0
+                || string.Equals(l.TrangThaiLo, "XA_CAN_DATE", StringComparison.OrdinalIgnoreCase));
             int soBanhTonThap = await _db.SanPhamBanhs.CountAsync(b => b.TongTonKho < 40);
+            int soVoHopSapHet = voHopTonKho.Count(v => v.SltonKhoVo <= 20);
+            int tongTonVoHop = voHopTonKho.Sum(v => v.SltonKhoVo);
+            int soMauVoHop = voHopTonKho.Count;
 
-            // Tính Top 5 sản phẩm/hộp quà doanh thu cao nhất
-            var dsChiTiet = danhSachDon
-                .Where(d => d.TrangThaiDh != "DA_HUY")
-                .SelectMany(d => d.ChiTietDonHangs)
-                .GroupBy(c => c.TenSanPhamLuuCung)
-                .Select(g => new TopBanhBanChayItem
-                {
-                    TenBanh = g.Key,
-                    SoLuongBan = g.Sum(x => x.SoLuong),
-                    DoanhThu = g.Sum(x => x.ThanhTien)
-                })
-                .OrderByDescending(x => x.DoanhThu)
-                .Take(5)
-                .ToList();
+            string phamViMacDinh = donHopLe.Any(d => d.NgayDat.Year == homNayDate.Year && d.NgayDat.Month == homNayDate.Month)
+                ? "THANG_NAY"
+                : "TAT_CA";
 
-            if (!dsChiTiet.Any())
+            var duLieuBieuDoMacDinh = await LayDuLieuBieuDoAsync(phamViMacDinh, "NGAY", "DOANH_THU");
+
+            // Giữ TopBanhBanChay để tương thích ngược (top 5)
+            var dsChiTiet = duLieuBieuDoMacDinh.TopHangBanChay.Take(5).ToList();
+
+            // Tổng hợp Hoạt động gần đây (Đơn hàng mới, Phiếu Thu/Chi, Phiên Guest đã gộp giỏ, Thiệp QR đã mở)
+            var hoatDongCoThoiGian = new List<(DateTime MocThoiGian, HoatDongGanDayItem Item)>();
+
+            foreach (var dh in danhSachDon.Take(5))
             {
-                var dsBanhMau = await _db.SanPhamBanhs.AsNoTracking().Take(5).ToListAsync();
-                foreach (var b in dsBanhMau)
+                bool biHuy = dh.TrangThaiDh == "DA_HUY";
+                hoatDongCoThoiGian.Add((dh.NgayDat, new HoatDongGanDayItem
                 {
-                    dsChiTiet.Add(new TopBanhBanChayItem
-                    {
-                        TenBanh = b.TenBanh,
-                        SoLuongBan = 12,
-                        DoanhThu = b.DonGiaLe * 12
-                    });
-                }
-            }
-
-            decimal maxDt = dsChiTiet.Any() ? Math.Max(1m, dsChiTiet.Max(x => x.DoanhThu)) : 1m;
-            foreach (var item in dsChiTiet)
-            {
-                item.PhanTram = (int)Math.Round((item.DoanhThu / maxDt) * 100m);
-            }
-
-            // Tổng hợp Hoạt động gần đây (Đơn hàng mới, Phiên Guest đã gộp giỏ, Thiệp QR đã mở)
-            var hoatDongs = new List<HoatDongGanDayItem>();
-
-            foreach (var dh in danhSachDon.Take(4))
-            {
-                hoatDongs.Add(new HoatDongGanDayItem
-                {
-                    BieuTuong = "bi-receipt",
-                    MauSac = "primary",
-                    TieuDe = $"{dh.HoTenNguoiMua} vừa đặt đơn #{dh.MaTraCuuDh}",
-                    MoTaChiTiet = $"Giá trị: {dh.TongThanhToanCuoi:N0} đ • {(dh.MaNd.HasValue ? "Member" : "Guest KVL")}",
+                    BieuTuong = biHuy ? "bi-arrow-return-left" : "bi-receipt",
+                    MauSac = biHuy ? "danger" : "primary",
+                    TieuDe = $"{dh.HoTenNguoiMua} {(biHuy ? "đã hủy đơn" : "vừa đặt đơn")} #{dh.MaTraCuuDh}",
+                    MoTaChiTiet = $"Giá trị: {dh.TongThanhToanCuoi:N0} đ • {(dh.MaNd.HasValue ? "Hội viên" : "Khách lẻ")}",
                     ThoiGian = dh.NgayDat.ToString("dd/MM/yyyy HH:mm")
-                });
+                }));
+            }
+
+            var phieuThuChis = await _db.PhieuThuChis
+                .AsNoTracking()
+                .OrderByDescending(p => p.NgayLap)
+                .Take(3)
+                .ToListAsync();
+
+            foreach (var pt in phieuThuChis)
+            {
+                bool laChi = string.Equals(pt.LoaiPhieu, "CHI", StringComparison.OrdinalIgnoreCase);
+                hoatDongCoThoiGian.Add((pt.NgayLap, new HoatDongGanDayItem
+                {
+                    BieuTuong = "bi-cash-coin",
+                    MauSac = laChi ? "warning" : "success",
+                    TieuDe = $"{(laChi ? "Phiếu chi" : "Phiếu thu")} {pt.MaPhieuHienThi ?? $"#{pt.MaPhieu}"}",
+                    MoTaChiTiet = $"{pt.HangMuc} • {pt.SoTien:N0} đ ({pt.NguoiNopNhan ?? "Nội bộ"})",
+                    ThoiGian = pt.NgayLap.ToString("dd/MM/yyyy HH:mm")
+                }));
             }
 
             var phienDaGop = await _db.PhienKhachVangLais
@@ -118,14 +131,14 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             foreach (var p in phienDaGop)
             {
-                hoatDongs.Add(new HoatDongGanDayItem
+                hoatDongCoThoiGian.Add((p.NgayTao, new HoatDongGanDayItem
                 {
                     BieuTuong = "bi-arrow-repeat",
                     MauSac = "success",
                     TieuDe = $"Hợp nhất giỏ hàng Guest ({p.MaPhienKvl})",
                     MoTaChiTiet = $"Đã gộp vào tài khoản Member: {p.MaNdDaGopNavigation?.HoTen ?? $"#{p.MaNdDaGop}"}",
                     ThoiGian = p.NgayTao.ToString("dd/MM/yyyy HH:mm")
-                });
+                }));
             }
 
             var thiepDaMo = await _db.DotGiaoHangDaDiems
@@ -138,15 +151,20 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             foreach (var t in thiepDaMo)
             {
-                hoatDongs.Add(new HoatDongGanDayItem
+                hoatDongCoThoiGian.Add((t.MaDhNavigation?.NgayDat ?? bayGio.AddDays(-30), new HoatDongGanDayItem
                 {
-                    BieuTuong = "bi-envelope-paper-heart",
+                    BieuTuong = "bi-gift",
                     MauSac = "warning",
                     TieuDe = $"Người nhận {t.TenNguoiNhan} đã mở Thiệp QR 3D",
                     MoTaChiTiet = $"Token: {t.MaTokenThiepQr} • Đã mở xem {t.SoLanMoThiep} lần (Đơn #{t.MaDhNavigation?.MaTraCuuDh})",
                     ThoiGian = $"Hẹn giao {t.NgayHenGiao:dd/MM/yyyy}"
-                });
+                }));
             }
+
+            var hoatDongs = hoatDongCoThoiGian
+                .OrderByDescending(x => x.MocThoiGian)
+                .Select(x => x.Item)
+                .ToList();
 
             return new AdminDashboardViewModel
             {
@@ -159,12 +177,231 @@ namespace WebBanhTrungThu.Services.QuanTri
                 TongLuotMoThiepQr3D = tongLuotMoThiep,
                 SoLoSapHetHan = soLoSapHetHan,
                 SoBanhTonKhoThap = soBanhTonThap,
+                DoanhThuHomNay = doanhThuHomNay,
+                SoDonHomNay = soDonHomNay,
+                SoDonHuyHomNay = soDonHuyHomNay,
+                SoVoHopSapHet = soVoHopSapHet,
+                TongTonVoHop = tongTonVoHop,
+                SoMauVoHop = soMauVoHop,
+                PhamViMacDinh = phamViMacDinh,
+                DuLieuBieuDoMacDinh = duLieuBieuDoMacDinh,
                 TopBanhBanChay = dsChiTiet,
                 DanhSachHoatDong = hoatDongs,
                 DanhSachLoCanDate = loCanDate,
                 DanhSachVoHopTonKho = voHopTonKho,
                 DanhSachDonHangMoiNhat = danhSachDon.Take(6).ToList(),
                 CauHinhQr = _kiotMeta.LayCauHinhQr()
+            };
+        }
+
+        public async Task<DashboardBieuDoResponse> LayDuLieuBieuDoAsync(
+            string? phamVi,
+            string? kieuDoanhThu,
+            string? kieuTopHang)
+        {
+            string pv = (phamVi ?? "TAT_CA").Trim().ToUpperInvariant() switch
+            {
+                "HOM_NAY" => "HOM_NAY",
+                "7_NGAY" => "7_NGAY",
+                "THANG_NAY" => "THANG_NAY",
+                "THANG_TRUOC" => "THANG_TRUOC",
+                _ => "TAT_CA"
+            };
+
+            string kdt = (kieuDoanhThu ?? "NGAY").Trim().ToUpperInvariant() switch
+            {
+                "GIO" => "GIO",
+                "THU" => "THU",
+                _ => "NGAY"
+            };
+
+            string kth = (kieuTopHang ?? "DOANH_THU").Trim().ToUpperInvariant() switch
+            {
+                "SO_LUONG" => "SO_LUONG",
+                _ => "DOANH_THU"
+            };
+
+            DateTime today = LayThoiGianHeThong().Date;
+            IQueryable<DonHang> query = _db.DonHangs
+                .AsNoTracking()
+                .Include(d => d.ChiTietDonHangs)
+                .Include(d => d.MaNdNavigation)
+                .Include(d => d.MaNdLapNavigation)
+                    .ThenInclude(u => u!.HoSoNhanVien)
+                .Where(d => d.TrangThaiDh != "DA_HUY");
+
+            switch (pv)
+            {
+                case "HOM_NAY":
+                    query = query.Where(d => d.NgayDat >= today && d.NgayDat < today.AddDays(1));
+                    break;
+                case "7_NGAY":
+                    var batDau7 = today.AddDays(-6);
+                    query = query.Where(d => d.NgayDat >= batDau7 && d.NgayDat < today.AddDays(1));
+                    break;
+                case "THANG_NAY":
+                    var dauThangNay = new DateTime(today.Year, today.Month, 1);
+                    var dauThangSau = dauThangNay.AddMonths(1);
+                    query = query.Where(d => d.NgayDat >= dauThangNay && d.NgayDat < dauThangSau);
+                    break;
+                case "THANG_TRUOC":
+                    var dauThangTruoc = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
+                    var cuoiThangTruoc = dauThangTruoc.AddMonths(1);
+                    query = query.Where(d => d.NgayDat >= dauThangTruoc && d.NgayDat < cuoiThangTruoc);
+                    break;
+            }
+
+            var orders = await query.ToListAsync();
+
+            var nhanDoanhThu = new List<string>();
+            var giaTriDoanhThu = new List<decimal>();
+
+            if (kdt == "GIO")
+            {
+                var theoGio = orders
+                    .GroupBy(d => d.NgayDat.Hour)
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.TongThanhToanCuoi));
+                for (int h = 0; h < 24; h++)
+                {
+                    nhanDoanhThu.Add($"{h}h");
+                    giaTriDoanhThu.Add(theoGio.TryGetValue(h, out var val) ? val : 0m);
+                }
+            }
+            else if (kdt == "THU")
+            {
+                string[] nhanThu = { "T2", "T3", "T4", "T5", "T6", "T7", "CN" };
+                var tongThu = new decimal[7];
+                foreach (var d in orders)
+                {
+                    int idx = d.NgayDat.DayOfWeek switch
+                    {
+                        DayOfWeek.Monday => 0,
+                        DayOfWeek.Tuesday => 1,
+                        DayOfWeek.Wednesday => 2,
+                        DayOfWeek.Thursday => 3,
+                        DayOfWeek.Friday => 4,
+                        DayOfWeek.Saturday => 5,
+                        _ => 6
+                    };
+                    tongThu[idx] += d.TongThanhToanCuoi;
+                }
+                nhanDoanhThu.AddRange(nhanThu);
+                giaTriDoanhThu.AddRange(tongThu);
+            }
+            else
+            {
+                if (pv == "7_NGAY")
+                {
+                    var theoNgay = orders
+                        .GroupBy(d => d.NgayDat.Date)
+                        .ToDictionary(g => g.Key, g => g.Sum(x => x.TongThanhToanCuoi));
+                    for (int i = 6; i >= 0; i--)
+                    {
+                        var ngay = today.AddDays(-i);
+                        nhanDoanhThu.Add(ngay.ToString("dd/MM"));
+                        giaTriDoanhThu.Add(theoNgay.TryGetValue(ngay, out var val) ? val : 0m);
+                    }
+                }
+                else if (pv == "HOM_NAY")
+                {
+                    nhanDoanhThu.Add(today.ToString("dd/MM"));
+                    giaTriDoanhThu.Add(orders.Sum(d => d.TongThanhToanCuoi));
+                }
+                else
+                {
+                    var nhomNgay = orders
+                        .GroupBy(d => d.NgayDat.Date)
+                        .OrderBy(g => g.Key)
+                        .ToList();
+                    foreach (var g in nhomNgay)
+                    {
+                        nhanDoanhThu.Add(g.Key.ToString("dd/MM"));
+                        giaTriDoanhThu.Add(g.Sum(x => x.TongThanhToanCuoi));
+                    }
+                }
+            }
+
+            // Top 10 hàng bán chạy
+            var nhomHang = orders
+                .SelectMany(d => d.ChiTietDonHangs)
+                .GroupBy(c => c.TenSanPhamLuuCung)
+                .Select(g => new TopBanhBanChayItem
+                {
+                    TenBanh = g.Key,
+                    SoLuongBan = g.Sum(x => x.SoLuong),
+                    DoanhThu = g.Sum(x => x.ThanhTien)
+                });
+
+            var topHang = (kth == "SO_LUONG"
+                    ? nhomHang.OrderByDescending(x => x.SoLuongBan).ThenByDescending(x => x.DoanhThu)
+                    : nhomHang.OrderByDescending(x => x.DoanhThu).ThenByDescending(x => x.SoLuongBan))
+                .Take(10)
+                .ToList();
+
+            decimal maxHang = topHang.Any()
+                ? Math.Max(1m, kth == "SO_LUONG" ? topHang.Max(x => x.SoLuongBan) : topHang.Max(x => x.DoanhThu))
+                : 1m;
+            foreach (var item in topHang)
+            {
+                decimal val = kth == "SO_LUONG" ? item.SoLuongBan : item.DoanhThu;
+                item.PhanTram = (int)Math.Round((val / maxHang) * 100m);
+            }
+
+            // Top 10 khách mua nhiều nhất
+            var topKhach = orders
+                .GroupBy(d => d.MaNd.HasValue
+                    ? $"ND_{d.MaNd.Value}"
+                    : $"GUEST_{(string.IsNullOrWhiteSpace(d.SdtnguoiMua) ? d.HoTenNguoiMua : d.SdtnguoiMua).Trim()}")
+                .Select(g =>
+                {
+                    var mau = g.First();
+                    return new TopKhachHangItem
+                    {
+                        TenKhachHang = mau.MaNdNavigation?.HoTen ?? mau.HoTenNguoiMua,
+                        Sdt = mau.MaNdNavigation?.Sdt ?? mau.SdtnguoiMua,
+                        SoDonHang = g.Count(),
+                        TongChiTieu = g.Sum(x => x.TongThanhToanCuoi),
+                        LaHoiVien = g.Any(x => x.MaNd.HasValue)
+                    };
+                })
+                .OrderByDescending(x => x.TongChiTieu)
+                .ThenByDescending(x => x.SoDonHang)
+                .Take(10)
+                .ToList();
+
+            // Doanh thu theo nhân viên
+            var doanhThuNv = orders
+                .Where(d => d.MaNdLap.HasValue)
+                .GroupBy(d => d.MaNdLap!.Value)
+                .Select(g =>
+                {
+                    var nvUser = g.First().MaNdLapNavigation;
+                    var hoSo = nvUser?.HoSoNhanVien;
+                    return new DoanhThuNhanVienItem
+                    {
+                        MaNd = g.Key,
+                        MaCodeNv = !string.IsNullOrWhiteSpace(hoSo?.MaCodeNv) ? hoSo.MaCodeNv : $"NV{g.Key:D3}",
+                        HoTen = !string.IsNullOrWhiteSpace(nvUser?.HoTen) ? nvUser.HoTen : $"Nhân viên #{g.Key}",
+                        ChucVu = !string.IsNullOrWhiteSpace(hoSo?.ChucVu) ? hoSo.ChucVu : "Nhân viên bán hàng",
+                        SoDonHang = g.Count(),
+                        DoanhThu = g.Sum(x => x.TongThanhToanCuoi)
+                    };
+                })
+                .OrderByDescending(x => x.DoanhThu)
+                .ToList();
+
+            return new DashboardBieuDoResponse
+            {
+                PhamVi = pv,
+                KieuDoanhThu = kdt,
+                KieuTopHang = kth,
+                TongDoanhThuKy = orders.Sum(d => d.TongThanhToanCuoi),
+                SoDonKy = orders.Count,
+                NhanDoanhThu = nhanDoanhThu,
+                GiaTriDoanhThu = giaTriDoanhThu,
+                TopHangBanChay = topHang,
+                TopKhachHang = topKhach,
+                DoanhThuNhanVien = doanhThuNv
             };
         }
 

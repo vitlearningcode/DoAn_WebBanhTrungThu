@@ -23,6 +23,16 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             return View(vm);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> DuLieuBieuDo(
+            string? phamVi = "TAT_CA",
+            string? kieuDoanhThu = "NGAY",
+            string? kieuTopHang = "DOANH_THU")
+        {
+            var data = await _dichVuThongKeVaSoQuy.LayDuLieuBieuDoAsync(phamVi, kieuDoanhThu, kieuTopHang);
+            return Json(data);
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> KhoiPhucDuLieuGoc()
