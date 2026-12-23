@@ -1,0 +1,122 @@
+@model WebBanhTrungThu.ViewModels.BangLuongTrangViewModel
+@{
+    ViewData["Title"] = "Bảng lương - Nguyệt Cát ERP";
+}
+
+<div class="kv-hrm-toolbar">
+    <div class="kv-hrm-toolbar-left">
+        <h1 class="kv-page-heading mb-0" style="font-size: 19px;">
+            <i class="bi bi-cash-stack text-primary me-1"></i>Bảng lương
+        </h1>
+        <span class="kv-hrm-coming-badge">Chuẩn bị Phase 4</span>
+    </div>
+    <div class="kv-hrm-toolbar-right">
+        <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="btn-kv-outline text-decoration-none">
+            <i class="bi bi-currency-dollar"></i> Thiết lập lương
+        </a>
+        <a href="/Admin/NhanVienAdmin/LichLamViec" class="btn-kv-blue text-decoration-none">
+            <i class="bi bi-calendar-week"></i> Lịch làm việc
+        </a>
+    </div>
+</div>
+
+<!-- KPI tóm tắt -->
+<div class="kv-card p-3 mb-3">
+    <div class="row g-3 text-end align-items-center">
+        <div class="col-6 col-md-3 border-end pe-3 pe-md-4">
+            <div class="text-muted small">Tổng kỳ bảng lương</div>
+            <div class="fs-5 fw-bold text-dark so-tien">@Model.TongBangLuong kỳ</div>
+            <small class="text-muted">@Model.SoTamTinh tạm tính · @Model.SoDaChot đã chốt</small>
+        </div>
+        <div class="col-6 col-md-3 border-end pe-3 pe-md-4">
+            <div class="text-muted small">Tổng quỹ lương đã chi</div>
+            <div class="fs-5 fw-bold text-success so-tien">@Model.TongQuyLuongDaChi.ToString("N0") đ</div>
+            <small class="text-muted">@Model.SoDaChi kỳ đã chi</small>
+        </div>
+        <div class="col-6 col-md-3 border-end pe-3 pe-md-4">
+            <div class="text-muted small">Đã thiết lập lương</div>
+            <div class="fs-5 fw-bold text-primary so-tien">@Model.SoNhanVienDaThietLapLuong/@Model.SoNhanVienDangLam</div>
+            <small class="text-muted">Nhân sự đang làm việc</small>
+        </div>
+        <div class="col-6 col-md-3 pe-3">
+            <div class="text-muted small">Ca xếp tuần này</div>
+            <div class="fs-5 fw-bold text-dark so-tien">@Model.SoLichTuanNay ca</div>
+            <small class="text-muted">Nguồn dữ liệu tính lương</small>
+        </div>
+    </div>
+</div>
+
+<div class="kv-setting-card">
+    <div class="kv-setting-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h2 class="kv-setting-card-title">Danh sách kỳ bảng lương</h2>
+            <p class="kv-setting-card-sub">Dữ liệu lưu trên bảng <code>dbo.BangLuong</code> và <code>dbo.ChiTietBangLuong</code>, sẵn sàng liên thông <code>dbo.PhieuThuChi</code> (Sổ quỹ).</p>
+        </div>
+    </div>
+
+    @if (!Model.DanhSachBangLuong.Any())
+    {
+        <div class="p-5 text-center">
+            <div class="kv-setting-row-icon is-blue mx-auto mb-3" style="width: 48px; height: 48px; font-size: 22px;">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <h3 class="fw-bold text-dark mb-1" style="font-size: 15px;">Chưa có kỳ bảng lương nào được khởi tạo</h3>
+            <p class="text-muted small mx-auto mb-3" style="max-width: 520px;">
+                Cấu trúc CSDL SQL-First (<code>BangLuong</code>, <code>ChiTietBangLuong</code>) đã sẵn sàng. Công cụ tự động tổng hợp ca làm, hoa hồng POS và chi lương liên thông Sổ quỹ sẽ được kích hoạt đầy đủ ở <strong>Phase 4</strong>.
+            </p>
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="btn-kv-outline text-decoration-none">
+                    <i class="bi bi-sliders"></i> Kiểm tra Thiết lập lương
+                </a>
+                <a href="/Admin/NhanVienAdmin/LichLamViec" class="btn-kv-blue text-decoration-none">
+                    <i class="bi bi-calendar-week"></i> Xem Lịch làm việc tuần
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="kv-table-scroll-box" style="max-height: 460px; overflow: auto;">
+            <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+                <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
+                    <tr>
+                        <th class="ps-3">Mã bảng lương</th>
+                        <th>Tên kỳ lương</th>
+                        <th>Từ ngày - Đến ngày</th>
+                        <th class="text-center">Số NV</th>
+                        <th class="text-end">Tổng quỹ lương</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-end pe-3">Ngày tạo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var bl in Model.DanhSachBangLuong)
+                    {
+                        string badgeClass = bl.TrangThai switch
+                        {
+                            "DA_CHI" => "bg-success-subtle text-success border border-success-subtle",
+                            "DA_CHOT" => "bg-primary-subtle text-primary border border-primary-subtle",
+                            _ => "bg-warning-subtle text-warning-emphasis border border-warning-subtle"
+                        };
+                        string labelTrangThai = bl.TrangThai switch
+                        {
+                            "DA_CHI" => "Đã chi",
+                            "DA_CHOT" => "Đã chốt",
+                            _ => "Tạm tính"
+                        };
+
+                        <tr>
+                            <td class="ps-3 fw-semibold text-primary">@bl.MaCodeBl</td>
+                            <td class="fw-medium">@bl.TenBangLuong</td>
+                            <td class="so-tien text-muted">@bl.TuNgay.ToString("dd/MM/yyyy") - @bl.DenNgay.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center so-tien">@bl.SoNhanVien</td>
+                            <td class="text-end fw-bold so-tien">@bl.TongQuyLuong.ToString("N0") đ</td>
+                            <td class="text-center"><span class="badge @badgeClass">@labelTrangThai</span></td>
+                            <td class="text-end pe-3 text-muted so-tien">@bl.NgayTao.ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

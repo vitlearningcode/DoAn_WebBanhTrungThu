@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WebBanhTrungThu.Models.Entities;
 
 namespace WebBanhTrungThu.Data
 {
@@ -27,6 +28,7 @@ namespace WebBanhTrungThu.Data
                 await ChuanHoaTenMocChietKhauAsync(db);
                 await ChuanHoaEmailAdminVaDongBoDonHuyAsync(db);
                 await SeedHoSoNhanVienVaDongBoVaiTroAsync(db);
+                await TaoCacBangHrmVaSeedMacDinhAsync(db);
                 await ChuanHoaMaCodeLandingPageAsync(db);
                 await db.Database.ExecuteSqlRawAsync(@"
                     IF OBJECT_ID('dbo.SanPhamBanh', 'U') IS NOT NULL
@@ -648,6 +650,269 @@ namespace WebBanhTrungThu.Data
                     ON DotGiaoHang_DaDiem(MaTokenThiepQR) WHERE MaTokenThiepQR IS NOT NULL;
                 END
             ");
+        }
+
+        private static async Task TaoCacBangHrmVaSeedMacDinhAsync(CSDLBanhTrungThuContext db)
+        {
+            await db.Database.ExecuteSqlRawAsync(@"
+                IF OBJECT_ID('dbo.CaLamViec', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.CaLamViec (
+                        MaCa INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                        TenCa NVARCHAR(100) NOT NULL,
+                        GioBatDau TIME NOT NULL,
+                        GioKetThuc TIME NOT NULL,
+                        SoGioCong DECIMAL(5,2) NOT NULL CONSTRAINT DF_CaLamViec_SoGioCong DEFAULT (4.00),
+                        MauHienThi VARCHAR(20) NOT NULL CONSTRAINT DF_CaLamViec_MauHienThi DEFAULT ('blue'),
+                        HeSoLuong DECIMAL(4,2) NOT NULL CONSTRAINT DF_CaLamViec_HeSoLuong DEFAULT (1.00),
+                        DangHoatDong BIT NOT NULL CONSTRAINT DF_CaLamViec_DangHoatDong DEFAULT (1)
+                    );
+                END;
+
+                IF OBJECT_ID('dbo.LichLamViec', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.LichLamViec (
+                        MaLich INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                        MaNv INT NOT NULL,
+                        MaCa INT NOT NULL,
+                        NgayLam DATE NOT NULL,
+                        LapLaiHangTuan BIT NOT NULL CONSTRAINT DF_LichLamViec_LapLai DEFAULT (0),
+                        GhiChu NVARCHAR(300) NULL,
+                        MaNdLap INT NULL,
+                        NgayTao DATETIME NOT NULL CONSTRAINT DF_LichLamViec_NgayTao DEFAULT (GETDATE()),
+                        CONSTRAINT UQ_LichLamViec_Nv_Ca_Ngay UNIQUE (MaNv, MaCa, NgayLam),
+                        CONSTRAINT FK_LichLamViec_HoSoNhanVien FOREIGN KEY (MaNv) REFERENCES dbo.HoSoNhanVien(MaNv) ON DELETE NO ACTION,
+                        CONSTRAINT FK_LichLamViec_CaLamViec FOREIGN KEY (MaCa) REFERENCES dbo.CaLamViec(MaCa) ON DELETE NO ACTION,
+                        CONSTRAINT FK_LichLamViec_NguoiDung FOREIGN KEY (MaNdLap) REFERENCES dbo.NguoiDung(MaND) ON DELETE NO ACTION
+                    );
+                END;
+
+                IF OBJECT_ID('dbo.ThietLapLuongNv', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.ThietLapLuongNv (
+                        MaTll INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                        MaNv INT NOT NULL,
+                        LoaiLuong VARCHAR(20) NOT NULL CONSTRAINT DF_ThietLapLuongNv_LoaiLuong DEFAULT ('THEO_CA'),
+                        MucLuong DECIMAL(18,2) NOT NULL CONSTRAINT DF_ThietLapLuongNv_MucLuong DEFAULT (0),
+                        PhanTramHoaHongPos DECIMAL(5,2) NOT NULL CONSTRAINT DF_ThietLapLuongNv_HoaHong DEFAULT (0),
+                        PhuCap DECIMAL(18,2) NOT NULL CONSTRAINT DF_ThietLapLuongNv_PhuCap DEFAULT (0),
+                        GhiChu NVARCHAR(300) NULL,
+                        NgayCapNhat DATETIME NOT NULL CONSTRAINT DF_ThietLapLuongNv_NgayCapNhat DEFAULT (GETDATE()),
+                        CONSTRAINT UQ_ThietLapLuongNv_MaNv UNIQUE (MaNv),
+                        CONSTRAINT FK_ThietLapLuongNv_HoSoNhanVien FOREIGN KEY (MaNv) REFERENCES dbo.HoSoNhanVien(MaNv) ON DELETE NO ACTION
+                    );
+                END;
+
+                IF OBJECT_ID('dbo.BangLuong', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.BangLuong (
+                        MaBl INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                        MaCodeBl NVARCHAR(30) NOT NULL,
+                        TenBangLuong NVARCHAR(200) NOT NULL,
+                        TuNgay DATE NOT NULL,
+                        DenNgay DATE NOT NULL,
+                        TongQuyLuong DECIMAL(18,2) NOT NULL CONSTRAINT DF_BangLuong_TongQuyLuong DEFAULT (0),
+                        TrangThai VARCHAR(20) NOT NULL CONSTRAINT DF_BangLuong_TrangThai DEFAULT ('TAM_TINH'),
+                        MaPhieuChi INT NULL,
+                        MaNdLap INT NULL,
+                        NgayTao DATETIME NOT NULL CONSTRAINT DF_BangLuong_NgayTao DEFAULT (GETDATE()),
+                        NgayChi DATETIME NULL,
+                        CONSTRAINT UQ_BangLuong_MaCodeBl UNIQUE (MaCodeBl),
+                        CONSTRAINT FK_BangLuong_PhieuThuChi FOREIGN KEY (MaPhieuChi) REFERENCES dbo.PhieuThuChi(MaPhieu) ON DELETE NO ACTION,
+                        CONSTRAINT FK_BangLuong_NguoiDung FOREIGN KEY (MaNdLap) REFERENCES dbo.NguoiDung(MaND) ON DELETE NO ACTION
+                    );
+                END;
+
+                IF OBJECT_ID('dbo.ChiTietBangLuong', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.ChiTietBangLuong (
+                        MaCtbl INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                        MaBl INT NOT NULL,
+                        MaNv INT NOT NULL,
+                        SoCaLam INT NOT NULL CONSTRAINT DF_CTBL_SoCaLam DEFAULT (0),
+                        TongGioCong DECIMAL(8,2) NOT NULL CONSTRAINT DF_CTBL_TongGioCong DEFAULT (0),
+                        LuongCoBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_CTBL_LuongCoBan DEFAULT (0),
+                        DoanhSoPos DECIMAL(18,2) NOT NULL CONSTRAINT DF_CTBL_DoanhSoPos DEFAULT (0),
+                        TienHoaHong DECIMAL(18,2) NOT NULL CONSTRAINT DF_CTBL_TienHoaHong DEFAULT (0),
+                        ThuongPhuCap DECIMAL(18,2) NOT NULL CONSTRAINT DF_CTBL_ThuongPhuCap DEFAULT (0),
+                        KhauTru DECIMAL(18,2) NOT NULL CONSTRAINT DF_CTBL_KhauTru DEFAULT (0),
+                        ThucLinh DECIMAL(18,2) NOT NULL CONSTRAINT DF_CTBL_ThucLinh DEFAULT (0),
+                        GhiChu NVARCHAR(300) NULL,
+                        CONSTRAINT FK_CTBL_BangLuong FOREIGN KEY (MaBl) REFERENCES dbo.BangLuong(MaBl) ON DELETE CASCADE,
+                        CONSTRAINT FK_CTBL_HoSoNhanVien FOREIGN KEY (MaNv) REFERENCES dbo.HoSoNhanVien(MaNv) ON DELETE NO ACTION
+                    );
+                END;
+            ");
+
+            // 1. Seed 4 ca làm việc mặc định nếu bảng trống
+            if (!await db.CaLamViecs.AnyAsync())
+            {
+                db.CaLamViecs.AddRange(
+                    new CaLamViec
+                    {
+                        TenCa = "Ca sáng",
+                        GioBatDau = new TimeOnly(8, 0),
+                        GioKetThuc = new TimeOnly(12, 0),
+                        SoGioCong = 4.00m,
+                        MauHienThi = "blue",
+                        HeSoLuong = 1.00m,
+                        DangHoatDong = true
+                    },
+                    new CaLamViec
+                    {
+                        TenCa = "Ca chiều",
+                        GioBatDau = new TimeOnly(13, 0),
+                        GioKetThuc = new TimeOnly(17, 0),
+                        SoGioCong = 4.00m,
+                        MauHienThi = "green",
+                        HeSoLuong = 1.00m,
+                        DangHoatDong = true
+                    },
+                    new CaLamViec
+                    {
+                        TenCa = "Ca tối",
+                        GioBatDau = new TimeOnly(17, 0),
+                        GioKetThuc = new TimeOnly(21, 0),
+                        SoGioCong = 4.00m,
+                        MauHienThi = "amber",
+                        HeSoLuong = 1.00m,
+                        DangHoatDong = true
+                    },
+                    new CaLamViec
+                    {
+                        TenCa = "Ca đêm",
+                        GioBatDau = new TimeOnly(21, 0),
+                        GioKetThuc = new TimeOnly(1, 0),
+                        SoGioCong = 4.00m,
+                        MauHienThi = "purple",
+                        HeSoLuong = 1.25m,
+                        DangHoatDong = true
+                    }
+                );
+                await db.SaveChangesAsync();
+            }
+
+            var dsHoSo = await db.HoSoNhanViens
+                .AsNoTracking()
+                .OrderBy(h => h.MaCodeNv)
+                .ToListAsync();
+
+            var nv001 = dsHoSo.FirstOrDefault(h => string.Equals(h.MaCodeNv, "NV001", StringComparison.OrdinalIgnoreCase));
+            var nv002 = dsHoSo.FirstOrDefault(h => string.Equals(h.MaCodeNv, "NV002", StringComparison.OrdinalIgnoreCase));
+            var nv003 = dsHoSo.FirstOrDefault(h => string.Equals(h.MaCodeNv, "NV003", StringComparison.OrdinalIgnoreCase));
+
+            // 2. Seed thiết lập lương mặc định cho NV001 - NV003 nếu bảng trống
+            if (!await db.ThietLapLuongNvs.AnyAsync())
+            {
+                var dsLuongSeed = new List<ThietLapLuongNv>();
+                if (nv001 != null)
+                {
+                    dsLuongSeed.Add(new ThietLapLuongNv
+                    {
+                        MaNv = nv001.MaNv,
+                        LoaiLuong = "CO_DINH",
+                        MucLuong = 12000000m,
+                        PhanTramHoaHongPos = 0m,
+                        PhuCap = 0m,
+                        GhiChu = "Lương cố định tháng chủ cửa hàng / quản trị hệ thống",
+                        NgayCapNhat = DateTime.Now
+                    });
+                }
+                if (nv002 != null)
+                {
+                    dsLuongSeed.Add(new ThietLapLuongNv
+                    {
+                        MaNv = nv002.MaNv,
+                        LoaiLuong = "THEO_CA",
+                        MucLuong = 120000m,
+                        PhanTramHoaHongPos = 1.50m,
+                        PhuCap = 300000m,
+                        GhiChu = "Nhân viên bán hàng quầy POS (ca chuẩn + hoa hồng POS)",
+                        NgayCapNhat = DateTime.Now
+                    });
+                }
+                if (nv003 != null)
+                {
+                    dsLuongSeed.Add(new ThietLapLuongNv
+                    {
+                        MaNv = nv003.MaNv,
+                        LoaiLuong = "THEO_CA",
+                        MucLuong = 110000m,
+                        PhanTramHoaHongPos = 1.00m,
+                        PhuCap = 200000m,
+                        GhiChu = "Nhân viên bán hàng & điều phối giao nhận",
+                        NgayCapNhat = DateTime.Now
+                    });
+                }
+
+                if (dsLuongSeed.Count > 0)
+                {
+                    db.ThietLapLuongNvs.AddRange(dsLuongSeed);
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            // 3. Seed lịch làm việc mẫu cho tuần hiện tại nếu bảng trống
+            if (!await db.LichLamViecs.AnyAsync())
+            {
+                var dsCa = await db.CaLamViecs.AsNoTracking().OrderBy(c => c.MaCa).ToListAsync();
+                var caSang = dsCa.FirstOrDefault(c => c.TenCa == "Ca sáng") ?? dsCa.ElementAtOrDefault(0);
+                var caChieu = dsCa.FirstOrDefault(c => c.TenCa == "Ca chiều") ?? dsCa.ElementAtOrDefault(1);
+                var caToi = dsCa.FirstOrDefault(c => c.TenCa == "Ca tối") ?? dsCa.ElementAtOrDefault(2);
+                var caDem = dsCa.FirstOrDefault(c => c.TenCa == "Ca đêm") ?? dsCa.ElementAtOrDefault(3);
+
+                var homNay = DateOnly.FromDateTime(DateTime.Today);
+                int buTruThuHai = ((int)homNay.DayOfWeek + 6) % 7;
+                var thuHai = homNay.AddDays(-buTruThuHai);
+                int? maNdLap = nv001?.MaNd;
+
+                var dsLich = new List<LichLamViec>();
+                void ThemLichMau(HoSoNhanVien? nv, CaLamViec? ca, int offsetNgay, string ghiChu)
+                {
+                    if (nv == null || ca == null) return;
+                    dsLich.Add(new LichLamViec
+                    {
+                        MaNv = nv.MaNv,
+                        MaCa = ca.MaCa,
+                        NgayLam = thuHai.AddDays(offsetNgay),
+                        LapLaiHangTuan = true,
+                        GhiChu = ghiChu,
+                        MaNdLap = maNdLap,
+                        NgayTao = DateTime.Now
+                    });
+                }
+
+                // NV001: Quản trị / giám sát ca sáng T2-T6 & ca chiều T4
+                for (int d = 0; d <= 4; d++)
+                {
+                    ThemLichMau(nv001, caSang, d, "Giám sát vận hành cửa hàng");
+                }
+                ThemLichMau(nv001, caChieu, 2, "Họp kiểm kho giữa tuần");
+
+                // NV002: Bán hàng POS ca sáng T2-T7 + ca chiều T2, T4, T6
+                for (int d = 0; d <= 5; d++)
+                {
+                    ThemLichMau(nv002, caSang, d, "Trực quầy bán hàng POS");
+                }
+                ThemLichMau(nv002, caChieu, 0, "Tăng cường đầu tuần");
+                ThemLichMau(nv002, caChieu, 3, "Tư vấn khách doanh nghiệp B2B");
+                ThemLichMau(nv002, caToi, 5, "Trực tối cuối tuần");
+
+                // NV003: Bán hàng & giao nhận ca chiều T2-CN + ca tối T3, T5, CN + ca đêm T7
+                for (int d = 0; d <= 6; d++)
+                {
+                    ThemLichMau(nv003, caChieu, d, "Trực bán hàng & điều phối giao nhận");
+                }
+                ThemLichMau(nv003, caToi, 1, "Ca tối giao đơn nội thành");
+                ThemLichMau(nv003, caToi, 4, "Ca tối cao điểm");
+                ThemLichMau(nv003, caDem, 5, "Kiểm hàng & chốt sổ cuối tuần");
+
+                if (dsLich.Count > 0)
+                {
+                    db.LichLamViecs.AddRange(dsLich);
+                    await db.SaveChangesAsync();
+                }
+            }
         }
     }
 }

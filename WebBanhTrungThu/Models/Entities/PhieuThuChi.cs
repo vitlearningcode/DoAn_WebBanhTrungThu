@@ -53,4 +53,7 @@ public partial class PhieuThuChi
 
     [InverseProperty("MaPhieuChiNavigation")]
     public virtual ICollection<PhieuKhoVoHop> PhieuKhoVoHops { get; set; } = new List<PhieuKhoVoHop>();
+
+    [InverseProperty("MaPhieuChiNavigation")]
+    public virtual ICollection<BangLuong> BangLuongs { get; set; } = new List<BangLuong>();
 }

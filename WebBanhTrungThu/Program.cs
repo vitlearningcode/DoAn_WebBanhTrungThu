@@ -56,6 +56,7 @@ builder.Services.AddScoped<IDichVuNhaCungCap, DichVuNhaCungCap>();
 builder.Services.AddScoped<IDichVuXuatKho, DichVuXuatKho>();
 builder.Services.AddScoped<IDichVuKiemKho, DichVuKiemKho>();
 builder.Services.AddScoped<IDichVuQuanTriNhanVien, DichVuQuanTriNhanVien>();
+builder.Services.AddScoped<IDichVuHrm, DichVuHrm>();
 builder.Services.AddScoped<IDichVuQuanTriVoHop, DichVuQuanTriVoHop>();
 
 // 4. Cấu hình Cookie Authentication thuần

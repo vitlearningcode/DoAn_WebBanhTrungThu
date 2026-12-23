@@ -1,0 +1,293 @@
+@model WebBanhTrungThu.ViewModels.LichLamViecTrangViewModel
+@{
+    ViewData["Title"] = "Lịch làm việc - Nguyệt Cát ERP";
+    string tuanTruocIso = Model.DauTuan.AddDays(-7).ToString("yyyy-MM-dd");
+    string tuanSauIso = Model.DauTuan.AddDays(7).ToString("yyyy-MM-dd");
+    string homNayIso = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    string dauTuanIso = Model.DauTuan.ToString("yyyy-MM-dd");
+    bool laTheoCa = Model.CheDoXem == "CA_LAM";
+}
+
+<div class="kv-hrm-toolbar">
+    <div class="kv-hrm-toolbar-left">
+        <h1 class="kv-page-heading mb-0 me-2" style="font-size: 19px;">
+            <i class="bi bi-calendar-week text-primary me-1"></i>Lịch làm việc
+        </h1>
+
+        <form method="get" action="/Admin/NhanVienAdmin/LichLamViec" class="d-flex align-items-center gap-2 m-0" id="formLocLichLamViec">
+            <input type="hidden" name="ngayMoc" value="@dauTuanIso" />
+            <input type="hidden" name="cheDo" value="@Model.CheDoXem" />
+            <div class="kv-search-box" style="width: 240px;">
+                <i class="bi bi-search"></i>
+                <input type="search"
+                       name="tuKhoa"
+                       id="txtTimKiemLichNv"
+                       value="@Model.TuKhoa"
+                       placeholder="Tìm kiếm nhân viên..."
+                       autocomplete="off" />
+            </div>
+        </form>
+    </div>
+
+    <div class="kv-hrm-toolbar-right">
+        <div class="kv-hrm-week-nav">
+            <a class="kv-hrm-week-btn"
+               href="/Admin/NhanVienAdmin/LichLamViec?ngayMoc=@tuanTruocIso&cheDo=@Model.CheDoXem&tuKhoa=@Uri.EscapeDataString(Model.TuKhoa ?? "")"
+               title="Tuần trước">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+            <span class="kv-hrm-week-label">
+                Tuần @Model.SoTuanTrongNam - Th. @Model.ThangHienThi @Model.NamHienThi
+            </span>
+            <a class="kv-hrm-week-btn"
+               href="/Admin/NhanVienAdmin/LichLamViec?ngayMoc=@tuanSauIso&cheDo=@Model.CheDoXem&tuKhoa=@Uri.EscapeDataString(Model.TuKhoa ?? "")"
+               title="Tuần sau">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+
+        <a class="btn-kv-outline text-decoration-none"
+           href="/Admin/NhanVienAdmin/LichLamViec?ngayMoc=@homNayIso&cheDo=@Model.CheDoXem&tuKhoa=@Uri.EscapeDataString(Model.TuKhoa ?? "")"
+           style="height: 36px; display: inline-flex; align-items: center;">
+            Tuần này
+        </a>
+
+        <div class="dropdown">
+            <button class="btn-kv-outline dropdown-toggle"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    style="height: 36px; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="bi @(laTheoCa ? "bi-clock" : "bi-people")"></i>
+                @(laTheoCa ? "Xem theo ca" : "Xem theo nhân viên")
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li>
+                    <a class="dropdown-item @(!laTheoCa ? "active" : "")"
+                       href="/Admin/NhanVienAdmin/LichLamViec?ngayMoc=@dauTuanIso&cheDo=NHAN_VIEN&tuKhoa=@Uri.EscapeDataString(Model.TuKhoa ?? "")">
+                        <i class="bi bi-people me-2"></i>Xem theo nhân viên
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item @(laTheoCa ? "active" : "")"
+                       href="/Admin/NhanVienAdmin/LichLamViec?ngayMoc=@dauTuanIso&cheDo=CA_LAM&tuKhoa=@Uri.EscapeDataString(Model.TuKhoa ?? "")">
+                        <i class="bi bi-clock me-2"></i>Xem theo ca
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <a class="btn-kv-outline text-decoration-none"
+           href="/Admin/NhanVienAdmin/XuatExcelLichLamViec?ngayMoc=@dauTuanIso"
+           style="height: 36px; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="bi bi-file-earmark-excel text-success"></i> Xuất file
+        </a>
+
+        <a class="btn-kv-outline text-decoration-none"
+           href="/Admin/NhanVienAdmin/ThietLap?muc=ca"
+           title="Cấu hình ca làm việc"
+           style="height: 36px; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="bi bi-sliders"></i> Thiết lập ca
+        </a>
+    </div>
+</div>
+
+<!-- Thanh tóm tắt nhanh -->
+<div class="kv-card p-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 12.5px;">
+    <div class="d-flex flex-wrap align-items-center gap-3 text-muted">
+        <span><i class="bi bi-calendar-range text-primary me-1"></i>Từ <strong class="text-dark">@Model.DauTuan.ToString("dd/MM/yyyy")</strong> đến <strong class="text-dark">@Model.CuoiTuan.ToString("dd/MM/yyyy")</strong></span>
+        <span><i class="bi bi-grid-3x3-gap text-primary me-1"></i>Tổng lượt phân ca: <strong class="text-dark so-tien">@Model.TongSoCaTrongTuan ca</strong></span>
+        <span><i class="bi bi-people text-primary me-1"></i>Nhân sự đang làm: <strong class="text-dark so-tien">@Model.DanhSachNhanVienHoatDong.Count người</strong></span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @foreach (var ca in Model.DanhSachCaHoatDong)
+        {
+            <span class="kv-hrm-color-swatch is-@ca.MauHienThi">
+                @ca.TenCa (@ca.GioBatDau-@ca.GioKetThuc)
+            </span>
+        }
+    </div>
+</div>
+
+<!-- Bảng ma trận lịch làm việc -->
+<div class="kv-card overflow-hidden">
+    <div class="kv-table-scroll-box" style="max-height: calc(100vh - 255px); min-height: 320px; overflow: auto;">
+        @if (!laTheoCa)
+        {
+            <table class="kv-hrm-matrix" id="bangLichTheoNhanVien">
+                <thead>
+                    <tr>
+                        <th class="kv-hrm-staff-col">Nhân viên</th>
+                        @foreach (var ng in Model.DanhSachNgay)
+                        {
+                            <th class="@(ng.LaHomNay ? "is-today" : "")">
+                                <div>@ng.TenThuNgan</div>
+                                @if (ng.LaHomNay)
+                                {
+                                    <div style="font-size: 10px; font-weight: 600;">Hôm nay</div>
+                                }
+                            </th>
+                        }
+                        <th class="kv-hrm-wage-col">
+                            <div>Lương dự kiến</div>
+                            <div class="text-primary fw-bold so-tien" style="font-size: 13px;">@Model.TongLuongDuKienTuan.ToString("N0") đ</div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.DongTheoNhanVien.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-5">
+                                <i class="bi bi-person-x fs-4 d-block mb-1"></i>
+                                Không tìm thấy nhân viên phù hợp.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var nv in Model.DongTheoNhanVien)
+                        {
+                            <tr data-search-nv="@($"{nv.HoTen} {nv.MaCodeNv} {nv.ChucVu}".ToLowerInvariant())">
+                                <td class="kv-hrm-staff-col">
+                                    <div class="fw-semibold text-dark" style="font-size: 13px;">@nv.HoTen</div>
+                                    <div class="text-muted" style="font-size: 11.5px;">@nv.MaCodeNv · @nv.ChucVu</div>
+                                </td>
+
+                                @foreach (var ng in Model.DanhSachNgay)
+                                {
+                                    var dsCaNgay = nv.CaTheoNgay.TryGetValue(ng.Ngay, out var list) ? list : new List<WebBanhTrungThu.ViewModels.OAssignCaItemViewModel>();
+                                    <td class="@(ng.LaHomNay ? "is-today-cell" : "")">
+                                        <div class="kv-hrm-cell-stack @(dsCaNgay.Count == 0 ? "is-empty" : "")">
+                                            @foreach (var item in dsCaNgay)
+                                            {
+                                                <div class="kv-shift-pill is-@item.MauHienThi" title="@($"{item.TenCa} ({item.KhungGio}){(string.IsNullOrWhiteSpace(item.GhiChu) ? "" : " - " + item.GhiChu)}")">
+                                                    <span class="kv-shift-pill-name">@item.TenCa</span>
+                                                    <span class="kv-shift-pill-time">@item.KhungGio</span>
+                                                    <button type="button"
+                                                            class="kv-shift-pill-del btn-xoa-lich"
+                                                            data-ma-lich="@item.MaLich"
+                                                            data-ten-ca="@item.TenCa"
+                                                            data-ten-nv="@nv.HoTen"
+                                                            title="Xóa ca này">
+                                                        <i class="bi bi-x"></i>
+                                                    </button>
+                                                </div>
+                                            }
+                                            <button type="button"
+                                                    class="kv-hrm-add-slot btn-mo-modal-them-lich"
+                                                    data-ma-nv="@nv.MaNv"
+                                                    data-ten-nv="@nv.HoTen"
+                                                    data-ngay-iso="@ng.ChuoiIso"
+                                                    data-ngay-hien-thi="@ng.TenThuDayDu"
+                                                    data-ma-ca-mac-dinh="">
+                                                <i class="bi bi-plus"></i> Thêm lịch
+                                            </button>
+                                        </div>
+                                    </td>
+                                }
+
+                                <td class="kv-hrm-wage-col">
+                                    @if (nv.DaThietLapLuong)
+                                    {
+                                        <div class="fw-bold text-dark so-tien" style="font-size: 13px;">@nv.LuongDuKienTuan.ToString("N0") đ</div>
+                                        <div class="text-muted so-tien" style="font-size: 11.5px;">@nv.SoCaTrongTuan ca · @nv.TongGioTuan.ToString("0.#")h</div>
+                                        @if (nv.LoaiLuong == "CO_DINH")
+                                        {
+                                            <span class="badge bg-light text-secondary border mt-1" style="font-size: 10px;">Cố định / 4 tuần</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted fst-italic" style="font-size: 12px;">Chưa thiết lập lương</div>
+                                        <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="small text-decoration-none">Thiết lập</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <table class="kv-hrm-matrix" id="bangLichTheoCa">
+                <thead>
+                    <tr>
+                        <th class="kv-hrm-staff-col">Ca làm việc</th>
+                        @foreach (var ng in Model.DanhSachNgay)
+                        {
+                            <th class="@(ng.LaHomNay ? "is-today" : "")">
+                                <div>@ng.TenThuNgan</div>
+                                @if (ng.LaHomNay)
+                                {
+                                    <div style="font-size: 10px; font-weight: 600;">Hôm nay</div>
+                                }
+                            </th>
+                        }
+                        <th class="kv-hrm-wage-col">Tổng lượt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ca in Model.DongTheoCa)
+                    {
+                        <tr>
+                            <td class="kv-hrm-staff-col">
+                                <span class="kv-hrm-color-swatch is-@ca.MauHienThi mb-1">@ca.TenCa</span>
+                                <div class="text-muted so-tien" style="font-size: 11.5px;">@ca.KhungGio · @ca.SoGioCong.ToString("0.#")h</div>
+                                <div class="text-muted" style="font-size: 11px;">Hệ số: x@(ca.HeSoLuong.ToString("0.##"))</div>
+                            </td>
+                            @foreach (var ng in Model.DanhSachNgay)
+                            {
+                                var dsNvNgay = ca.NhanVienTheoNgay.TryGetValue(ng.Ngay, out var list) ? list : new List<WebBanhTrungThu.ViewModels.OAssignCaItemViewModel>();
+                                <td class="@(ng.LaHomNay ? "is-today-cell" : "")">
+                                    <div class="kv-hrm-cell-stack @(dsNvNgay.Count == 0 ? "is-empty" : "")">
+                                        @foreach (var item in dsNvNgay)
+                                        {
+                                            <div class="kv-hrm-staff-chip">
+                                                <div class="fw-semibold text-dark text-truncate">@item.HoTenNv</div>
+                                                <div class="text-muted" style="font-size: 10.5px;">@item.MaCodeNv</div>
+                                                <button type="button"
+                                                        class="kv-shift-pill-del btn-xoa-lich"
+                                                        data-ma-lich="@item.MaLich"
+                                                        data-ten-ca="@ca.TenCa"
+                                                        data-ten-nv="@item.HoTenNv"
+                                                        title="Xóa ca này">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </div>
+                                        }
+                                        <button type="button"
+                                                class="kv-hrm-add-slot btn-mo-modal-them-lich"
+                                                data-ma-nv=""
+                                                data-ten-nv="Chọn nhân viên"
+                                                data-ngay-iso="@ng.ChuoiIso"
+                                                data-ngay-hien-thi="@ng.TenThuDayDu"
+                                                data-ma-ca-mac-dinh="@ca.MaCa">
+                                            <i class="bi bi-plus"></i> Thêm
+                                        </button>
+                                    </div>
+                                </td>
+                            }
+                            <td class="kv-hrm-wage-col">
+                                <div class="fw-bold text-dark so-tien">@ca.TongLuotPhanCa lượt</div>
+                                <div class="text-muted" style="font-size: 11.5px;">Trong tuần</div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<!-- Form ẩn chứa AntiForgeryToken phục vụ xóa/lưu lịch làm việc -->
+<form id="formTokenHrm" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+@await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ModalThemLichLamViec.cshtml", Model)
+
+@section Scripts {
+    <script src="~/js/admin-hrm.js" asp-append-version="true"></script>
+}

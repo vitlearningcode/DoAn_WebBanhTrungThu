@@ -1,0 +1,98 @@
+@model WebBanhTrungThu.ViewModels.ThietLapNhanVienViewModel
+@{
+    bool coNhanVien = Model.TongNhanVien > 0;
+    bool coCa = Model.SoCaDangHoatDong > 0;
+    bool coLichTuan = Model.SoNhanVienCoLichTuanNay > 0;
+    bool coThietLapLuong = Model.SoNhanVienDaThietLapLuong > 0;
+    bool coBangLuong = Model.SoBangLuong > 0;
+}
+
+<div class="kv-setting-card">
+    <div class="kv-setting-card-header">
+        <h2 class="kv-setting-card-title">Thiết lập nhanh nhân sự</h2>
+        <p class="kv-setting-card-sub">Theo dõi tiến độ cấu hình mô-đun Quản trị nhân sự (HRM) đồng bộ trực tiếp từ SQL Server.</p>
+    </div>
+
+    <div>
+        <div class="kv-hrm-checklist-item">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <i class="bi @(coNhanVien ? "bi-check-circle-fill is-done" : "bi-circle is-todo") kv-hrm-check-icon"></i>
+                <div>
+                    <div class="kv-setting-row-title">Thêm nhân viên</div>
+                    <div class="kv-setting-row-desc">Cửa hàng đang có <strong class="text-dark so-tien">@Model.TongNhanVien</strong> nhân viên (<strong class="text-dark so-tien">@Model.SoNhanVienDangLam</strong> đang làm việc). <a href="/Admin/NhanVienAdmin/Index">Xem danh sách</a></div>
+                </div>
+            </div>
+            <a href="/Admin/NhanVienAdmin/Index" class="btn-kv-outline text-decoration-none flex-shrink-0">
+                <i class="bi bi-people"></i> Danh sách
+            </a>
+        </div>
+
+        <div class="kv-hrm-checklist-item">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <i class="bi @(coCa ? "bi-check-circle-fill is-done" : "bi-circle is-todo") kv-hrm-check-icon"></i>
+                <div>
+                    <div class="kv-setting-row-title">Tạo ca làm việc</div>
+                    <div class="kv-setting-row-desc">Cửa hàng đang có <strong class="text-dark so-tien">@Model.SoCaLamViec</strong> ca làm việc (<strong class="text-dark so-tien">@Model.SoCaDangHoatDong</strong> đang hoạt động). <a href="/Admin/NhanVienAdmin/ThietLap?muc=ca">Xem danh sách</a></div>
+                </div>
+            </div>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=ca" class="btn-kv-outline text-decoration-none flex-shrink-0">
+                <i class="bi bi-clock"></i> Thiết lập ca
+            </a>
+        </div>
+
+        <div class="kv-hrm-checklist-item">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <i class="bi @(coLichTuan ? "bi-check-circle-fill is-done" : "bi-circle is-todo") kv-hrm-check-icon"></i>
+                <div>
+                    <div class="kv-setting-row-title">Xếp lịch làm việc</div>
+                    <div class="kv-setting-row-desc">Đã xếp lịch tuần này cho <strong class="text-dark so-tien">@Model.SoNhanVienCoLichTuanNay/@Model.SoNhanVienDangLam</strong> nhân viên. <a href="/Admin/NhanVienAdmin/LichLamViec">Xem lịch</a></div>
+                </div>
+            </div>
+            <a href="/Admin/NhanVienAdmin/LichLamViec" class="btn-kv-blue text-decoration-none flex-shrink-0">
+                <i class="bi bi-calendar-week"></i> Mở lịch tuần
+            </a>
+        </div>
+
+        <div class="kv-hrm-checklist-item">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <i class="bi @(coThietLapLuong ? "bi-check-circle-fill is-done" : "bi-circle is-todo") kv-hrm-check-icon"></i>
+                <div>
+                    <div class="kv-setting-row-title">Thiết lập lương &amp; Hoa hồng</div>
+                    <div class="kv-setting-row-desc">Đã thiết lập lương cho <strong class="text-dark so-tien">@Model.SoNhanVienDaThietLapLuong/@Model.SoNhanVienDangLam</strong> nhân viên. <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong">Xem chi tiết</a></div>
+                </div>
+            </div>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="btn-kv-outline text-decoration-none flex-shrink-0">
+                <i class="bi bi-currency-dollar"></i> Cấu hình lương
+            </a>
+        </div>
+
+        <div class="kv-hrm-checklist-item">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <i class="bi @(coBangLuong ? "bi-check-circle-fill is-done" : "bi-circle is-todo") kv-hrm-check-icon"></i>
+                <div>
+                    <div class="kv-setting-row-title">Thiết lập bảng lương</div>
+                    <div class="kv-setting-row-desc">Tổng hợp ca làm &amp; hoa hồng POS liên thông Sổ quỹ (hiện có <strong class="text-dark so-tien">@Model.SoBangLuong</strong> kỳ lương).</div>
+                </div>
+            </div>
+            <a href="/Admin/NhanVienAdmin/BangLuong" class="btn-kv-outline text-decoration-none flex-shrink-0">
+                <i class="bi bi-cash-stack"></i> Bảng lương
+            </a>
+        </div>
+
+        <div class="kv-hrm-checklist-item">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <i class="bi bi-circle is-todo kv-hrm-check-icon"></i>
+                <div>
+                    <div class="kv-setting-row-title">
+                        Chấm công Zalo OA / Telegram
+                        <span class="kv-hrm-coming-badge ms-1">Phát triển giai đoạn sau</span>
+                    </div>
+                    <div class="kv-setting-row-desc">Định hướng tích hợp check-in qua Zalo OA / Telegram Bot ở giai đoạn tiếp theo.</div>
+                </div>
+            </div>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=chamcong" class="btn-kv-outline text-decoration-none flex-shrink-0">
+                <i class="bi bi-chat-dots"></i> Xem lộ trình
+            </a>
+        </div>
+    </div>
+</div>

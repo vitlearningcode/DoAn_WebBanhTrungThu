@@ -1,0 +1,194 @@
+namespace WebBanhTrungThu.ViewModels
+{
+    public class LichLamViecTrangViewModel
+    {
+        public DateOnly NgayMoc { get; set; }
+        public DateOnly DauTuan { get; set; }
+        public DateOnly CuoiTuan { get; set; }
+        public int SoTuanTrongNam { get; set; }
+        public int ThangHienThi { get; set; }
+        public int NamHienThi { get; set; }
+        public string CheDoXem { get; set; } = "NHAN_VIEN"; // NHAN_VIEN | CA_LAM
+        public string? TuKhoa { get; set; }
+        public decimal TongLuongDuKienTuan { get; set; }
+        public int TongSoCaTrongTuan { get; set; }
+        public List<NgayTrongTuanItem> DanhSachNgay { get; set; } = new();
+        public List<CaLamViecNganGonViewModel> DanhSachCaHoatDong { get; set; } = new();
+        public List<NhanVienLuaChonItem> DanhSachNhanVienHoatDong { get; set; } = new();
+        public List<DongLichNhanVienViewModel> DongTheoNhanVien { get; set; } = new();
+        public List<DongLichTheoCaViewModel> DongTheoCa { get; set; } = new();
+    }
+
+    public class NgayTrongTuanItem
+    {
+        public DateOnly Ngay { get; set; }
+        public string TenThuNgan { get; set; } = string.Empty;
+        public string TenThuDayDu { get; set; } = string.Empty;
+        public bool LaHomNay { get; set; }
+        public string ChuoiIso => Ngay.ToString("yyyy-MM-dd");
+    }
+
+    public class CaLamViecNganGonViewModel
+    {
+        public int MaCa { get; set; }
+        public string TenCa { get; set; } = string.Empty;
+        public string GioBatDau { get; set; } = string.Empty;
+        public string GioKetThuc { get; set; } = string.Empty;
+        public decimal SoGioCong { get; set; }
+        public string MauHienThi { get; set; } = "blue";
+        public decimal HeSoLuong { get; set; }
+    }
+
+    public class NhanVienLuaChonItem
+    {
+        public int MaNv { get; set; }
+        public string MaCodeNv { get; set; } = string.Empty;
+        public string HoTen { get; set; } = string.Empty;
+        public string ChucVu { get; set; } = string.Empty;
+    }
+
+    public class OAssignCaItemViewModel
+    {
+        public int MaLich { get; set; }
+        public int MaNv { get; set; }
+        public string MaCodeNv { get; set; } = string.Empty;
+        public string HoTenNv { get; set; } = string.Empty;
+        public int MaCa { get; set; }
+        public string TenCa { get; set; } = string.Empty;
+        public string KhungGio { get; set; } = string.Empty;
+        public string MauHienThi { get; set; } = "blue";
+        public bool LapLaiHangTuan { get; set; }
+        public string? GhiChu { get; set; }
+    }
+
+    public class DongLichNhanVienViewModel
+    {
+        public int MaNv { get; set; }
+        public string MaCodeNv { get; set; } = string.Empty;
+        public string HoTen { get; set; } = string.Empty;
+        public string ChucVu { get; set; } = string.Empty;
+        public bool DaThietLapLuong { get; set; }
+        public string LoaiLuong { get; set; } = string.Empty;
+        public decimal LuongDuKienTuan { get; set; }
+        public int SoCaTrongTuan { get; set; }
+        public decimal TongGioTuan { get; set; }
+        public Dictionary<DateOnly, List<OAssignCaItemViewModel>> CaTheoNgay { get; set; } = new();
+    }
+
+    public class DongLichTheoCaViewModel
+    {
+        public int MaCa { get; set; }
+        public string TenCa { get; set; } = string.Empty;
+        public string KhungGio { get; set; } = string.Empty;
+        public decimal SoGioCong { get; set; }
+        public string MauHienThi { get; set; } = "blue";
+        public decimal HeSoLuong { get; set; }
+        public int TongLuotPhanCa { get; set; }
+        public Dictionary<DateOnly, List<OAssignCaItemViewModel>> NhanVienTheoNgay { get; set; } = new();
+    }
+
+    public class ThemLichLamViecRequest
+    {
+        public int MaNv { get; set; }
+        public string NgayLam { get; set; } = string.Empty;
+        public List<int> DanhSachMaCa { get; set; } = new();
+        public bool LapLaiHangTuan { get; set; }
+        public List<int>? DanhSachMaNvKhac { get; set; }
+        public string? GhiChu { get; set; }
+        public string? NgayMocQuayLai { get; set; }
+        public string? CheDoQuayLai { get; set; }
+    }
+
+    public class ThietLapNhanVienViewModel
+    {
+        public string MucDangChon { get; set; } = "khoitao"; // khoitao | ca | luong | chamcong
+        public int TongNhanVien { get; set; }
+        public int SoNhanVienDangLam { get; set; }
+        public int SoCaLamViec { get; set; }
+        public int SoCaDangHoatDong { get; set; }
+        public int SoNhanVienCoLichTuanNay { get; set; }
+        public int SoNhanVienDaThietLapLuong { get; set; }
+        public int SoBangLuong { get; set; }
+        public List<CaLamViecItemViewModel> DanhSachCa { get; set; } = new();
+        public List<ThietLapLuongNvItemViewModel> DanhSachLuongNv { get; set; } = new();
+    }
+
+    public class CaLamViecItemViewModel
+    {
+        public int MaCa { get; set; }
+        public string TenCa { get; set; } = string.Empty;
+        public string GioBatDau { get; set; } = string.Empty;
+        public string GioKetThuc { get; set; } = string.Empty;
+        public decimal SoGioCong { get; set; }
+        public string MauHienThi { get; set; } = "blue";
+        public decimal HeSoLuong { get; set; }
+        public bool DangHoatDong { get; set; }
+        public int SoLuotDaXep { get; set; }
+    }
+
+    public class ThietLapLuongNvItemViewModel
+    {
+        public int MaNv { get; set; }
+        public string MaCodeNv { get; set; } = string.Empty;
+        public string HoTen { get; set; } = string.Empty;
+        public string ChucVu { get; set; } = string.Empty;
+        public string ChiNhanh { get; set; } = string.Empty;
+        public bool DaThietLap { get; set; }
+        public string LoaiLuong { get; set; } = "THEO_CA";
+        public decimal MucLuong { get; set; }
+        public decimal PhanTramHoaHongPos { get; set; }
+        public decimal PhuCap { get; set; }
+        public string? GhiChu { get; set; }
+        public DateTime? NgayCapNhat { get; set; }
+    }
+
+    public class LuuCaLamViecRequest
+    {
+        public int MaCa { get; set; }
+        public string TenCa { get; set; } = string.Empty;
+        public string GioBatDau { get; set; } = "08:00";
+        public string GioKetThuc { get; set; } = "12:00";
+        public decimal SoGioCong { get; set; } = 4.00m;
+        public string MauHienThi { get; set; } = "blue";
+        public decimal HeSoLuong { get; set; } = 1.00m;
+        public bool DangHoatDong { get; set; } = true;
+    }
+
+    public class LuuThietLapLuongRequest
+    {
+        public int MaNv { get; set; }
+        public string LoaiLuong { get; set; } = "THEO_CA";
+        public decimal MucLuong { get; set; }
+        public decimal PhanTramHoaHongPos { get; set; }
+        public decimal PhuCap { get; set; }
+        public string? GhiChu { get; set; }
+    }
+
+    public class BangLuongTrangViewModel
+    {
+        public int TongBangLuong { get; set; }
+        public int SoTamTinh { get; set; }
+        public int SoDaChot { get; set; }
+        public int SoDaChi { get; set; }
+        public decimal TongQuyLuongDaChi { get; set; }
+        public int SoNhanVienDaThietLapLuong { get; set; }
+        public int SoNhanVienDangLam { get; set; }
+        public int SoLichTuanNay { get; set; }
+        public List<BangLuongItemViewModel> DanhSachBangLuong { get; set; } = new();
+    }
+
+    public class BangLuongItemViewModel
+    {
+        public int MaBl { get; set; }
+        public string MaCodeBl { get; set; } = string.Empty;
+        public string TenBangLuong { get; set; } = string.Empty;
+        public DateOnly TuNgay { get; set; }
+        public DateOnly DenNgay { get; set; }
+        public decimal TongQuyLuong { get; set; }
+        public string TrangThai { get; set; } = "TAM_TINH";
+        public int SoNhanVien { get; set; }
+        public int? MaPhieuChi { get; set; }
+        public DateTime NgayTao { get; set; }
+        public DateTime? NgayChi { get; set; }
+    }
+}

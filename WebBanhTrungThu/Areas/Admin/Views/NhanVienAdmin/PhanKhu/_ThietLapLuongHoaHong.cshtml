@@ -1,0 +1,147 @@
+@model WebBanhTrungThu.ViewModels.ThietLapNhanVienViewModel
+@using System.Globalization
+
+<div class="kv-setting-card">
+    <div class="kv-setting-card-header">
+        <h2 class="kv-setting-card-title">Tính lương &amp; Hoa hồng POS</h2>
+        <p class="kv-setting-card-sub">Cấu hình hình thức tính lương, mức lương cơ bản, % hoa hồng doanh số POS và phụ cấp cho từng nhân viên đang làm việc.</p>
+    </div>
+
+    <div class="kv-table-scroll-box" style="max-height: 520px; overflow: auto;">
+        <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
+            <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
+                <tr>
+                    <th class="ps-3">Nhân viên</th>
+                    <th>Chi nhánh</th>
+                    <th>Hình thức lương</th>
+                    <th class="text-end">Mức lương</th>
+                    <th class="text-end">Hoa hồng POS</th>
+                    <th class="text-end">Phụ cấp</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.DanhSachLuongNv.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có nhân viên đang làm việc.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var nv in Model.DanhSachLuongNv)
+                    {
+                        string nhanLoai = nv.LoaiLuong switch
+                        {
+                            "CO_DINH" => "Cố định / tháng",
+                            "THEO_GIO" => "Theo giờ",
+                            _ => "Theo ca"
+                        };
+
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-semibold text-dark">@nv.HoTen</div>
+                                <div class="text-muted small">@nv.MaCodeNv · @nv.ChucVu</div>
+                            </td>
+                            <td class="text-muted">@nv.ChiNhanh</td>
+                            <td>
+                                @if (nv.DaThietLap)
+                                {
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@nhanLoai</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border">Chưa thiết lập</span>
+                                }
+                            </td>
+                            <td class="text-end so-tien fw-semibold">
+                                @(nv.DaThietLap ? $"{nv.MucLuong:N0} đ" : "—")
+                            </td>
+                            <td class="text-end so-tien">
+                                @(nv.DaThietLap ? $"{nv.PhanTramHoaHongPos:0.##}%" : "—")
+                            </td>
+                            <td class="text-end so-tien">
+                                @(nv.DaThietLap ? $"{nv.PhuCap:N0} đ" : "—")
+                            </td>
+                            <td class="text-end pe-3">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary py-1 px-2 btn-sua-luong"
+                                        data-ma-nv="@nv.MaNv"
+                                        data-ten-nv="@nv.HoTen"
+                                        data-ma-code="@nv.MaCodeNv"
+                                        data-loai-luong="@nv.LoaiLuong"
+                                        data-muc-luong="@nv.MucLuong.ToString(CultureInfo.InvariantCulture)"
+                                        data-hoa-hong="@nv.PhanTramHoaHongPos.ToString(CultureInfo.InvariantCulture)"
+                                        data-phu-cap="@nv.PhuCap.ToString(CultureInfo.InvariantCulture)"
+                                        data-ghi-chu="@(nv.GhiChu ?? string.Empty)">
+                                    <i class="bi bi-pencil-square me-1"></i>Thiết lập
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal cập nhật thiết lập lương -->
+<div class="modal fade" id="modalThietLapLuong" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" action="/Admin/NhanVienAdmin/LuuThietLapLuong">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="MaNv" id="inpLuongMaNv" value="0" />
+
+                <div class="modal-header py-3 border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" style="font-size: 16px;">
+                            <i class="bi bi-currency-dollar text-primary me-1"></i>Thiết lập lương nhân viên
+                        </h5>
+                        <div class="text-muted small mt-1" id="phuDeModalLuong">Nhân viên</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+
+                <div class="modal-body p-3 p-md-4">
+                    <div class="mb-3">
+                        <label for="selLoaiLuong" class="form-label small fw-semibold mb-1">Hình thức tính lương</label>
+                        <select class="form-select form-select-sm" id="selLoaiLuong" name="LoaiLuong">
+                            <option value="THEO_CA">Theo ca làm việc (VNĐ / ca)</option>
+                            <option value="THEO_GIO">Theo giờ làm việc (VNĐ / giờ)</option>
+                            <option value="CO_DINH">Lương cố định tháng (VNĐ / tháng)</option>
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="inpMucLuong" class="form-label small fw-semibold mb-1">Mức lương (VNĐ)</label>
+                            <input type="number" min="0" step="1000" class="form-control form-control-sm so-tien" id="inpMucLuong" name="MucLuong" required />
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="inpHoaHongPos" class="form-label small fw-semibold mb-1">Hoa hồng POS (%)</label>
+                            <input type="number" min="0" max="100" step="0.1" class="form-control form-control-sm so-tien" id="inpHoaHongPos" name="PhanTramHoaHongPos" value="0" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="inpPhuCap" class="form-label small fw-semibold mb-1">Phụ cấp (VNĐ)</label>
+                        <input type="number" min="0" step="10000" class="form-control form-control-sm so-tien" id="inpPhuCap" name="PhuCap" value="0" />
+                    </div>
+
+                    <div>
+                        <label for="inpLuongGhiChu" class="form-label small fw-semibold mb-1">Ghi chú</label>
+                        <textarea class="form-control form-control-sm" id="inpLuongGhiChu" name="GhiChu" rows="2" maxlength="300" placeholder="Ghi chú chính sách lương, phụ cấp hoặc điều kiện thưởng..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-2 border-top">
+                    <button type="button" class="btn-kv-outline" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-kv-blue">
+                        <i class="bi bi-check-lg"></i> Lưu thiết lập
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
