@@ -36,7 +36,6 @@
         <section class="kv-card kv-dash-card">
             <div class="kv-dash-card-header">
                 <h2 class="kv-dash-card-title">Kết quả bán hàng hôm nay</h2>
-                <span class="text-muted small">Cập nhật theo dữ liệu thực tế SQL Server</span>
             </div>
 
             <div class="kv-dash-kpi-grid">
@@ -46,8 +45,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="kv-dash-kpi-label">Doanh thu thuần</div>
-                        <div class="kv-dash-kpi-val text-primary so-tien">@Model.DoanhThuHomNay.ToString("N0") đ</div>
-                        <div class="kv-dash-kpi-sub so-tien">Tổng thực tế: @Model.TongDoanhThuThucTe.ToString("N0") đ</div>
+                        <div class="kv-dash-kpi-val so-tien" style="color: #182026;">@Model.DoanhThuHomNay.ToString("N0")</div>
                     </div>
                 </div>
 
@@ -57,8 +55,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="kv-dash-kpi-label">Hóa đơn</div>
-                        <div class="kv-dash-kpi-val text-dark so-tien">@Model.SoDonHomNay.ToString("N0")</div>
-                        <div class="kv-dash-kpi-sub so-tien">Tổng hệ thống: @Model.TongSoDonHang.ToString("N0") đơn</div>
+                        <div class="kv-dash-kpi-val so-tien" style="color: #182026;">@Model.SoDonHomNay.ToString("N0")</div>
                     </div>
                 </div>
 
@@ -68,8 +65,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="kv-dash-kpi-label">Đơn hủy</div>
-                        <div class="kv-dash-kpi-val text-dark so-tien">@Model.SoDonHuyHomNay.ToString("N0")</div>
-                        <div class="kv-dash-kpi-sub">Đơn hủy trong ngày</div>
+                        <div class="kv-dash-kpi-val so-tien" style="color: #182026;">@Model.SoDonHuyHomNay.ToString("N0")</div>
                     </div>
                 </div>
 
@@ -79,8 +75,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="kv-dash-kpi-label">Lô cận Date</div>
-                        <div class="kv-dash-kpi-val text-danger so-tien">@Model.SoLoSapHetHan.ToString("N0")</div>
-                        <div class="kv-dash-kpi-sub">@Model.SoVoHopSapHet mẫu vỏ tồn thấp</div>
+                        <div class="kv-dash-kpi-val so-tien" style="color: #C81E1E;">@Model.SoLoSapHetHan.ToString("N0")</div>
                     </div>
                 </div>
             </div>
@@ -196,7 +191,7 @@
             <section class="kv-card kv-dash-card d-flex flex-column">
                 <div class="kv-dash-card-header flex-wrap gap-2">
                     <h2 class="kv-dash-card-title mb-0">Lô sản xuất &amp; Xả kho FEFO</h2>
-                    <span class="badge rounded-pill" style="background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-size: 11.5px;">
+                    <span class="kv-pill-amber">
                         @danhSachLoFefo.Count lô đang hoạt động
                     </span>
                 </div>
@@ -214,7 +209,7 @@
                                 <div class="min-w-0">
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <strong class="text-primary" style="font-size: 12.5px;">@lo.MaLoCode</strong>
-                                        <span class="kv-fefo-pill @(sapHetHan ? "warn" : "ok")" id="badgeGiamLoDashboard_@lo.MaLo">
+                                        <span class="@(sapHetHan ? "kv-pill-amber" : "kv-pill-green")" id="badgeGiamLoDashboard_@lo.MaLo">
                                             @(lo.PhanTramGiamCanDate > 0 ? $"-{lo.PhanTramGiamCanDate:N0}%" : (sapHetHan ? "Cận date" : "Đang bán"))
                                         </span>
                                     </div>

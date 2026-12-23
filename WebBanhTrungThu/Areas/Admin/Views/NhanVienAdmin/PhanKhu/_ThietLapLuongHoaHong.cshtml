@@ -47,25 +47,25 @@
                             <td>
                                 @if (nv.DaThietLap)
                                 {
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@nhanLoai</span>
+                                    <span class="kv-pill-blue">@nhanLoai</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-light text-muted border">Chưa thiết lập</span>
+                                    <span class="kv-pill-gray">Chưa thiết lập</span>
                                 }
                             </td>
-                            <td class="text-end so-tien fw-semibold">
-                                @(nv.DaThietLap ? $"{nv.MucLuong:N0} đ" : "—")
+                            <td class="text-end so-tien fw-semibold" style="color: #182026;">
+                                @(nv.DaThietLap ? $"{nv.MucLuong:N0}" : "—")
                             </td>
                             <td class="text-end so-tien">
                                 @(nv.DaThietLap ? $"{nv.PhanTramHoaHongPos:0.##}%" : "—")
                             </td>
                             <td class="text-end so-tien">
-                                @(nv.DaThietLap ? $"{nv.PhuCap:N0} đ" : "—")
+                                @(nv.DaThietLap ? $"{nv.PhuCap:N0}" : "—")
                             </td>
                             <td class="text-end pe-3">
                                 <button type="button"
-                                        class="btn btn-sm btn-outline-primary py-1 px-2 btn-sua-luong"
+                                        class="kv-hrm-checklist-btn btn-sua-luong"
                                         data-ma-nv="@nv.MaNv"
                                         data-ten-nv="@nv.HoTen"
                                         data-ma-code="@nv.MaCodeNv"
@@ -74,7 +74,7 @@
                                         data-hoa-hong="@nv.PhanTramHoaHongPos.ToString(CultureInfo.InvariantCulture)"
                                         data-phu-cap="@nv.PhuCap.ToString(CultureInfo.InvariantCulture)"
                                         data-ghi-chu="@(nv.GhiChu ?? string.Empty)">
-                                    <i class="bi bi-pencil-square me-1"></i>Thiết lập
+                                    Thiết lập
                                 </button>
                             </td>
                         </tr>

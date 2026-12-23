@@ -73,6 +73,7 @@
                 }
             }
         });
+        if (window.kvRefreshPager) window.kvRefreshPager('#tblHangHoa', true);
     };
 
     window.chuyenTabModalKiot = function (tab) {

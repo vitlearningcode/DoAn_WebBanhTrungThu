@@ -1,7 +1,7 @@
 @model WebBanhTrungThu.ViewModels.XuatKhoAdminViewModel
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Xuất hàng / Xuất hủy / Tiêu dùng nội bộ - Nguyệt Cát ERP";
+    ViewData["Title"] = "Xuất hàng / Xuất hủy - Nguyệt Cát";
     var jsonSp = JsonSerializer.Serialize(Model.DanhSachSanPham.Select(sp => new
     {
         maBanh = sp.MaBanh, maSku = sp.MaSku, tenBanh = sp.TenBanh,
@@ -10,39 +10,44 @@
     }));
 }
 
-@await Html.PartialAsync("~/Areas/Admin/Views/XuatKhoAdmin/PhanKhu/_KpiXuatKho.cshtml", Model)
-
 <div class="kv-layout-2col">
     <aside class="kv-sidebar-filter">
-        <h1 class="kv-page-heading">Xuất hàng / Hủy</h1>
-        <div class="kv-filter-box">
-            <div class="kv-filter-title"><span>Nhóm lý do xuất</span></div>
-            <div class="d-flex flex-column gap-2" style="font-size: 13px;">
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxLoai" value="ALL" checked onchange="locPhieuXuatClient()" /> Tất cả</label>
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxLoai" value="XUAT_HUY_LOI" onchange="locPhieuXuatClient()" /> Xuất hủy hàng lỗi / hư bể</label>
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxLoai" value="TRA_NHA_SAN_XUAT" onchange="locPhieuXuatClient()" /> Xuất trả NSX / hãng</label>
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxLoai" value="TIEU_DUNG_NOI_BO" onchange="locPhieuXuatClient()" /> Xuất tiêu dùng nội bộ</label>
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxLoai" value="CHINH_LECH_KIEM_KHO" onchange="locPhieuXuatClient()" /> Chênh lệch kiểm kho</label>
+        <div class="kv-filter-panel">
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Nhóm lý do xuất</span></div>
+                <div class="d-flex flex-column gap-2">
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxLoai" value="ALL" checked onchange="locPhieuXuatClient()" /> Tất cả</label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxLoai" value="XUAT_HUY_LOI" onchange="locPhieuXuatClient()" /> Xuất hủy hàng lỗi / hư bể</label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxLoai" value="TRA_NHA_SAN_XUAT" onchange="locPhieuXuatClient()" /> Xuất trả NSX / hãng</label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxLoai" value="TIEU_DUNG_NOI_BO" onchange="locPhieuXuatClient()" /> Xuất tiêu dùng nội bộ</label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxLoai" value="CHINH_LECH_KIEM_KHO" onchange="locPhieuXuatClient()" /> Chênh lệch kiểm kho</label>
+                </div>
             </div>
-        </div>
-        <div class="kv-filter-box">
-            <div class="kv-filter-title"><span>Trạng thái phiếu</span></div>
-            <div class="d-flex flex-column gap-2" style="font-size: 13px;">
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxTrangThai" value="ALL" checked onchange="locPhieuXuatClient()" /> Tất cả</label>
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxTrangThai" value="HOAN_THANH" onchange="locPhieuXuatClient()" /> Hoàn thành</label>
-                <label class="d-flex align-items-center gap-2"><input type="radio" name="radPxTrangThai" value="DA_HUY" onchange="locPhieuXuatClient()" /> Đã hủy (Hoàn kho)</label>
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Trạng thái phiếu</span></div>
+                <div class="d-flex flex-column gap-2">
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxTrangThai" value="ALL" checked onchange="locPhieuXuatClient()" /> Tất cả</label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxTrangThai" value="HOAN_THANH" onchange="locPhieuXuatClient()" /> Hoàn thành</label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;"><input type="radio" name="radPxTrangThai" value="DA_HUY" onchange="locPhieuXuatClient()" /> Đã hủy (Hoàn kho)</label>
+                </div>
             </div>
         </div>
     </aside>
 
     <div class="kv-main-table-area">
         <div class="kv-toolbar">
-            <div class="kv-search-box">
-                <i class="bi bi-search"></i>
-                <input type="text" id="txtTimPhieuXuat" value="@Model.TuKhoa" placeholder="Tìm theo mã PX-, đối tượng, ghi chú, tên bánh..." oninput="locPhieuXuatClient()" />
+            <div class="kv-toolbar-left">
+                <div>
+                    <h1 class="kv-page-heading">Xuất hàng / Hủy</h1>
+                    <div class="kv-page-heading-meta">@Model.DanhSachPhieuXuat.Count phiếu</div>
+                </div>
+                <div class="kv-search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="txtTimPhieuXuat" value="@Model.TuKhoa" placeholder="Tìm theo mã PX-, đối tượng, ghi chú, tên bánh..." oninput="locPhieuXuatClient()" />
+                </div>
             </div>
             <div class="kv-toolbar-actions">
-                <a href="/Admin/KiemKhoAdmin/Index" class="kv-btn-tool"><i class="bi bi-clipboard-check"></i> Kiểm kho</a>
+                <a href="/Admin/KiemKhoAdmin/Index" class="kv-btn-tool text-decoration-none"><i class="bi bi-clipboard-check"></i> Kiểm kho</a>
                 <button type="button" class="kv-btn-primary" onclick="moModalTaoPhieuXuat()"><i class="bi bi-plus-lg"></i> Tạo phiếu xuất kho</button>
             </div>
         </div>

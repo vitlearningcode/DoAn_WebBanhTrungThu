@@ -17,6 +17,18 @@ namespace WebBanhTrungThu.Services.Interfaces
 
         Task<(byte[] NoiDung, string TenFile)> XuatExcelLichLamViecAsync(DateOnly? ngayMoc);
 
+        Task<(byte[] NoiDung, string TenFile)> TaiMauImportLichLamViecAsync();
+
+        Task<(bool Ok, string ThongBao, int SoDaNhap, int SoBoQua)> ImportExcelLichLamViecAsync(
+            Stream fileStream,
+            int? maNdLap);
+
+        Task<CauHinhNgayLamNghiViewModel> LayCauHinhNgayLamNghiAsync();
+
+        Task<(bool Ok, string ThongBao)> LuuCauHinhNgayLamNghiAsync(
+            LuuNgayLamNghiRequest req,
+            int? maNdCapNhat);
+
         Task<ThietLapNhanVienViewModel> XayDungTrangThietLapAsync(string muc = "khoitao");
 
         Task<(bool Ok, string ThongBao)> LuuCaLamViecAsync(LuuCaLamViecRequest req);

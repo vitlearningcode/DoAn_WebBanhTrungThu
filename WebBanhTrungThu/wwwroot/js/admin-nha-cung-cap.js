@@ -23,6 +23,7 @@
                 }
             }
         });
+        if (window.kvRefreshPager) window.kvRefreshPager('#tblNhaCungCap', true);
     };
 
     window.moModalTaoNhaCungCap = function () {

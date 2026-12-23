@@ -1,8 +1,8 @@
 @model WebBanhTrungThu.ViewModels.KiemKhoAdminViewModel
 
-<div class="kv-card overflow-hidden">
+<div class="kv-card kv-table-card">
     <div class="table-responsive kv-table-scroll-box">
-        <table class="kv-table align-middle mb-0">
+        <table class="kv-table align-middle mb-0" data-kv-paginate="15">
             <thead>
                 <tr>
                     <th>Mã kiểm kho</th>
@@ -34,13 +34,13 @@
                         </td>
                         <td class="text-end fw-bold text-success so-tien">+@p.TongLechTang.ToString("N0")</td>
                         <td class="text-end fw-bold text-danger so-tien">-@p.TongLechGiam.ToString("N0")</td>
-                        <td class="text-end fw-bold so-tien @(p.TongGiaTriLech < 0 ? "text-danger" : p.TongGiaTriLech > 0 ? "text-success" : "text-muted")">
-                            @p.TongGiaTriLech.ToString("N0") đ
+                        <td class="kv-money fw-semibold" style="color: @(p.TongGiaTriLech < 0 ? "#C81E1E" : "#182026") !important;">
+                            @p.TongGiaTriLech.ToString("N0")
                         </td>
                         <td onclick="event.stopPropagation();">
                             @if (!string.IsNullOrWhiteSpace(soPx))
                             {
-                                <a href="/Admin/XuatKhoAdmin/Index?tuKhoa=@soPx" class="badge text-decoration-none" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #E9D5FF;">
+                                <a href="/Admin/XuatKhoAdmin/Index?tuKhoa=@soPx" class="kv-pill-pink text-decoration-none">
                                     @soPx
                                 </a>
                             }
@@ -52,15 +52,15 @@
                         <td class="text-center">
                             @if (p.TrangThai == "DA_CAN_BANG")
                             {
-                                <span class="badge bg-success">Đã cân bằng</span>
+                                <span class="kv-pill-green">Đã cân bằng</span>
                             }
                             else if (p.TrangThai == "DA_HUY")
                             {
-                                <span class="badge bg-secondary">Đã hủy</span>
+                                <span class="kv-pill-gray">Đã hủy</span>
                             }
                             else
                             {
-                                <span class="badge bg-warning text-dark">Phiếu tạm</span>
+                                <span class="kv-pill-amber">Phiếu tạm</span>
                             }
                         </td>
                     </tr>

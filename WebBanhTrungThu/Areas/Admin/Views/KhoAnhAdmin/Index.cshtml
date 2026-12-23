@@ -15,32 +15,30 @@
     }
 
     .kv-tag-mini {
-        display: inline-block;
-        padding: 2px 7px;
-        font-size: 11.5px;
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        font-size: 12px;
         font-weight: 500;
-        border-radius: 4px;
-        background: #F3F4F6;
-        color: #374151;
-        border: 1px solid #E5E7EB;
+        border-radius: 6px;
+        background: #F1F3F5;
+        color: #4B5563;
+        border: none;
     }
 
     .kv-tag-mini.src-1 {
-        background: #EBF5FF;
-        color: #0070F4;
-        border-color: #BFDBFE;
+        background: #E0F0FF;
+        color: #0062CC;
     }
 
     .kv-tag-mini.src-2 {
-        background: #FEF3C7;
+        background: #FFF1E0;
         color: #B45309;
-        border-color: #FDE68A;
     }
 
     .kv-tag-mini.src-3 {
-        background: #ECFDF5;
-        color: #047857;
-        border-color: #A7F3D0;
+        background: #E3F7EC;
+        color: #0F8A43;
     }
 </style>
 
@@ -49,84 +47,72 @@
     <!-- CỘT TRÁI (250PX): BỘ LỌC KHO HÌNH ẢNH CHUẨN NGUYETCAT_ERP                      -->
     <!-- ========================================================================= -->
     <aside class="kv-sidebar-filter">
-        <h1 class="kv-page-heading">Kho hình ảnh</h1>
+        <div class="kv-filter-panel">
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Tìm kiếm</span></div>
+                <input type="text" id="fltAnhTuKhoaLeft" class="kv-input"
+                       placeholder="Theo tên tệp, tiêu đề, đường dẫn"
+                       oninput="document.getElementById('fltAnhTuKhoaTop').value = this.value; locKhoAnhClient();" />
+            </div>
 
-        <!-- 1. Tìm kiếm nhanh -->
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Tìm kiếm</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Nguồn lưu trữ</span></div>
+                <div class="d-flex flex-column gap-2">
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="fltAnhNguon" value="ALL" checked onchange="locKhoAnhClient()" />
+                        <span>Tất cả (@Model.DanhSachHinhAnh.Count)</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="fltAnhNguon" value="1" onchange="locKhoAnhClient()" />
+                        <span>WebRoot</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="fltAnhNguon" value="2" onchange="locKhoAnhClient()" />
+                        <span>Ổ cứng /kho-anh-may</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="fltAnhNguon" value="3" onchange="locKhoAnhClient()" />
+                        <span>Google Drive</span>
+                    </label>
+                </div>
             </div>
-            <input type="text" id="fltAnhTuKhoaLeft" class="kv-input"
-                   placeholder="Theo tên tệp, tiêu đề, đường dẫn"
-                   oninput="document.getElementById('fltAnhTuKhoaTop').value = this.value; locKhoAnhClient();" />
-        </div>
 
-        <!-- 2. Nguồn lưu trữ -->
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Nguồn lưu trữ</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Đối tượng gắn ảnh</span></div>
+                <select id="fltAnhDoiTuong" class="kv-select" onchange="locKhoAnhClient()">
+                    <option value="ALL">Tất cả đối tượng</option>
+                    <option value="BANH">Bánh lẻ</option>
+                    <option value="VOHOP">Vỏ hộp</option>
+                    <option value="COMBO">Combo lễ hộp</option>
+                    <option value="BANNER">Banner Landing Page</option>
+                </select>
             </div>
-            <div class="d-flex flex-column gap-2">
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="fltAnhNguon" value="ALL" checked onchange="locKhoAnhClient()" />
-                    <span>Tất cả (@Model.DanhSachHinhAnh.Count)</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="fltAnhNguon" value="1" onchange="locKhoAnhClient()" />
-                    <span>1 - Thư mục WebRoot</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="fltAnhNguon" value="2" onchange="locKhoAnhClient()" />
-                    <span>2 - Ổ cứng /kho-anh-may</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="fltAnhNguon" value="3" onchange="locKhoAnhClient()" />
-                    <span>3 - Đám mây Google Drive</span>
-                </label>
-            </div>
-        </div>
-
-        <!-- 3. Đối tượng gắn ảnh -->
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Đối tượng gắn ảnh</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
-            <select id="fltAnhDoiTuong" class="kv-select" onchange="locKhoAnhClient()">
-                <option value="ALL">Tất cả đối tượng</option>
-                <option value="BANH">Bánh lẻ (BANH)</option>
-                <option value="VOHOP">Vỏ hộp (VOHOP)</option>
-                <option value="COMBO">Combo lễ hộp (COMBO)</option>
-                <option value="BANNER">Banner Landing Page</option>
-            </select>
         </div>
     </aside>
 
-    <!-- ========================================================================= -->
-    <!-- CỘT PHẢI: THANH CÔNG CỤ & BẢNG KHO HÌNH ẢNH PHẲNG NGUYETCAT_ERP                -->
-    <!-- ========================================================================= -->
     <div class="kv-main-table-area">
         <div class="kv-toolbar">
-            <div class="kv-search-box">
-                <i class="bi bi-search"></i>
-                <input type="text" id="fltAnhTuKhoaTop"
-                       placeholder="Theo mã ảnh, tên tệp, tiêu đề Alt, đường dẫn..."
-                       oninput="document.getElementById('fltAnhTuKhoaLeft').value = this.value; locKhoAnhClient();" />
+            <div class="kv-toolbar-left">
+                <h1 class="kv-page-heading">Kho hình ảnh</h1>
+                <div class="kv-search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="fltAnhTuKhoaTop"
+                           placeholder="Theo mã ảnh, tên tệp, tiêu đề Alt, đường dẫn..."
+                           oninput="document.getElementById('fltAnhTuKhoaLeft').value = this.value; locKhoAnhClient();" />
+                </div>
             </div>
 
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn-kv-green d-inline-flex align-items-center gap-1"
+            <div class="kv-toolbar-actions">
+                <button type="button" class="kv-btn-primary"
                         data-bs-toggle="modal" data-bs-target="#modalThemAnhDaNguon">
-                    <i class="bi bi-plus-lg"></i> Thêm hình ảnh mới
+                    <i class="bi bi-plus-lg"></i> Thêm hình ảnh
                 </button>
             </div>
         </div>
 
-        <div class="kv-card overflow-hidden">
+        <div class="kv-card kv-table-card">
             <div class="table-responsive kv-table-scroll-box">
-                <table class="kv-table">
+                <table class="kv-table" data-kv-paginate="15" id="tblKhoAnh">
                     <thead>
                         <tr>
                             <th style="width: 64px;" class="text-center">Ảnh</th>
@@ -374,6 +360,7 @@
 
                 tr.style.display = hien ? "" : "none";
             });
+            if (window.kvRefreshPager) window.kvRefreshPager("#tblKhoAnh", true);
         }
     </script>
 }

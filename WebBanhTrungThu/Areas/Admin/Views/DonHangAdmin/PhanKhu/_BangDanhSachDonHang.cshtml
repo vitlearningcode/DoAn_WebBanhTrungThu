@@ -67,29 +67,29 @@
 
 <div class="kv-main-table-area">
     <div class="kv-toolbar">
-        <div class="kv-search-box">
-            <i class="bi bi-search"></i>
-            <input type="text" id="fltDhTuKhoaTop" value="@tuKhoa"
-                   placeholder="Theo mã hóa đơn, SĐT, tên khách"
-                   oninput="document.getElementById('fltDhTuKhoaLeft').value = this.value; locHoaDonClient();" />
+        <div class="kv-toolbar-left">
+            <h1 class="kv-page-heading">Đơn hàng</h1>
+            <div class="kv-search-box">
+                <i class="bi bi-search"></i>
+                <input type="text" id="fltDhTuKhoaTop" value="@tuKhoa"
+                       placeholder="Theo mã hóa đơn, SĐT, tên khách"
+                       oninput="document.getElementById('fltDhTuKhoaLeft').value = this.value; locHoaDonClient();" />
+            </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="kv-toolbar-actions">
             <a href="/" target="_blank" class="btn-kv-blue text-decoration-none">
                 <i class="bi bi-plus-lg"></i> Tạo mới
             </a>
             <button type="button" class="btn-kv-outline" onclick="window.print();">
                 <i class="bi bi-download"></i> Xuất file
             </button>
-            <button type="button" class="btn-kv-outline px-2" title="Ẩn/hiện cột">
-                <i class="bi bi-list"></i>
-            </button>
         </div>
     </div>
 
-    <div class="kv-card overflow-hidden">
+    <div class="kv-card kv-table-card">
         <div class="table-responsive kv-table-scroll-box w-100">
-            <table class="kv-table">
+            <table class="kv-table" data-kv-paginate="15" id="tblDonHang">
                 <thead>
                     <tr>
                         <th style="width: 34px;" class="text-center">
@@ -148,11 +148,11 @@
                                     <span class="fw-medium text-dark">@dh.HoTenNguoiMua</span>
                                     @if (dh.MaNd.HasValue)
                                     {
-                                        <span class="kv-tag-mini member">Hội viên</span>
+                                        <span class="kv-pill-blue">Hội viên</span>
                                     }
                                     else
                                     {
-                                        <span class="kv-tag-mini">Khách lẻ</span>
+                                        <span class="kv-pill-gray">Khách lẻ</span>
                                     }
                                 </div>
                                 <small class="text-muted">@dh.SdtnguoiMua</small>
@@ -160,26 +160,26 @@
                             <td>
                                 @if (laDonB2BVat)
                                 {
-                                    <span class="badge bg-warning text-dark border border-warning fw-bold">[ĐƠN SỈ • XUẤT VAT]</span>
+                                    <span class="kv-pill-amber">Đơn sỉ &middot; VAT</span>
                                     @if (!string.IsNullOrWhiteSpace(dh.MaSoThue))
                                     {
-                                        <div class="small text-dark mt-1">MST: <strong>@dh.MaSoThue</strong></div>
+                                        <div class="small text-muted mt-1">MST: @dh.MaSoThue</div>
                                     }
                                     @if (!string.IsNullOrWhiteSpace(thongTinB2B.YeuCauEpKimLogo))
                                     {
-                                        <div class="small text-primary fw-medium" title="@thongTinB2B.YeuCauEpKimLogo"><i class="bi bi-stars me-1"></i>Ép kim Logo</div>
+                                        <div class="small text-primary" title="@thongTinB2B.YeuCauEpKimLogo">Ép kim Logo</div>
                                     }
                                 }
                                 else
                                 {
-                                    <span class="kv-tag-mini">Khách lẻ</span>
+                                    <span class="kv-pill-gray">Khách lẻ</span>
                                 }
                             </td>
-                            <td class="text-end so-tien">@dh.TongTienHang.ToString("N0")</td>
-                            <td class="text-end text-muted so-tien">@(tongGiam > 0 ? tongGiam.ToString("N0") : "0")</td>
-                            <td class="text-end fw-semibold so-tien" style="color: #0070F4;">@dh.TongThanhToanCuoi.ToString("N0")</td>
+                            <td class="kv-money">@dh.TongTienHang.ToString("N0")</td>
+                            <td class="kv-money" style="color: #8C95A2 !important;">@(tongGiam > 0 ? tongGiam.ToString("N0") : "0")</td>
+                            <td class="kv-money fw-semibold">@dh.TongThanhToanCuoi.ToString("N0")</td>
                             <td>
-                                <span class="badge" style="@(trangThaiChuan == "HOAN_TAT" || trangThaiChuan == "DA_GIAO" ? "background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0;" : laTrangThaiKhoa ? "background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA;" : trangThaiChuan == "CHO_LAY_HANG" ? "background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;" : "background: #DBEAFE; color: #1D4ED8; border: 1px solid #BFDBFE;")">
+                                <span class="@(trangThaiChuan == "HOAN_TAT" || trangThaiChuan == "DA_GIAO" ? "kv-pill-green" : laTrangThaiKhoa ? "kv-pill-red" : trangThaiChuan == "CHO_LAY_HANG" ? "kv-pill-amber" : "kv-pill-blue")">
                                     @tenTrangThaiDhDep
                                 </span>
                                 <div class="mt-1">

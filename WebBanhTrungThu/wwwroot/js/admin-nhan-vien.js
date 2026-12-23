@@ -3,7 +3,6 @@
         const tk = (document.getElementById('txtTimNhanVien')?.value || '').trim().toLowerCase();
         const vt = document.querySelector('input[name="radNvVaiTro"]:checked')?.value || 'ALL';
         const cn = document.getElementById('fltNvChiNhanh')?.value || 'ALL';
-        const ca = document.getElementById('fltNvCaLamViec')?.value || 'ALL';
         const tt = document.querySelector('input[name="radNvTrangThai"]:checked')?.value || 'ALL';
 
         let soHien = 0;
@@ -12,7 +11,6 @@
             if (tk && !(tr.getAttribute('data-search') || '').includes(tk)) hien = false;
             if (hien && vt !== 'ALL' && tr.getAttribute('data-vaitro') !== vt) hien = false;
             if (hien && cn !== 'ALL' && tr.getAttribute('data-chinhanh') !== cn) hien = false;
-            if (hien && ca !== 'ALL' && tr.getAttribute('data-ca') !== ca) hien = false;
             if (hien && tt !== 'ALL' && tr.getAttribute('data-trangthai') !== tt) hien = false;
 
             tr.style.display = hien ? '' : 'none';
@@ -34,6 +32,9 @@
         const emptyRow = document.getElementById('nv_EmptyFilterRow');
         if (emptyRow) {
             emptyRow.classList.toggle('d-none', soHien > 0);
+        }
+        if (window.kvRefreshPager) {
+            window.kvRefreshPager('#tblNhanVien', true);
         }
     };
 
@@ -60,7 +61,6 @@
         document.getElementById('nv_Email').value = '';
         document.getElementById('nv_MaVt').value = 'NHAN_VIEN';
         document.getElementById('nv_ChiNhanh').selectedIndex = 0;
-        document.getElementById('nv_CaLamViec').selectedIndex = 0;
         document.getElementById('nv_NgayVaoLam').value = new Date().toISOString().slice(0, 10);
         document.getElementById('nv_TrangThaiLamViec').value = 'DANG_LAM_VIEC';
         document.getElementById('nv_GhiChu').value = '';
@@ -94,7 +94,6 @@
             document.getElementById('nv_Email').value = d.email || '';
             document.getElementById('nv_MaVt').value = d.maVt === 'ADMIN' ? 'ADMIN' : 'NHAN_VIEN';
             chonGiaTriSelectHoacThem('nv_ChiNhanh', d.chiNhanh || 'TP. Long Xuyên');
-            chonGiaTriSelectHoacThem('nv_CaLamViec', d.caLamViec || 'Toàn thời gian');
             document.getElementById('nv_NgayVaoLam').value = d.ngayVaoLam || '';
             document.getElementById('nv_TrangThaiLamViec').value = d.trangThaiLamViec === 'TAM_KHOA' ? 'TAM_KHOA' : 'DANG_LAM_VIEC';
             document.getElementById('nv_GhiChu').value = d.ghiChu || '';

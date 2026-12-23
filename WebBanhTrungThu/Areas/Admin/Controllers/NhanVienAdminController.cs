@@ -128,6 +128,38 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             return File(noiDung, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", tenFile);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> TaiMauImportLichLamViec()
+        {
+            var (noiDung, tenFile) = await _dichVuHrm.TaiMauImportLichLamViecAsync();
+            return File(noiDung, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", tenFile);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ImportExcelLichLamViec(
+            IFormFile? fileExcel,
+            string? ngayMoc = null,
+            string cheDo = "NHAN_VIEN")
+        {
+            if (fileExcel == null || fileExcel.Length == 0)
+            {
+                TempData["LoiAdmin"] = "Vui lòng chọn file Excel (.xlsx) cần nhập lịch làm việc.";
+                return RedirectToAction(nameof(LichLamViec), new { ngayMoc, cheDo });
+            }
+
+            if (!fileExcel.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["LoiAdmin"] = "Chỉ hỗ trợ nhập file Excel định dạng .xlsx.";
+                return RedirectToAction(nameof(LichLamViec), new { ngayMoc, cheDo });
+            }
+
+            using var stream = fileExcel.OpenReadStream();
+            var (ok, thongBao, _, _) = await _dichVuHrm.ImportExcelLichLamViecAsync(stream, LayMaNhanSuHienTai());
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(LichLamViec), new { ngayMoc, cheDo });
+        }
+
         // ==================== HRM PHASE 3: THIẾT LẬP NHÂN VIÊN ====================
 
         [HttpGet]
@@ -162,6 +194,15 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             var (ok, thongBao) = await _dichVuHrm.LuuThietLapLuongAsync(req);
             TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
             return RedirectToAction(nameof(ThietLap), new { muc = "luong" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LuuNgayLamNghi(LuuNgayLamNghiRequest req)
+        {
+            var (ok, thongBao) = await _dichVuHrm.LuuCauHinhNgayLamNghiAsync(req, LayMaNhanSuHienTai());
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+            return RedirectToAction(nameof(ThietLap), new { muc = "ngaynghi" });
         }
 
         // ==================== HRM PHASE 4: BẢNG LƯƠNG & SỔ QUỸ ====================

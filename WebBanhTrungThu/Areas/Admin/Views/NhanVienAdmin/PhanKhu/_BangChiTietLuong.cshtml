@@ -4,11 +4,11 @@
     bool laDaChot = Model.TrangThai == "DA_CHOT";
     bool laDaChi = Model.TrangThai == "DA_CHI";
 
-    string badgeStyle = Model.TrangThai switch
+    string pillClass = Model.TrangThai switch
     {
-        "DA_CHI" => "background:#DCFCE7;color:#166534;border:1px solid #BBF7D0;",
-        "DA_CHOT" => "background:#DBEAFE;color:#1D4ED8;border:1px solid #BFDBFE;",
-        _ => "background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;"
+        "DA_CHI" => "kv-pill-green",
+        "DA_CHOT" => "kv-pill-blue",
+        _ => "kv-pill-amber"
     };
     string labelTrangThai = Model.TrangThai switch
     {
@@ -18,33 +18,20 @@
     };
 }
 
-<div class="kv-card overflow-hidden">
-    <!-- Header chi tiết + thanh thao tác workflow -->
-    <div class="p-3 border-bottom d-flex flex-wrap align-items-start justify-content-between gap-3">
-        <div>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span class="fw-bold text-dark" style="font-size: 15px;">
-                    <i class="bi bi-file-earmark-spreadsheet text-primary me-1"></i>@Model.TenBangLuong
-                </span>
-                <span class="badge" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;">@Model.MaCodeBl</span>
-                <span class="badge" style="@badgeStyle">@labelTrangThai</span>
-                @if (!string.IsNullOrWhiteSpace(Model.MaPhieuChiHienThi))
-                {
-                    <a href="/Admin/SoQuyAdmin/Index?tuKhoa=@Uri.EscapeDataString(Model.MaPhieuChiHienThi)"
-                       class="badge text-decoration-none"
-                       style="background:#DCFCE7;color:#166534;border:1px solid #BBF7D0;">
-                        <i class="bi bi-wallet2 me-1"></i>@Model.MaPhieuChiHienThi
-                    </a>
-                }
-            </div>
-            <div class="text-muted small d-flex flex-wrap gap-3">
-                <span><i class="bi bi-calendar-range me-1"></i>Kỳ: <strong class="text-dark so-tien">@Model.TuNgay.ToString("dd/MM/yyyy") - @Model.DenNgay.ToString("dd/MM/yyyy")</strong></span>
-                <span><i class="bi bi-people me-1"></i>Nhân sự: <strong class="text-dark so-tien">@Model.DanhSachChiTiet.Count NV</strong></span>
-                @if (Model.NgayChi.HasValue)
-                {
-                    <span><i class="bi bi-check2-circle text-success me-1"></i>Ngày chi: <strong class="text-dark so-tien">@Model.NgayChi.Value.ToString("dd/MM/yyyy HH:mm")</strong></span>
-                }
-            </div>
+<div class="kv-card kv-table-card kv-bl-detail-card">
+    <div class="px-3 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="flex: 0 0 auto;">
+        <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+            <span class="fw-semibold" style="font-size: 14.5px; color: #182026;">@Model.TenBangLuong</span>
+            <span class="kv-pill-gray">@Model.MaCodeBl</span>
+            <span class="@pillClass">@labelTrangThai</span>
+            <span class="text-muted small so-tien">@Model.TuNgay.ToString("dd/MM/yyyy") - @Model.DenNgay.ToString("dd/MM/yyyy")</span>
+            @if (!string.IsNullOrWhiteSpace(Model.MaPhieuChiHienThi))
+            {
+                <a href="/Admin/SoQuyAdmin/Index?tuKhoa=@Uri.EscapeDataString(Model.MaPhieuChiHienThi)"
+                   class="kv-pill-green text-decoration-none">
+                    @Model.MaPhieuChiHienThi
+                </a>
+            }
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -53,7 +40,7 @@
                 <form method="post" action="/Admin/NhanVienAdmin/TinhLaiBangLuong" class="d-inline m-0">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="maBl" value="@Model.MaBl" />
-                    <button type="submit" class="btn-kv-outline btn-sm" title="Tính lại từ lịch làm việc và đơn POS mới nhất">
+                    <button type="submit" class="btn-kv-outline" style="height: 30px; font-size: 12.5px;" title="Tính lại từ lịch làm việc và đơn POS mới nhất">
                         <i class="bi bi-arrow-clockwise"></i> Tính lại
                     </button>
                 </form>
@@ -62,8 +49,8 @@
                       data-confirm="Chốt bảng lương @Model.MaCodeBl? Sau khi chốt sẽ khóa số liệu để chuẩn bị thanh toán Sổ quỹ.">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="maBl" value="@Model.MaBl" />
-                    <button type="submit" class="btn-kv-blue btn-sm">
-                        <i class="bi bi-lock-fill"></i> Chốt bảng lương
+                    <button type="submit" class="btn-kv-blue" style="height: 30px; font-size: 12.5px;">
+                        Chốt bảng lương
                     </button>
                 </form>
             }
@@ -71,29 +58,30 @@
             @if (laDaChot)
             {
                 <button type="button"
-                        class="btn btn-success btn-sm fw-semibold btn-mo-modal-thanh-toan"
+                        class="btn btn-success btn-sm fw-medium btn-mo-modal-thanh-toan"
+                        style="height: 30px; font-size: 12.5px;"
                         data-ma-bl="@Model.MaBl"
                         data-ma-code="@Model.MaCodeBl"
                         data-ten-bl="@Model.TenBangLuong"
                         data-so-tien="@Model.TongQuyLuong.ToString("N0")"
                         data-so-nv="@Model.DanhSachChiTiet.Count">
-                    <i class="bi bi-cash-coin me-1"></i> Thanh toán &amp; Ghi Sổ quỹ
+                    Thanh toán &amp; Ghi Sổ quỹ
                 </button>
             }
 
             @if (laDaChi && !string.IsNullOrWhiteSpace(Model.MaPhieuChiHienThi))
             {
                 <a href="/Admin/SoQuyAdmin/Index?tuKhoa=@Uri.EscapeDataString(Model.MaPhieuChiHienThi)"
-                   class="btn btn-outline-success btn-sm text-decoration-none">
-                    <i class="bi bi-wallet2 me-1"></i> Mở Sổ quỹ
+                   class="btn-kv-outline text-decoration-none" style="height: 30px; font-size: 12.5px;">
+                    Mở Sổ quỹ
                 </a>
             }
 
-            <a href="/Admin/NhanVienAdmin/XuatExcelBangLuong?maBl=@Model.MaBl" class="btn-kv-outline btn-sm text-decoration-none">
-                <i class="bi bi-file-earmark-excel text-success"></i> Xuất Excel
+            <a href="/Admin/NhanVienAdmin/XuatExcelBangLuong?maBl=@Model.MaBl" class="btn-kv-outline text-decoration-none" style="height: 30px; font-size: 12.5px;">
+                <i class="bi bi-download"></i> Excel
             </a>
-            <a href="/Admin/NhanVienAdmin/InPhieuLuong?maBl=@Model.MaBl" target="_blank" class="btn-kv-outline btn-sm text-decoration-none">
-                <i class="bi bi-printer"></i> In phiếu lương
+            <a href="/Admin/NhanVienAdmin/InPhieuLuong?maBl=@Model.MaBl" target="_blank" class="btn-kv-outline text-decoration-none" style="height: 30px; font-size: 12.5px;">
+                <i class="bi bi-printer"></i> In
             </a>
 
             @if (laTamTinh)
@@ -102,34 +90,34 @@
                       data-confirm="Xóa bảng lương tạm @Model.MaCodeBl? Thao tác này không thể hoàn tác.">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="maBl" value="@Model.MaBl" />
-                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                        <i class="bi bi-trash3"></i> Xóa tạm
+                    <button type="submit" class="kv-btn-icon-flat is-danger" title="Xóa bảng lương tạm">
+                        <i class="bi bi-trash3"></i>
                     </button>
                 </form>
             }
         </div>
     </div>
 
-    <!-- Bảng chi tiết từng nhân viên -->
-    <div class="table-responsive kv-table-scroll-box kv-table-scroll-compact w-100" style="max-height: 420px; overflow: auto;">
-        <table class="kv-table align-middle mb-0" style="font-size: 12.5px;">
-            <thead style="position: sticky; top: 0; z-index: 2;">
+    <div class="table-responsive kv-table-scroll-box">
+        <table class="kv-table align-middle mb-0">
+            <thead>
                 <tr>
-                    <th class="ps-3 text-nowrap">Mã NV</th>
+                    <th class="text-nowrap">Mã NV</th>
                     <th class="text-nowrap">Nhân viên</th>
-                    <th class="text-center text-nowrap">Số ca / Giờ</th>
+                    <th class="text-center text-nowrap">Ca / Giờ</th>
                     <th class="text-end text-nowrap">Lương cơ bản</th>
                     <th class="text-end text-nowrap">Doanh số POS</th>
                     <th class="text-end text-nowrap">Hoa hồng</th>
-                    <th class="text-end text-nowrap">Thưởng / Phụ cấp</th>
+                    <th class="text-end text-nowrap">Thưởng / PC</th>
                     <th class="text-end text-nowrap">Khấu trừ</th>
                     <th class="text-end text-nowrap">Thực lĩnh</th>
-                    <th class="text-end pe-3 text-nowrap">Thao tác</th>
+                    <th class="text-end text-nowrap">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var ct in Model.DanhSachChiTiet)
                 {
+                    string tenSach = WebBanhTrungThu.ViewModels.NhanVienItemViewModel.LamSachHoTen(ct.HoTen);
                     string nhanLoaiLuong = ct.LoaiLuong switch
                     {
                         "CO_DINH" => "Cố định tháng",
@@ -139,54 +127,40 @@
                     };
 
                     <tr>
-                        <td class="ps-3 fw-semibold text-primary text-nowrap">@ct.MaCodeNv</td>
+                        <td class="fw-medium text-primary text-nowrap">@ct.MaCodeNv</td>
                         <td>
-                            <div class="fw-semibold text-dark">@ct.HoTen</div>
-                            <div class="text-muted" style="font-size: 11px;">@ct.ChucVu · @nhanLoaiLuong</div>
-                            @if (!string.IsNullOrWhiteSpace(ct.GhiChu))
-                            {
-                                <div class="text-muted fst-italic" style="font-size: 11px;">
-                                    <i class="bi bi-chat-left-text me-1"></i>@ct.GhiChu
-                                </div>
-                            }
+                            <div class="fw-medium" style="color: #182026;">@tenSach</div>
+                            <div class="text-muted" style="font-size: 11.5px;">@nhanLoaiLuong@(string.IsNullOrWhiteSpace(ct.GhiChu) ? "" : $" · {ct.GhiChu}")</div>
                         </td>
                         <td class="text-center so-tien text-nowrap">
-                            <span class="fw-semibold">@ct.SoCaLam ca</span>
-                            <div class="text-muted" style="font-size: 11px;">@ct.TongGioCong.ToString("0.##") giờ</div>
+                            <span>@ct.SoCaLam ca</span>
+                            <span class="text-muted" style="font-size: 11.5px;">(@ct.TongGioCong.ToString("0.##")g)</span>
                         </td>
-                        <td class="text-end so-tien text-nowrap">@ct.LuongCoBan.ToString("N0") đ</td>
-                        <td class="text-end so-tien text-nowrap text-muted">@ct.DoanhSoPos.ToString("N0") đ</td>
-                        <td class="text-end so-tien text-nowrap text-primary">
-                            @ct.TienHoaHong.ToString("N0") đ
-                            @if (ct.PhanTramHoaHongPos > 0)
-                            {
-                                <div class="text-muted" style="font-size: 10.5px;">@ct.PhanTramHoaHongPos.ToString("0.##")%</div>
-                            }
-                        </td>
-                        <td class="text-end so-tien text-nowrap text-success">@ct.ThuongPhuCap.ToString("N0") đ</td>
-                        <td class="text-end so-tien text-nowrap @(ct.KhauTru > 0 ? "text-danger" : "text-muted")">
-                            @(ct.KhauTru > 0 ? "-" : "")@ct.KhauTru.ToString("N0") đ
-                        </td>
-                        <td class="text-end fw-bold so-tien text-nowrap text-dark">@ct.ThucLinh.ToString("N0") đ</td>
-                        <td class="text-end pe-3 text-nowrap">
+                        <td class="kv-money">@ct.LuongCoBan.ToString("N0")</td>
+                        <td class="kv-money text-muted">@ct.DoanhSoPos.ToString("N0")</td>
+                        <td class="kv-money" title="@ct.PhanTramHoaHongPos.ToString("0.##")%">@ct.TienHoaHong.ToString("N0")</td>
+                        <td class="kv-money">@ct.ThuongPhuCap.ToString("N0")</td>
+                        <td class="kv-money">@(ct.KhauTru > 0 ? "-" : "")@ct.KhauTru.ToString("N0")</td>
+                        <td class="kv-money fw-bold">@ct.ThucLinh.ToString("N0")</td>
+                        <td class="text-end text-nowrap">
                             <div class="d-inline-flex align-items-center gap-1">
                                 @if (laTamTinh)
                                 {
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-primary py-0 px-2 btn-sua-ctbl"
+                                            class="kv-btn-icon-flat btn-sua-ctbl"
                                             title="Chỉnh sửa thưởng / khấu trừ / ghi chú"
                                             data-ma-ctbl="@ct.MaCtbl"
                                             data-ma-bl="@ct.MaBl"
-                                            data-ten-nv="@ct.HoTen (@ct.MaCodeNv)"
+                                            data-ten-nv="@tenSach (@ct.MaCodeNv)"
                                             data-thuong="@Math.Round(ct.ThuongPhuCap, 0)"
                                             data-khau-tru="@Math.Round(ct.KhauTru, 0)"
                                             data-ghi-chu="@(ct.GhiChu ?? string.Empty)">
-                                        <i class="bi bi-pencil-square"></i>
+                                        <i class="bi bi-pencil"></i>
                                     </button>
                                 }
                                 <a href="/Admin/NhanVienAdmin/InPhieuLuong?maBl=@ct.MaBl&maCtbl=@ct.MaCtbl"
                                    target="_blank"
-                                   class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                   class="kv-btn-icon-flat"
                                    title="In phiếu lương cá nhân">
                                     <i class="bi bi-printer"></i>
                                 </a>
@@ -195,16 +169,16 @@
                     </tr>
                 }
             </tbody>
-            <tfoot class="table-light fw-bold" style="position: sticky; bottom: 0; z-index: 1;">
+            <tfoot class="fw-semibold" style="position: sticky; bottom: 0; z-index: 2; background: #F8FAFC; border-top: 1px solid #E8ECF0;">
                 <tr>
-                    <td class="ps-3" colspan="2">TỔNG CỘNG (@Model.DanhSachChiTiet.Count NV)</td>
-                    <td class="text-center so-tien text-nowrap">@Model.TongSoCa ca / @Model.TongGioCong.ToString("0.##")g</td>
-                    <td class="text-end so-tien text-nowrap">@Model.TongLuongCoBan.ToString("N0") đ</td>
-                    <td class="text-end so-tien text-nowrap">@Model.TongDoanhSoPos.ToString("N0") đ</td>
-                    <td class="text-end so-tien text-nowrap text-primary">@Model.TongTienHoaHong.ToString("N0") đ</td>
-                    <td class="text-end so-tien text-nowrap text-success">@Model.TongThuongPhuCap.ToString("N0") đ</td>
-                    <td class="text-end so-tien text-nowrap text-danger">@Model.TongKhauTru.ToString("N0") đ</td>
-                    <td class="text-end so-tien text-nowrap text-primary fs-6">@Model.TongQuyLuong.ToString("N0") đ</td>
+                    <td colspan="2" style="padding: 8px 12px; color: #182026;">Tổng cộng (@Model.DanhSachChiTiet.Count NV)</td>
+                    <td class="text-center so-tien text-nowrap" style="padding: 8px 12px;">@Model.TongSoCa ca / @Model.TongGioCong.ToString("0.##")g</td>
+                    <td class="kv-money" style="padding: 8px 12px;">@Model.TongLuongCoBan.ToString("N0")</td>
+                    <td class="kv-money" style="padding: 8px 12px;">@Model.TongDoanhSoPos.ToString("N0")</td>
+                    <td class="kv-money" style="padding: 8px 12px;">@Model.TongTienHoaHong.ToString("N0")</td>
+                    <td class="kv-money" style="padding: 8px 12px;">@Model.TongThuongPhuCap.ToString("N0")</td>
+                    <td class="kv-money" style="padding: 8px 12px;">@Model.TongKhauTru.ToString("N0")</td>
+                    <td class="kv-money fw-bold" style="padding: 8px 12px; font-size: 13.5px;">@Model.TongQuyLuong.ToString("N0")</td>
                     <td></td>
                 </tr>
             </tfoot>

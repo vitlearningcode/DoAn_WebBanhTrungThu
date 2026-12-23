@@ -6,26 +6,17 @@
     string locThoiGian = ViewBag.LocThoiGian as string ?? "ALL";
 }
 
-<!-- CỘT TRÁI (250PX): BỘ LỌC GIAO DỊCH / HÓA ĐƠN CHUẨN NGUYETCAT_ERP -->
 <aside class="kv-sidebar-filter">
-    <h1 class="kv-page-heading">Hóa đơn</h1>
-
-    <div id="boxLocHoaDonClient">
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Tìm kiếm</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
+    <div class="kv-filter-panel" id="boxLocHoaDonClient">
+        <div class="kv-filter-section">
+            <div class="kv-filter-section-title"><span>Tìm kiếm</span></div>
             <input type="text" id="fltDhTuKhoaLeft" value="@tuKhoa" class="kv-input"
-                   placeholder="Theo mã hóa đơn, SĐT, tên khách"
+                   placeholder="Mã hóa đơn, SĐT, tên khách"
                    oninput="document.getElementById('fltDhTuKhoaTop').value = this.value; locHoaDonClient();" />
         </div>
 
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Thời gian</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
+        <div class="kv-filter-section">
+            <div class="kv-filter-section-title"><span>Thời gian</span></div>
             <div class="d-flex flex-column gap-1">
                 <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                     <input type="radio" name="fltDhThoiGian" value="ALL" @(locThoiGian == "ALL" ? "checked" : "") onchange="locHoaDonClient()" />
@@ -42,11 +33,8 @@
             </div>
         </div>
 
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Trạng thái giao hàng</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
+        <div class="kv-filter-section">
+            <div class="kv-filter-section-title"><span>Trạng thái giao hàng</span></div>
             <select id="fltDhTrangThai" class="kv-select" onchange="locHoaDonClient()">
                 <option value="ALL" selected="@(locTrangThai == "ALL")">Tất cả</option>
                 <option value="GIAO_HANG" selected="@(locTrangThai == "GIAO_HANG")">Đơn giao hàng (Chờ lấy &amp; Đang giao)</option>
@@ -58,11 +46,8 @@
             </select>
         </div>
 
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Loại đơn &amp; Kênh bán</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
+        <div class="kv-filter-section">
+            <div class="kv-filter-section-title"><span>Loại đơn &amp; Kênh bán</span></div>
             <select id="fltDhLoaiDon" class="kv-select" onchange="locHoaDonClient()">
                 <option value="ALL" selected="@(locLoaiDon == "ALL")">Tất cả</option>
                 <option value="B2C" selected="@(locLoaiDon == "B2C")">Đơn khách lẻ</option>
@@ -72,11 +57,8 @@
             </select>
         </div>
 
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Phương thức thanh toán</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
+        <div class="kv-filter-section">
+            <div class="kv-filter-section-title"><span>Phương thức thanh toán</span></div>
             <select id="fltDhPhuongThuc" class="kv-select" onchange="locHoaDonClient()">
                 <option value="ALL" selected="@(locPhuongThuc == "ALL")">Tất cả</option>
                 <option value="COD" selected="@(locPhuongThuc == "COD")">Thanh toán khi nhận hàng (COD)</option>

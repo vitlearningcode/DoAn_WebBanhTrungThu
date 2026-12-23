@@ -40,100 +40,83 @@
     <!-- CỘT TRÁI (250PX): BỘ LỌC KIỂM KHO / LÔ HẠN DÙNG CHUẨN NGUYETCAT_ERP            -->
     <!-- ========================================================================= -->
     <aside class="kv-sidebar-filter">
-        <h1 class="kv-page-heading">Kiểm kho & Lô bánh</h1>
-
-        <!-- 1. Tìm kiếm nhanh -->
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Tìm kiếm</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
+        <div class="kv-filter-panel">
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Tìm kiếm</span></div>
+                <input type="text" id="fltLoTuKhoaLeft" value="@Model.TuKhoa" class="kv-input"
+                       placeholder="Theo mã lô, mã SKU, tên bánh..."
+                       oninput="document.getElementById('fltLoTuKhoaTop').value = this.value; locDanhSachLoClient();" />
             </div>
-            <input type="text" id="fltLoTuKhoaLeft" value="@Model.TuKhoa" class="kv-input"
-                   placeholder="Theo mã lô, mã SKU, tên bánh..."
-                   oninput="document.getElementById('fltLoTuKhoaTop').value = this.value; locDanhSachLoClient();" />
+
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Trạng thái hạn dùng</span></div>
+                <div class="d-flex flex-column gap-2">
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radTrangThaiLo" value="ALL" checked onchange="locDanhSachLoClient()" />
+                        <span>Tất cả lô (@tongSoLo)</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radTrangThaiLo" value="DANG_BAN" onchange="locDanhSachLoClient()" />
+                        <span>Đang bán bình thường</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radTrangThaiLo" value="XA_CAN_DATE" onchange="locDanhSachLoClient()" />
+                        <span>Cận Date / Xả kho (@soLoCanDate)</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radTrangThaiLo" value="HET_HAN" onchange="locDanhSachLoClient()" />
+                        <span>Đã hết hạn (@soLoHetHan)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Mức giảm giá xả kho</span></div>
+                <div class="d-flex flex-column gap-2">
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radMucGiamGia" value="ALL" checked onchange="locDanhSachLoClient()" />
+                        <span>Tất cả</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radMucGiamGia" value="CO_GIAM" onchange="locDanhSachLoClient()" />
+                        <span>Đang giảm giá (&gt; 0%)</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+                        <input type="radio" name="radMucGiamGia" value="CHUA_GIAM" onchange="locDanhSachLoClient()" />
+                        <span>Chưa giảm giá (0%)</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="button" class="btn-kv-outline w-100 mt-3" onclick="resetBoLocLo()">
+                <i class="bi bi-arrow-counterclockwise"></i> Đặt lại bộ lọc
+            </button>
         </div>
-
-        <!-- 2. Trạng thái hạn dùng -->
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Trạng thái hạn dùng</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
-            <div class="d-flex flex-column gap-2" style="font-size: 13px;">
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radTrangThaiLo" value="ALL" checked onchange="locDanhSachLoClient()" />
-                    <span>Tất cả lô (@tongSoLo)</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radTrangThaiLo" value="DANG_BAN" onchange="locDanhSachLoClient()" />
-                    <span>Đang bán bình thường</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radTrangThaiLo" value="XA_CAN_DATE" onchange="locDanhSachLoClient()" />
-                    <span class="text-warning fw-semibold">Sắp hết hạn / Xả cận Date (@soLoCanDate)</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radTrangThaiLo" value="HET_HAN" onchange="locDanhSachLoClient()" />
-                    <span class="text-danger">Đã hết hạn (@soLoHetHan)</span>
-                </label>
-            </div>
-        </div>
-
-        <!-- 3. Mức giảm giá cận Date -->
-        <div class="kv-filter-box">
-            <div class="kv-filter-title">
-                <span>Mức giảm giá xả kho</span>
-                <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-            </div>
-            <div class="d-flex flex-column gap-2" style="font-size: 13px;">
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radMucGiamGia" value="ALL" checked onchange="locDanhSachLoClient()" />
-                    <span>Tất cả</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radMucGiamGia" value="CO_GIAM" onchange="locDanhSachLoClient()" />
-                    <span>Đang giảm giá (&gt; 0%)</span>
-                </label>
-                <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
-                    <input type="radio" name="radMucGiamGia" value="CHUA_GIAM" onchange="locDanhSachLoClient()" />
-                    <span>Chưa giảm giá (0%)</span>
-                </label>
-            </div>
-        </div>
-
-        <button type="button" class="btn-kv-outline w-100 justify-content-center" onclick="resetBoLocLo()">
-            <i class="bi bi-arrow-counterclockwise"></i> Đặt lại bộ lọc
-        </button>
     </aside>
 
-    <!-- ========================================================================= -->
-    <!-- CỘT PHẢI: THANH CÔNG CỤ + BẢNG QUẢN LÝ LÔ & HẠN DÙNG                       -->
-    <!-- ========================================================================= -->
     <div class="kv-main-table-area">
-        <!-- Thanh công cụ phía trên -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div class="position-relative" style="width: 360px; max-width: 100%;">
-                <i class="bi bi-search position-absolute text-muted" style="left: 11px; top: 8px; font-size: 13px;"></i>
-                <input type="text" id="fltLoTuKhoaTop" value="@Model.TuKhoa" class="kv-input"
-                       style="padding-left: 32px;"
-                       placeholder="Tìm theo mã lô (VD: LO-2026...), tên bánh..."
-                       oninput="document.getElementById('fltLoTuKhoaLeft').value = this.value; locDanhSachLoClient();" />
+        <div class="kv-toolbar">
+            <div class="kv-toolbar-left">
+                <h1 class="kv-page-heading">Kiểm kho &amp; Lô bánh</h1>
+                <div class="kv-search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="fltLoTuKhoaTop" value="@Model.TuKhoa"
+                           placeholder="Tìm theo mã lô (VD: LO-2026...), tên bánh..."
+                           oninput="document.getElementById('fltLoTuKhoaLeft').value = this.value; locDanhSachLoClient();" />
+                </div>
             </div>
 
-            <div class="d-flex align-items-center gap-2">
-                <a href="/Admin/SanPhamAdmin/Index" class="btn-kv-outline">
-                    <i class="bi bi-box-seam"></i> Danh mục hàng hóa
-                </a>
-                <button type="button" class="btn-kv-green" data-bs-toggle="modal" data-bs-target="#modalNhapLoBanhMoi">
+            <div class="kv-toolbar-actions">
+                <a href="/Admin/SanPhamAdmin/Index" class="btn-kv-outline text-decoration-none">Danh mục hàng hóa</a>
+                <button type="button" class="kv-btn-primary" data-bs-toggle="modal" data-bs-target="#modalNhapLoBanhMoi">
                     <i class="bi bi-plus-lg"></i> Nhập lô bánh mới
                 </button>
             </div>
         </div>
 
-        <!-- Bảng danh sách Lô sản xuất bánh -->
-        <div class="kv-card overflow-hidden">
+        <div class="kv-card kv-table-card">
             <div class="table-responsive kv-table-scroll-box">
-                <table class="kv-table align-middle mb-0">
+                <table class="kv-table align-middle mb-0" data-kv-paginate="15" id="tblLoBanh">
                     <thead>
                         <tr>
                             <th>Mã lô</th>
@@ -229,23 +212,23 @@
                                         <span class="input-group-text">%</span>
                                     </div>
                                 </td>
-                                <td class="text-end">
-                                    <strong id="lblGiaSauGiam_@lo.MaLo" class="@(ptGiam > 0 ? "text-danger" : "text-primary")">
-                                        @giaSauGiam.ToString("N0") đ
+                                <td class="kv-money">
+                                    <strong id="lblGiaSauGiam_@lo.MaLo" style="color: @(ptGiam > 0 ? "#C81E1E" : "#182026");">
+                                        @giaSauGiam.ToString("N0")
                                     </strong>
                                     @if (ptGiam > 0)
                                     {
-                                        <div><small class="text-muted text-decoration-line-through">@giaGoc.ToString("N0") đ</small></div>
+                                        <div><small class="text-muted text-decoration-line-through">@giaGoc.ToString("N0")</small></div>
                                     }
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
                                     <div class="d-inline-flex align-items-center gap-1">
                                         <form id="@formId" asp-area="Admin" asp-controller="SanPhamAdmin" asp-action="CapNhatGiamGiaCanDate" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="maLo" value="@lo.MaLo" />
                                             <input type="hidden" name="returnUrl" value="/Admin/SanPhamAdmin/KiemKho" />
-                                            <button type="submit" class="btn-kv-blue py-1 px-2" style="font-size: 12px;" title="Lưu % giảm cận Date & tồn lô">
-                                                <i class="bi bi-check2"></i> Lưu
+                                            <button type="submit" class="kv-btn-icon-flat is-success" title="Lưu % giảm cận Date & tồn lô">
+                                                <i class="bi bi-check2-circle"></i>
                                             </button>
                                         </form>
 
@@ -254,8 +237,8 @@
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="maLo" value="@lo.MaLo" />
                                             <input type="hidden" name="returnUrl" value="/Admin/SanPhamAdmin/KiemKho" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size: 12px;" title="Xóa lô">
-                                                <i class="bi bi-trash"></i> Xóa lô
+                                            <button type="submit" class="kv-btn-icon-flat is-danger" title="Xóa lô">
+                                                <i class="bi bi-trash3"></i>
                                             </button>
                                         </form>
                                     </div>
@@ -362,6 +345,7 @@
                 }
                 tr.style.display = hien ? '' : 'none';
             });
+            if (window.kvRefreshPager) window.kvRefreshPager('#tblLoBanh', true);
         }
 
         function resetBoLocLo() {

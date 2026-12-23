@@ -4,117 +4,88 @@
     string tkEncoded = Uri.EscapeDataString(Model.TuKhoa ?? string.Empty);
 }
 
-<!-- KPI tóm tắt -->
-<div class="kv-card p-3 mb-3">
-    <div class="row g-3 text-end align-items-center">
-        <div class="col-6 col-md-3 border-end pe-3 pe-md-4">
-            <div class="text-muted small">Tổng bảng lương</div>
-            <div class="fs-5 fw-bold text-dark so-tien">@Model.TongBangLuong kỳ</div>
-            <small class="text-muted">@Model.SoNhanVienDaThietLapLuong/@Model.SoNhanVienDangLam NV đã cài lương</small>
-        </div>
-        <div class="col-6 col-md-3 border-end pe-3 pe-md-4">
-            <div class="text-muted small">Đang tạm tính</div>
-            <div class="fs-5 fw-bold so-tien" style="color: #D97706;">@Model.SoTamTinh kỳ</div>
-            <small class="text-muted">@Model.SoLichTuanNay ca xếp tuần này</small>
-        </div>
-        <div class="col-6 col-md-3 border-end pe-3 pe-md-4">
-            <div class="text-muted small">Đã chốt chờ chi</div>
-            <div class="fs-5 fw-bold text-primary so-tien">@Model.SoDaChot kỳ</div>
-            <small class="text-muted">Sẵn sàng chi Sổ quỹ</small>
-        </div>
-        <div class="col-6 col-md-3 pe-3">
-            <div class="text-muted small">Tổng đã chi lương</div>
-            <div class="fs-5 fw-bold text-success so-tien">@Model.TongQuyLuongDaChi.ToString("N0") đ</div>
-            <small class="text-muted">@Model.SoDaChi kỳ đã chi</small>
-        </div>
-    </div>
-</div>
-
 <div class="kv-layout-2col">
-    <!-- Sidebar lọc bên trái -->
     <aside class="kv-sidebar-filter">
-        <h1 class="kv-page-heading">Bảng lương</h1>
-
-        <div class="kv-filter-box">
-            <div class="kv-filter-title"><span>Trạng thái kỳ lương</span></div>
-            <div class="d-flex flex-column gap-2" style="font-size: 13px;">
-                <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=ALL&tuKhoa=@tkEncoded"
-                   class="d-flex align-items-center justify-content-between text-decoration-none py-1 px-2 rounded fw-medium"
-                   style="@(Model.LocTrangThai == "ALL" ? "background:#EFF6FF;color:#1D4ED8;font-weight:600;" : "color:#111827;")">
-                    <span><i class="bi bi-list-ul me-2"></i>Tất cả</span>
-                    <span class="badge bg-light text-dark border so-tien">@Model.TongBangLuong</span>
-                </a>
-                <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=TAM_TINH&tuKhoa=@tkEncoded"
-                   class="d-flex align-items-center justify-content-between text-decoration-none py-1 px-2 rounded fw-medium"
-                   style="@(Model.LocTrangThai == "TAM_TINH" ? "background:#FEF3C7;color:#92400E;font-weight:600;" : "color:#111827;")">
-                    <span><i class="bi bi-pencil-square me-2"></i>Tạm tính</span>
-                    <span class="badge bg-light text-dark border so-tien">@Model.SoTamTinh</span>
-                </a>
-                <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=DA_CHOT&tuKhoa=@tkEncoded"
-                   class="d-flex align-items-center justify-content-between text-decoration-none py-1 px-2 rounded fw-medium"
-                   style="@(Model.LocTrangThai == "DA_CHOT" ? "background:#DBEAFE;color:#1D4ED8;font-weight:600;" : "color:#111827;")">
-                    <span><i class="bi bi-lock me-2"></i>Đã chốt</span>
-                    <span class="badge bg-light text-dark border so-tien">@Model.SoDaChot</span>
-                </a>
-                <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=DA_CHI&tuKhoa=@tkEncoded"
-                   class="d-flex align-items-center justify-content-between text-decoration-none py-1 px-2 rounded fw-medium"
-                   style="@(Model.LocTrangThai == "DA_CHI" ? "background:#DCFCE7;color:#166534;font-weight:600;" : "color:#111827;")">
-                    <span><i class="bi bi-check-circle me-2"></i>Đã chi</span>
-                    <span class="badge bg-light text-dark border so-tien">@Model.SoDaChi</span>
-                </a>
+        <div class="kv-filter-panel">
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Trạng thái</span></div>
+                <div class="d-flex flex-column gap-1" style="font-size: 13px;">
+                    <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=ALL&tuKhoa=@tkEncoded"
+                       class="d-flex align-items-center justify-content-between text-decoration-none py-2 px-2 rounded"
+                       style="@(Model.LocTrangThai == "ALL" ? "background:#EBF4FF;color:#0070F4;font-weight:600;" : "color:#4B5563;")">
+                        <span>Tất cả</span>
+                        <span class="so-tien">@Model.TongBangLuong</span>
+                    </a>
+                    <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=TAM_TINH&tuKhoa=@tkEncoded"
+                       class="d-flex align-items-center justify-content-between text-decoration-none py-2 px-2 rounded"
+                       style="@(Model.LocTrangThai == "TAM_TINH" ? "background:#EBF4FF;color:#0070F4;font-weight:600;" : "color:#4B5563;")">
+                        <span>Tạm tính</span>
+                        <span class="so-tien">@Model.SoTamTinh</span>
+                    </a>
+                    <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=DA_CHOT&tuKhoa=@tkEncoded"
+                       class="d-flex align-items-center justify-content-between text-decoration-none py-2 px-2 rounded"
+                       style="@(Model.LocTrangThai == "DA_CHOT" ? "background:#EBF4FF;color:#0070F4;font-weight:600;" : "color:#4B5563;")">
+                        <span>Đã chốt</span>
+                        <span class="so-tien">@Model.SoDaChot</span>
+                    </a>
+                    <a href="/Admin/NhanVienAdmin/BangLuong?locTrangThai=DA_CHI&tuKhoa=@tkEncoded"
+                       class="d-flex align-items-center justify-content-between text-decoration-none py-2 px-2 rounded"
+                       style="@(Model.LocTrangThai == "DA_CHI" ? "background:#EBF4FF;color:#0070F4;font-weight:600;" : "color:#4B5563;")">
+                        <span>Đã chi</span>
+                        <span class="so-tien">@Model.SoDaChi</span>
+                    </a>
+                </div>
             </div>
-        </div>
 
-        <div class="kv-filter-box">
-            <div class="kv-filter-title"><span>Liên kết nhanh</span></div>
-            <div class="d-flex flex-column gap-2">
-                <a href="/Admin/NhanVienAdmin/LichLamViec" class="kv-btn-tool text-decoration-none justify-content-start">
-                    <i class="bi bi-calendar-week text-primary"></i> Lịch làm việc tuần
-                </a>
-                <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="kv-btn-tool text-decoration-none justify-content-start">
-                    <i class="bi bi-currency-dollar text-primary"></i> Thiết lập lương &amp; Hoa hồng
-                </a>
-                <a href="/Admin/SoQuyAdmin/Index" class="kv-btn-tool text-decoration-none justify-content-start">
-                    <i class="bi bi-wallet2 text-success"></i> Xem Sổ quỹ Thu/Chi
-                </a>
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Liên kết nhanh</span></div>
+                <div class="d-flex flex-column gap-2" style="font-size: 13px;">
+                    <a href="/Admin/NhanVienAdmin/LichLamViec" class="text-decoration-none" style="color: #4B5563;">Lịch làm việc tuần</a>
+                    <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="text-decoration-none" style="color: #4B5563;">Thiết lập lương &amp; Hoa hồng</a>
+                    <a href="/Admin/SoQuyAdmin/Index" class="text-decoration-none" style="color: #4B5563;">Sổ quỹ Thu/Chi</a>
+                </div>
             </div>
         </div>
     </aside>
 
-    <!-- Khu vực chính bên phải -->
     <div class="kv-main-table-area">
         <div class="kv-toolbar">
-            <form method="get" action="/Admin/NhanVienAdmin/BangLuong" class="kv-search-box m-0">
-                <input type="hidden" name="locTrangThai" value="@Model.LocTrangThai" />
-                <i class="bi bi-search"></i>
-                <input type="search" name="tuKhoa" value="@Model.TuKhoa"
-                       placeholder="Tìm mã kỳ, tên bảng lương, mã phiếu chi..."
-                       autocomplete="off" />
-            </form>
+            <div class="kv-toolbar-left">
+                <h1 class="kv-page-heading">Bảng lương</h1>
+                <form method="get" action="/Admin/NhanVienAdmin/BangLuong" class="kv-search-box m-0">
+                    <input type="hidden" name="locTrangThai" value="@Model.LocTrangThai" />
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="tuKhoa" value="@Model.TuKhoa"
+                           placeholder="Tìm mã kỳ, tên bảng lương, phiếu chi"
+                           autocomplete="off" />
+                </form>
+            </div>
             <div class="kv-toolbar-actions">
-                <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="kv-btn-tool text-decoration-none">
-                    <i class="bi bi-sliders"></i> Thiết lập lương
-                </a>
+                <a href="/Admin/NhanVienAdmin/ThietLap?muc=luong" class="kv-btn-tool text-decoration-none">Thiết lập lương</a>
                 <button type="button" class="kv-btn-primary" id="btnMoModalTaoBangLuong" data-bs-toggle="modal" data-bs-target="#modalTaoBangLuong">
                     <i class="bi bi-plus-lg"></i> Tạo bảng lương
                 </button>
             </div>
         </div>
 
-        <!-- Danh sách các kỳ bảng lương -->
-        <div class="kv-card overflow-hidden mb-3">
-            <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-light">
-                <span class="fw-semibold text-dark" style="font-size: 13.5px;">
-                    <i class="bi bi-cash-stack text-primary me-1"></i>Danh sách kỳ bảng lương
-                </span>
-                <small class="text-muted">Nhấn vào một dòng để xem chi tiết nhân viên</small>
-            </div>
+        <div class="kv-summary-strip" style="height: 50px;">
+            <span>Tổng kỳ lương: <span class="kv-sum-val">@Model.TongBangLuong</span></span>
+            <span class="kv-summary-dot">·</span>
+            <span>Tạm tính: <span class="kv-sum-val">@Model.SoTamTinh</span></span>
+            <span class="kv-summary-dot">·</span>
+            <span>Đã chốt: <span class="kv-sum-val">@Model.SoDaChot</span></span>
+            <span class="kv-summary-dot">·</span>
+            <span>Đã chi (@Model.SoDaChi kỳ): <span class="kv-sum-val">@Model.TongQuyLuongDaChi.ToString("N0")</span></span>
+            <span class="kv-summary-dot">·</span>
+            <span class="text-muted">Đã cài lương @Model.SoNhanVienDaThietLapLuong/@Model.SoNhanVienDangLam NV · @Model.SoLichTuanNay ca tuần này</span>
+        </div>
+
+        <div class="kv-card kv-table-card kv-bl-master-card">
             @if (!Model.DanhSachBangLuong.Any())
             {
                 <div class="p-4 text-center">
-                    <div class="text-muted mb-2" style="font-size: 28px;"><i class="bi bi-inbox"></i></div>
-                    <div class="fw-semibold text-dark mb-1">Chưa có bảng lương nào phù hợp bộ lọc</div>
-                    <div class="text-muted small mb-3">Tạo bảng lương mới để tự động tổng hợp ca làm việc và hoa hồng POS từ dữ liệu SQL thực.</div>
+                    <div class="fw-semibold mb-1" style="color: #182026;">Chưa có bảng lương nào phù hợp bộ lọc</div>
+                    <div class="text-muted small mb-3">Tạo bảng lương mới để tự động tổng hợp ca làm việc và hoa hồng POS.</div>
                     <button type="button" class="kv-btn-primary" data-bs-toggle="modal" data-bs-target="#modalTaoBangLuong">
                         <i class="bi bi-plus-lg"></i> Tạo bảng lương đầu tiên
                     </button>
@@ -122,17 +93,17 @@
             }
             else
             {
-                <div class="table-responsive kv-table-scroll-box kv-table-scroll-compact w-100" style="max-height: 280px; overflow: auto;">
-                    <table class="kv-table align-middle mb-0" style="font-size: 13px;">
-                        <thead style="position: sticky; top: 0; z-index: 2;">
+                <div class="table-responsive kv-table-scroll-box">
+                    <table class="kv-table align-middle mb-0">
+                        <thead>
                             <tr>
-                                <th class="ps-3">Mã kỳ</th>
+                                <th>Mã kỳ</th>
                                 <th>Tên bảng lương</th>
                                 <th class="text-nowrap">Kỳ tính lương</th>
                                 <th class="text-center">Số NV</th>
                                 <th class="text-end text-nowrap">Tổng quỹ lương</th>
                                 <th class="text-center">Trạng thái</th>
-                                <th class="text-end pe-3 text-nowrap">Thao tác</th>
+                                <th class="text-end text-nowrap">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -140,11 +111,11 @@
                             {
                                 bool dangChon = Model.MaBlChon == bl.MaBl;
                                 string urlChon = $"/Admin/NhanVienAdmin/BangLuong?locTrangThai={Model.LocTrangThai}&tuKhoa={tkEncoded}&maBlChon={bl.MaBl}";
-                                string badgeStyle = bl.TrangThai switch
+                                string pillClass = bl.TrangThai switch
                                 {
-                                    "DA_CHI" => "background:#DCFCE7;color:#166534;border:1px solid #BBF7D0;",
-                                    "DA_CHOT" => "background:#DBEAFE;color:#1D4ED8;border:1px solid #BFDBFE;",
-                                    _ => "background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;"
+                                    "DA_CHI" => "kv-pill-green",
+                                    "DA_CHOT" => "kv-pill-blue",
+                                    _ => "kv-pill-amber"
                                 };
                                 string labelTrangThai = bl.TrangThai switch
                                 {
@@ -153,35 +124,37 @@
                                     _ => "Tạm tính"
                                 };
 
-                                <tr class="@(dangChon ? "table-primary bg-opacity-25" : "")" style="cursor: pointer;" onclick="if (!event.target.closest('a,button,form')) { window.location.href='@urlChon'; }">
-                                    <td class="ps-3 fw-semibold text-primary text-nowrap">
-                                        <a href="@urlChon" class="text-decoration-none fw-semibold text-primary">@bl.MaCodeBl</a>
+                                <tr class="kv-master-row @(dangChon ? "active-row" : "")"
+                                    style="cursor: pointer; @(dangChon ? "background:#F0F6FF;" : "")"
+                                    onclick="if (!event.target.closest('a,button,form')) { window.location.href='@urlChon'; }">
+                                    <td class="fw-medium text-primary text-nowrap">
+                                        <a href="@urlChon" class="text-decoration-none fw-medium text-primary">@bl.MaCodeBl</a>
                                     </td>
                                     <td>
-                                        <div class="fw-medium text-dark">@bl.TenBangLuong</div>
+                                        <div class="fw-medium" style="color: #182026;">@bl.TenBangLuong</div>
                                         @if (!string.IsNullOrWhiteSpace(bl.MaPhieuChiHienThi))
                                         {
                                             <a href="/Admin/SoQuyAdmin/Index?tuKhoa=@Uri.EscapeDataString(bl.MaPhieuChiHienThi)"
-                                               class="badge text-decoration-none mt-1"
-                                               style="background:#DCFCE7;color:#166534;border:1px solid #BBF7D0;"
+                                               class="text-decoration-none"
+                                               style="font-size: 11.5px; color: #0F8A43;"
                                                title="Xem phiếu chi trên Sổ quỹ">
-                                                <i class="bi bi-wallet2 me-1"></i>@bl.MaPhieuChiHienThi
+                                                @bl.MaPhieuChiHienThi
                                             </a>
                                         }
                                     </td>
                                     <td class="so-tien text-muted text-nowrap">@bl.TuNgay.ToString("dd/MM/yyyy") - @bl.DenNgay.ToString("dd/MM/yyyy")</td>
                                     <td class="text-center so-tien">@bl.SoNhanVien</td>
-                                    <td class="text-end fw-bold so-tien text-nowrap">@bl.TongQuyLuong.ToString("N0") đ</td>
-                                    <td class="text-center text-nowrap"><span class="badge" style="@badgeStyle">@labelTrangThai</span></td>
-                                    <td class="text-end pe-3 text-nowrap">
+                                    <td class="kv-money fw-semibold">@bl.TongQuyLuong.ToString("N0")</td>
+                                    <td class="text-center text-nowrap"><span class="@pillClass">@labelTrangThai</span></td>
+                                    <td class="text-end text-nowrap">
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <a href="@urlChon" class="btn btn-sm btn-outline-primary py-0 px-2" title="Xem chi tiết">
+                                            <a href="@urlChon" class="kv-btn-icon-flat" title="Xem chi tiết">
                                                 <i class="bi bi-eye"></i>
                                             </a>
-                                            <a href="/Admin/NhanVienAdmin/XuatExcelBangLuong?maBl=@bl.MaBl" class="btn btn-sm btn-outline-success py-0 px-2" title="Xuất Excel">
-                                                <i class="bi bi-file-earmark-excel"></i>
+                                            <a href="/Admin/NhanVienAdmin/XuatExcelBangLuong?maBl=@bl.MaBl" class="kv-btn-icon-flat is-success" title="Xuất Excel">
+                                                <i class="bi bi-download"></i>
                                             </a>
-                                            <a href="/Admin/NhanVienAdmin/InPhieuLuong?maBl=@bl.MaBl" target="_blank" class="btn btn-sm btn-outline-secondary py-0 px-2" title="In phiếu lương">
+                                            <a href="/Admin/NhanVienAdmin/InPhieuLuong?maBl=@bl.MaBl" target="_blank" class="kv-btn-icon-flat" title="In phiếu lương">
                                                 <i class="bi bi-printer"></i>
                                             </a>
                                         </div>
@@ -194,7 +167,6 @@
             }
         </div>
 
-        <!-- Chi tiết bảng lương đang chọn -->
         @if (Model.BangLuongDangChon != null)
         {
             @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_BangChiTietLuong.cshtml", Model.BangLuongDangChon)

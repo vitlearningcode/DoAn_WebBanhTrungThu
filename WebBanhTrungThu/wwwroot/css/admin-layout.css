@@ -3,35 +3,58 @@
 }
 
 :root {
+    color-scheme: light;
     --kv-blue: #0070F4;
-    --kv-blue-dark: #005AC3;
-    --kv-blue-soft: #F0F6FF;
+    --kv-blue-dark: #005CD1;
+    --kv-blue-soft: #EBF4FF;
     --kv-green: #10B981;
     --kv-green-hover: #059669;
-    --kv-bg: #F4F6F8;
-    --kv-text: #111827;
+    --kv-bg: #F2F4F7;
+    --kv-surface: #FFFFFF;
+    --kv-text: #182026;
     --kv-text-secondary: #4B5563;
-    --kv-muted: #6B7280;
-    --kv-border: #E5E7EB;
-    --kv-header-border: #E5E7EB;
+    --kv-muted: #8C95A2;
+    --kv-border: #E8ECF0;
+    --kv-divider: #F0F2F5;
+    --kv-header-border: #E8ECF0;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.55);
+    border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.8);
 }
 
 html {
-    overflow-y: scroll;
-    overflow-x: hidden;
-    overflow-x: clip;
     background-color: var(--kv-bg);
+    color-scheme: light;
 }
 
 body, body.kv-admin-body {
-    overflow-x: hidden;
-    overflow-x: clip;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--kv-bg);
     color: var(--kv-text);
-    font-size: 13.5px;
+    font-size: 13px;
     margin: 0;
     padding: 0;
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -2339,29 +2362,70 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
     top: 0;
     z-index: 4;
     background: #F8FAFC;
-    color: #1F2937;
+    color: #4B5563;
     font-size: 12.5px;
-    font-weight: 600;
-    padding: 10px 8px;
-    border-bottom: 1px solid #E5E7EB;
+    font-weight: 500;
+    height: 44px;
+    padding: 0 8px;
+    border-bottom: 1px solid #E8ECF0;
     border-right: 1px solid #F0F2F5;
     text-align: center;
     vertical-align: middle;
+    white-space: nowrap;
 }
 
 .kv-hrm-matrix thead th:last-child {
     border-right: none;
 }
 
-.kv-hrm-matrix thead th.is-today {
-    background: #EBF5FF;
-    color: #1D4ED8;
-    box-shadow: inset 0 -2px 0 #0070F4;
+.kv-hrm-day-head {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.kv-hrm-day-name {
+    color: #4B5563;
+    font-weight: 400;
+}
+
+.kv-hrm-day-num {
+    color: #111827;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.kv-hrm-day-num.is-today {
+    color: #0070F4;
+}
+
+.kv-hrm-today-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #0070F4;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.kv-hrm-total-row td {
+    height: 36px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E8ECF0;
+    border-right: 1px solid #F0F2F5;
+    padding: 0 10px;
+    vertical-align: middle;
+    font-size: 13px;
+}
+
+.kv-hrm-total-row td:last-child {
+    border-right: none;
 }
 
 .kv-hrm-matrix tbody td {
     padding: 8px 6px;
-    border-bottom: 1px solid #EEF2F6;
+    border-bottom: 1px solid #F0F2F5;
     border-right: 1px solid #F0F2F5;
     vertical-align: top;
     background: #FFFFFF;
@@ -2375,18 +2439,24 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
     background: #FAFCFF;
 }
 
+.kv-hrm-matrix tbody tr.kv-hrm-total-row:hover td {
+    background: #FFFFFF;
+}
+
 .kv-hrm-matrix td.is-today-cell {
-    background: #F8FBFF;
+    background: #FFFFFF;
 }
 
 .kv-hrm-staff-col {
     width: 175px;
     text-align: left !important;
+    padding-left: 14px !important;
 }
 
 .kv-hrm-wage-col {
     width: 145px;
     text-align: right !important;
+    padding-right: 14px !important;
     font-variant-numeric: tabular-nums;
 }
 
@@ -2394,65 +2464,57 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
     display: flex;
     flex-direction: column;
     gap: 5px;
-    min-height: 54px;
+    min-height: 44px;
 }
 
 .kv-shift-pill {
     position: relative;
     display: flex;
-    flex-direction: column;
-    padding: 5px 22px 5px 8px;
+    align-items: center;
+    height: 28px;
+    padding: 0 22px 0 10px;
     border-radius: 6px;
-    font-size: 11.5px;
-    line-height: 1.25;
-    border: 1px solid transparent;
-    transition: box-shadow 0.14s ease, border-color 0.14s ease;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    border: none;
+    transition: filter 0.12s ease;
 }
 
 .kv-shift-pill-name {
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.kv-shift-pill-time {
-    font-size: 10.5px;
-    opacity: 0.85;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
 .kv-shift-pill.is-blue {
-    background: #EBF5FF;
-    color: #1D4ED8;
-    border-color: #BFDBFE;
+    background: #E0F0FF;
+    color: #0062CC;
 }
 
 .kv-shift-pill.is-green {
-    background: #ECFDF5;
-    color: #047857;
-    border-color: #A7F3D0;
+    background: #E3F7EC;
+    color: #0F8A43;
 }
 
 .kv-shift-pill.is-amber {
-    background: #FFF7ED;
-    color: #C2410C;
-    border-color: #FED7AA;
+    background: #FFF1E0;
+    color: #B45309;
 }
 
 .kv-shift-pill.is-purple {
-    background: #F5F3FF;
-    color: #6D28D9;
-    border-color: #DDD6FE;
+    background: #FCE7F3;
+    color: #BE185D;
 }
 
 .kv-shift-pill-del {
     position: absolute;
-    top: 3px;
-    right: 3px;
-    width: 17px;
-    height: 17px;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
     border-radius: 4px;
     border: none;
     background: rgba(255, 255, 255, 0.72);
@@ -2479,38 +2541,39 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
 }
 
 .kv-hrm-add-slot {
-    border: 1px dashed #D1D5DB;
+    border: none;
     background: transparent;
-    color: #6B7280;
+    color: #0070F4;
     border-radius: 6px;
-    padding: 3px 6px;
-    font-size: 11px;
+    padding: 2px 6px;
+    height: 24px;
+    font-size: 12.5px;
     font-weight: 500;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     cursor: pointer;
     width: 100%;
     opacity: 0;
-    transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    transition: opacity 0.12s ease, color 0.12s ease;
 }
 
 .kv-hrm-matrix tbody td:hover .kv-hrm-add-slot,
-.kv-hrm-add-slot:focus,
-.kv-hrm-cell-stack.is-empty .kv-hrm-add-slot {
-    opacity: 0.9;
-}
-
-.kv-hrm-cell-stack.is-empty .kv-hrm-add-slot {
-    opacity: 0.35;
-}
-
-.kv-hrm-matrix tbody td:hover .kv-hrm-add-slot:hover {
-    border-color: #0070F4;
-    color: #0070F4;
-    background: #F0F6FF;
+.kv-hrm-add-slot:focus {
     opacity: 1;
+}
+
+.kv-hrm-add-slot:hover {
+    color: #0056B8;
+    text-decoration: none;
+}
+
+.kv-hrm-shift-box {
+    background: #F7F8FA;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
 }
 
 .kv-hrm-shift-grid {
@@ -2523,17 +2586,16 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
-    border: 1px solid #E5E7EB;
-    border-radius: 8px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 6px;
     cursor: pointer;
-    background: #FFFFFF;
-    transition: border-color 0.14s ease, background-color 0.14s ease;
+    background: transparent;
+    transition: background-color 0.14s ease;
 }
 
 .kv-hrm-shift-option:hover {
-    border-color: #93C5FD;
-    background: #F8FBFF;
+    background: #EEF2F6;
 }
 
 .kv-hrm-shift-option input:checked + .kv-hrm-shift-opt-body .kv-hrm-shift-opt-name {
@@ -2575,51 +2637,77 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
 }
 
 .kv-hrm-check-icon {
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1;
     flex-shrink: 0;
 }
 
 .kv-hrm-check-icon.is-done {
-    color: #10B981;
+    color: #4B5563;
 }
 
 .kv-hrm-check-icon.is-todo {
     color: #CBD5E1;
 }
 
+.kv-hrm-checklist-btn {
+    background: #FFFFFF;
+    border: 1px solid #D8DEE6;
+    color: #1F2937;
+    border-radius: 6px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.kv-hrm-checklist-btn:hover {
+    background: #F5F7FA;
+    border-color: #CBD5E1;
+    color: #182026;
+}
+
 .kv-hrm-color-swatch {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: none;
 }
 
-.kv-hrm-color-swatch.is-blue { background: #EBF5FF; color: #1D4ED8; }
-.kv-hrm-color-swatch.is-green { background: #ECFDF5; color: #047857; }
-.kv-hrm-color-swatch.is-amber { background: #FFF7ED; color: #C2410C; }
-.kv-hrm-color-swatch.is-purple { background: #F5F3FF; color: #6D28D9; }
+.kv-hrm-color-swatch.is-blue { background: #E0F0FF; color: #0062CC; }
+.kv-hrm-color-swatch.is-green { background: #E3F7EC; color: #0F8A43; }
+.kv-hrm-color-swatch.is-amber { background: #FFF1E0; color: #B45309; }
+.kv-hrm-color-swatch.is-purple { background: #FCE7F3; color: #BE185D; }
 
 .kv-hrm-coming-badge {
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 10.5px;
+    font-weight: 500;
     padding: 2px 6px;
-    border-radius: 999px;
-    background: #FEF3C7;
-    color: #B45309;
+    border-radius: 6px;
+    background: #F1F3F5;
+    color: #6B7280;
     white-space: nowrap;
 }
 
 .kv-hrm-staff-chip {
-    background: #F8FAFC;
-    border: 1px solid #E5E7EB;
+    background: #F7F8FA;
+    border: none;
     border-radius: 6px;
-    padding: 4px 22px 4px 8px;
+    padding: 5px 22px 5px 8px;
     position: relative;
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.25;
 }
 
@@ -2634,5 +2722,965 @@ td, th, .so-tien, .ton-kho, .kpi-value, .kv-table td, .kv-table th, input[type="
     .kv-hrm-checklist-item {
         flex-direction: column;
         align-items: flex-start;
+    }
+}
+
+/* =========================================================================
+   PORTFOLIO V2 — DESIGN SYSTEM OVERHAUL (PART A: 92/6/2 APP-SHELL & TOKENS)
+   ========================================================================= */
+
+/* 1. Desktop Viewport Shell Lock (>= 992px): ZERO outer browser scrollbar */
+@media (min-width: 992px) {
+    html,
+    body.kv-admin-body {
+        height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background: #F2F4F7;
+        color: #182026;
+        display: flex;
+        flex-direction: column;
+        font-variant-numeric: tabular-nums;
+    }
+
+    main.kv-app-main {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .kv-page-container {
+        width: 100%;
+        max-width: none;
+        padding: 12px 16px;
+        margin: 0;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .kv-page-container.kv-page-scrollable {
+        overflow-y: auto;
+        overflow-x: hidden;
+        display: block;
+    }
+
+    .kv-layout-2col {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        gap: 14px;
+        align-items: stretch;
+        overflow: hidden;
+    }
+
+    .kv-sidebar-filter {
+        width: 228px;
+        flex-shrink: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        position: static;
+        max-height: none;
+        overflow: hidden;
+    }
+
+    .kv-main-table-area {
+        flex: 1 1 0%;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .kv-main-table-area > .kv-card,
+    .kv-table-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .kv-main-table-area .table-responsive.kv-table-scroll-box,
+    .kv-table-card .kv-table-scroll-box,
+    .kv-table-scroll-box {
+        flex: 1 1 0%;
+        min-height: 0;
+        max-height: none;
+        overflow: auto;
+        border-radius: 0;
+    }
+
+    .kv-main-table-area .table-responsive.kv-table-scroll-box.kv-table-scroll-compact,
+    .kv-table-scroll-box.kv-table-scroll-compact {
+        max-height: none;
+    }
+}
+
+@media (max-width: 991.98px) {
+    html,
+    body.kv-admin-body {
+        height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    main.kv-app-main,
+    .kv-page-container,
+    .kv-layout-2col,
+    .kv-sidebar-filter,
+    .kv-main-table-area,
+    .kv-table-card {
+        height: auto;
+        overflow: visible;
+    }
+}
+
+/* 2. Clean 2-Tier Header & Text-Only Blue Navbar */
+.kv-top-header {
+    position: relative;
+    z-index: 1030;
+    flex: 0 0 44px;
+    height: 44px;
+    min-height: 44px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E8ECF0;
+    padding: 0 16px;
+}
+
+.kv-brand-circle {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+}
+
+.kv-brand-text {
+    font-size: 16px;
+    font-weight: 700;
+    color: #182026;
+    letter-spacing: -0.25px;
+}
+
+.kv-top-links {
+    gap: 10px;
+}
+
+.kv-top-link {
+    color: #4B5563;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.kv-top-link:hover {
+    background: #F2F4F7;
+    color: #182026;
+}
+
+.kv-top-link .bi {
+    font-size: 14px;
+    color: #6B7280;
+}
+
+.kv-icon-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 6px;
+    color: #374151;
+}
+
+.kv-icon-btn .bi {
+    font-size: 16px;
+}
+
+.kv-icon-btn:hover {
+    background: #F2F4F7;
+    color: #182026;
+}
+
+.kv-notif-badge {
+    top: 1px;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 9.5px;
+    border: 1.5px solid #FFFFFF;
+}
+
+.kv-avatar-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: #EBF4FF;
+    color: #0070F4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 0;
+    transition: background-color 0.14s ease;
+}
+
+.kv-avatar-btn:hover,
+.kv-avatar-btn[aria-expanded="true"] {
+    background: #D6E9FF;
+    color: #005CD1;
+}
+
+.kv-avatar-dropdown {
+    width: 248px;
+    border: 1px solid #E8ECF0;
+    border-radius: 10px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+    padding: 6px;
+    margin-top: 6px !important;
+}
+
+.kv-avatar-dropdown-head {
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid #F0F2F5;
+    margin-bottom: 4px;
+}
+
+.kv-avatar-dropdown-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: #182026;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kv-avatar-dropdown-item:hover {
+    background: #F5F7FA;
+    color: #182026;
+}
+
+.kv-avatar-dropdown-item .bi {
+    font-size: 14px;
+    color: #6B7280;
+}
+
+.kv-avatar-dropdown-item.is-danger {
+    color: #C81E1E;
+}
+
+.kv-avatar-dropdown-item.is-danger .bi {
+    color: #C81E1E;
+}
+
+.kv-avatar-dropdown-item.is-danger:hover {
+    background: #FEECEB;
+}
+
+/* Primary Blue Navbar 42px — Text-Only */
+.kv-navbar {
+    flex: 0 0 42px;
+    height: 42px;
+    min-height: 42px;
+    background: #0070F4;
+    padding: 0 16px;
+    position: relative;
+    top: auto;
+    z-index: 1020;
+}
+
+.kv-nav-list {
+    gap: 4px;
+}
+
+.kv-nav-link {
+    padding: 0 12px;
+    height: 30px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-weight: 500;
+    gap: 5px;
+    color: #FFFFFF !important;
+    white-space: nowrap;
+}
+
+.kv-nav-link:hover,
+.kv-nav-item:hover > .kv-nav-link,
+.kv-nav-link.active {
+    background: rgba(0, 0, 0, 0.16);
+}
+
+.kv-dropdown-menu {
+    top: 40px;
+    border-radius: 10px;
+    border: 1px solid #E8ECF0;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+    padding: 6px;
+}
+
+.kv-dropdown-item {
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: #182026;
+    gap: 9px;
+}
+
+.kv-dropdown-item .bi {
+    font-size: 15px;
+    color: #6B7280;
+}
+
+.kv-dropdown-item:hover {
+    background: #F5F7FA;
+    color: #0070F4;
+}
+
+.kv-dropdown-item:hover .bi {
+    color: #0070F4;
+}
+
+/* Clean White POS CTA Pill */
+.btn-kv-pos-highlight {
+    background: #FFFFFF;
+    color: #0070F4 !important;
+    border: none;
+    border-radius: 6px;
+    height: 30px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.btn-kv-pos-highlight:hover {
+    background: #EBF4FF;
+    color: #005CD1 !important;
+}
+
+.btn-kv-pos-highlight .bi {
+    font-size: 14px;
+    color: #0070F4;
+}
+
+/* 3. Single-Card Filter Sidebar */
+.kv-filter-panel {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #FFFFFF;
+    border: 1px solid #E8ECF0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-y: auto;
+}
+
+.kv-filter-section {
+    margin-bottom: 16px;
+}
+
+.kv-filter-section:last-child {
+    margin-bottom: 0;
+}
+
+.kv-filter-section-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #182026;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.kv-filter-section + .kv-filter-section {
+    padding-top: 14px;
+    border-top: 1px solid #F0F2F5;
+}
+
+.kv-filter-panel label {
+    font-size: 13px;
+    color: #4B5563;
+}
+
+.kv-page-heading {
+    font-size: 18px;
+    font-weight: 700;
+    color: #182026;
+    margin: 0;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.kv-page-heading-meta {
+    font-size: 12.5px;
+    color: #8C95A2;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* 4. 92/6/2 Cards, Controls, Tables */
+.kv-card {
+    background: #FFFFFF;
+    border: 1px solid #E8ECF0;
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.kv-toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: nowrap;
+}
+
+.kv-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.kv-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.kv-select,
+.kv-input,
+.kv-search-box input {
+    height: 34px;
+    border-radius: 6px;
+    border: 1px solid #E8ECF0;
+    font-size: 13px;
+    color: #182026;
+}
+
+.kv-search-box {
+    width: 300px;
+    max-width: 100%;
+    flex-shrink: 1;
+}
+
+.kv-btn-primary,
+.kv-btn-tool,
+.btn-kv-blue,
+.btn-kv-green,
+.btn-kv-outline,
+.btn-kv-danger-outline,
+.kv-btn-icon-sq {
+    height: 34px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.kv-btn-icon-sq {
+    width: 34px;
+    padding: 0;
+    border-color: #E8ECF0;
+}
+
+.kv-btn-tool,
+.btn-kv-outline {
+    border: 1px solid #E8ECF0;
+    color: #182026;
+    background: #FFFFFF;
+}
+
+.kv-btn-tool:hover,
+.btn-kv-outline:hover {
+    background: #F5F7FA;
+    border-color: #D0D7DE;
+    color: #182026;
+}
+
+.kv-btn-primary,
+.btn-kv-blue {
+    background: #0070F4;
+    border: 1px solid #0070F4;
+    color: #FFFFFF;
+}
+
+.kv-btn-primary:hover,
+.btn-kv-blue:hover {
+    background: #005CD1;
+    border-color: #005CD1;
+    color: #FFFFFF;
+}
+
+/* Table Header & Hairline Dividers */
+.kv-table thead th {
+    background: #EDF4FC;
+    color: #1E293B;
+    font-size: 12.5px;
+    font-weight: 600;
+    height: 40px;
+    padding: 0 12px;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-bottom: 1px solid #DCE7F5;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+    text-transform: none;
+}
+
+.kv-table tbody tr {
+    border-bottom: 1px solid #F0F2F5;
+}
+
+.kv-table tbody tr.kv-master-row {
+    border-bottom: 1px solid #F0F2F5;
+}
+
+.kv-table tbody tr.kv-master-row:hover {
+    background: #F7F9FC;
+}
+
+.kv-table tbody td {
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #182026;
+    border-left: none;
+    border-right: none;
+}
+
+.kv-money {
+    white-space: nowrap;
+    text-align: right;
+    color: #182026 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 5. Borderless Pastel Badges (Bootstrap 5.1 safe) */
+.kv-pill,
+.kv-pill-blue,
+.kv-pill-green,
+.kv-pill-amber,
+.kv-pill-pink,
+.kv-pill-red,
+.kv-pill-gray {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 12px;
+    padding: 3px 8px;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.kv-pill-blue  { background: #E0F0FF; color: #0062CC; }
+.kv-pill-green { background: #E3F7EC; color: #0F8A43; }
+.kv-pill-amber { background: #FFF1E0; color: #B45309; }
+.kv-pill-pink  { background: #FCE7F3; color: #BE185D; }
+.kv-pill-red   { background: #FEECEB; color: #C81E1E; }
+.kv-pill-gray  { background: #F1F3F5; color: #4B5563; }
+
+/* 6. Flat Row Action Icon Buttons */
+.kv-btn-icon-flat {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #4B5563;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.14s ease, color 0.14s ease;
+    text-decoration: none;
+}
+
+.kv-btn-icon-flat:hover {
+    background: #EEF2F6;
+    color: #0070F4;
+}
+
+.kv-btn-icon-flat.is-danger:hover {
+    background: #FEECEB;
+    color: #C81E1E;
+}
+
+.kv-btn-icon-flat.is-success:hover {
+    background: #E3F7EC;
+    color: #0F8A43;
+}
+
+.kv-btn-icon-flat.is-amber:hover {
+    background: #FFF1E0;
+    color: #B45309;
+}
+
+/* 7. Compact Summary Strip (48px) & SoQuy Financial Bar (52px) */
+.kv-summary-strip {
+    flex: 0 0 auto;
+    height: 48px;
+    background: #FFFFFF;
+    border: 1px solid #E8ECF0;
+    border-radius: 10px;
+    padding: 0 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    overflow-x: auto;
+    white-space: nowrap;
+    font-size: 13px;
+    color: #4B5563;
+}
+
+.kv-summary-strip .kv-sum-val {
+    color: #182026;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.kv-summary-dot {
+    color: #CBD5E1;
+}
+
+.kv-summary-strip-52 {
+    flex: 0 0 auto;
+    height: 52px;
+    background: #FFFFFF;
+    border: 1px solid #E8ECF0;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    overflow: hidden;
+}
+
+.kv-fin-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    border-right: 1px solid #F0F2F5;
+    min-width: 0;
+    gap: 8px;
+}
+
+.kv-fin-cell:last-child {
+    border-right: none;
+}
+
+.kv-fin-label {
+    font-size: 12.5px;
+    color: #8C95A2;
+    white-space: nowrap;
+}
+
+.kv-fin-val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #182026;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 8. Horizontal Tabs inside Full-Height Card */
+.kv-card-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    border-bottom: 1px solid #E8ECF0;
+    background: #FFFFFF;
+    min-height: 44px;
+}
+
+.kv-card-tab-list {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 44px;
+    overflow-x: auto;
+}
+
+.kv-card-tab-btn {
+    height: 44px;
+    padding: 0 2px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #4B5563;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kv-card-tab-btn:hover {
+    color: #182026;
+}
+
+.kv-card-tab-btn.active {
+    color: #0070F4;
+    font-weight: 600;
+    border-bottom-color: #0070F4;
+}
+
+.kv-tab-pane {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.kv-tab-pane.active {
+    display: flex;
+}
+
+/* 9. Reusable Table Pager Bar (40px) */
+.kv-pager-bar {
+    flex: 0 0 40px;
+    height: 40px;
+    padding: 0 14px;
+    border-top: 1px solid #E8ECF0;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: #4B5563;
+}
+
+.kv-pager-left,
+.kv-pager-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.kv-pager-size {
+    height: 28px;
+    padding: 0 24px 0 8px;
+    border: 1px solid #E8ECF0;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #182026;
+    font-size: 12.5px;
+}
+
+.kv-pager-btn {
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    border: 1px solid #E8ECF0;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #182026;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.kv-pager-btn:hover:not(:disabled) {
+    background: #F5F7FA;
+    border-color: #D0D7DE;
+}
+
+.kv-pager-btn.active {
+    background: #0070F4;
+    border-color: #0070F4;
+    color: #FFFFFF;
+}
+
+.kv-pager-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.kv-pager-ellipsis {
+    padding: 0 4px;
+    color: #8C95A2;
+}
+
+.kv-page-hidden {
+    display: none !important;
+}
+
+/* 10. Dashboard & Settings Harmonization */
+.kv-dash-card-title,
+.kv-dash-kpi-val,
+.kv-setting-card-title,
+.kv-setting-row-title {
+    color: #182026;
+}
+
+.kv-dash-kpi-cell {
+    border-right-color: #F0F2F5;
+}
+
+.kv-dash-card-footer,
+.kv-dash-kpi-grid,
+.kv-dash-rank-item,
+.kv-dash-fefo-item,
+.kv-dash-activity-item,
+.kv-setting-card-header,
+.kv-setting-row {
+    border-color: #F0F2F5;
+}
+
+.kv-settings-nav-item {
+    color: #4B5563;
+}
+
+.kv-settings-nav-item .bi {
+    color: #6B7280;
+    font-size: 15px;
+}
+
+.kv-settings-nav-item:hover {
+    background: #F5F7FA;
+    color: #182026;
+}
+
+.kv-settings-nav-item.active {
+    background: #EBF4FF;
+    color: #0070F4;
+    font-weight: 600;
+}
+
+.kv-settings-nav-item.active .bi {
+    color: #0070F4;
+}
+
+/* Part B HRM: Locked App-Shell for Settings & Payroll master/detail */
+@media (min-width: 992px) {
+    .kv-settings-layout {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        gap: 14px;
+        align-items: stretch;
+        overflow: hidden;
+    }
+
+    .kv-settings-sidebar {
+        width: 228px;
+        flex-shrink: 0;
+        height: 100%;
+        max-height: none;
+        position: static;
+        overflow-y: auto;
+        border: 1px solid #E8ECF0;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .kv-settings-content {
+        flex: 1 1 0%;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+
+    .kv-bl-master-card {
+        flex: 0 0 auto !important;
+        max-height: 205px;
+        margin-bottom: 10px;
+    }
+
+    .kv-bl-detail-card {
+        flex: 1 1 0% !important;
+        min-height: 0;
+    }
+}
+
+.kv-hrm-day-pill-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #E8ECF0;
+    border-radius: 6px;
+    background: #FFFFFF;
+    font-size: 13px;
+    color: #182026;
+    cursor: pointer;
+    user-select: none;
+}
+
+.kv-hrm-day-pill-check input:checked + span {
+    color: #0070F4;
+    font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+    .kv-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .kv-summary-strip-52 {
+        height: auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kv-fin-cell {
+        padding: 10px 14px;
+        border-bottom: 1px solid #F0F2F5;
     }
 }

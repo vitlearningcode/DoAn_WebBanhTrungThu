@@ -1,0 +1,122 @@
+@model WebBanhTrungThu.ViewModels.ThietLapNhanVienViewModel
+@using System.Globalization
+@{
+    var cfg = Model.CauHinhNgayLamNghi ?? new WebBanhTrungThu.ViewModels.CauHinhNgayLamNghiViewModel();
+    var cacThu = new (int Val, string Nhan)[]
+    {
+        (1, "T2"),
+        (2, "T3"),
+        (3, "T4"),
+        (4, "T5"),
+        (5, "T6"),
+        (6, "T7"),
+        (0, "CN")
+    };
+}
+
+<form method="post" action="/Admin/NhanVienAdmin/LuuNgayLamNghi" class="kv-setting-card">
+    @Html.AntiForgeryToken()
+
+    <div class="kv-setting-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h2 class="kv-setting-card-title">Ngày làm &amp; Nghỉ</h2>
+            <p class="kv-setting-card-sub">Thiết lập ngày làm việc trong tuần, hệ số lương cuối tuần/ngày lễ và danh sách ngày lễ áp dụng cho Lịch làm việc &amp; Bảng lương.</p>
+        </div>
+        <button type="submit" class="btn-kv-blue">Lưu cấu hình</button>
+    </div>
+
+    <div class="p-4">
+        <div class="mb-4">
+            <label class="form-label fw-semibold small mb-2" style="color: #182026;">Ngày làm việc trong tuần</label>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var thu in cacThu)
+                {
+                    bool dangChon = cfg.NgayLamTrongTuan.Contains(thu.Val);
+                    <label class="kv-hrm-day-pill-check">
+                        <input class="form-check-input m-0" type="checkbox" name="NgayLamTrongTuan" value="@thu.Val" checked="@dangChon" />
+                        <span>@thu.Nhan</span>
+                    </label>
+                }
+            </div>
+            <div class="form-text mt-1">Cửa hàng bán lẻ bánh trung thu mặc định mở cửa tất cả 7 ngày trong tuần.</div>
+        </div>
+
+        <div class="row g-3 mb-4" style="max-width: 560px;">
+            <div class="col-12 col-sm-6">
+                <label for="inpHeSoCuoiTuan" class="form-label fw-semibold small mb-1" style="color: #182026;">Hệ số lương cuối tuần (T7 / CN)</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white">x</span>
+                    <input type="number"
+                           id="inpHeSoCuoiTuan"
+                           name="HeSoCuoiTuan"
+                           class="form-control so-tien"
+                           step="0.1"
+                           min="0.5"
+                           max="10"
+                           value="@cfg.HeSoCuoiTuan.ToString("0.##", CultureInfo.InvariantCulture)"
+                           required />
+                </div>
+                <div class="form-text">Áp dụng cho ca làm Thứ 7 / Chủ nhật không trùng ngày lễ.</div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+                <label for="inpHeSoNgayLe" class="form-label fw-semibold small mb-1" style="color: #182026;">Hệ số lương ngày lễ</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white">x</span>
+                    <input type="number"
+                           id="inpHeSoNgayLe"
+                           name="HeSoNgayLe"
+                           class="form-control so-tien"
+                           step="0.1"
+                           min="0.5"
+                           max="10"
+                           value="@cfg.HeSoNgayLe.ToString("0.##", CultureInfo.InvariantCulture)"
+                           required />
+                </div>
+                <div class="form-text">Nhân kèm hệ số ca khi ngày làm khớp danh sách lễ bên dưới.</div>
+            </div>
+        </div>
+
+        <div>
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div>
+                    <div class="fw-semibold small" style="color: #182026;">Danh sách ngày lễ</div>
+                    <div class="text-muted" style="font-size: 12px;">Nhập theo định dạng <code>dd/MM</code> (lặp lại hàng năm) hoặc <code>dd/MM/yyyy</code> (ngày cụ thể).</div>
+                </div>
+                <button type="button" class="kv-hrm-checklist-btn" id="btnThemDongNgayLe">
+                    <i class="bi bi-plus-lg"></i> Thêm ngày lễ
+                </button>
+            </div>
+
+            <div class="border rounded" style="border-color: #E8ECF0 !important; overflow: hidden;">
+                <table class="table table-sm align-middle mb-0" style="font-size: 13px;">
+                    <thead style="background: #F8FAFC;">
+                        <tr>
+                            <th class="ps-3" style="width: 190px; color: #4B5563; font-weight: 600;">Ngày (dd/MM hoặc dd/MM/yyyy)</th>
+                            <th style="color: #4B5563; font-weight: 600;">Tên ngày lễ</th>
+                            <th class="text-end pe-3" style="width: 72px; color: #4B5563; font-weight: 600;">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyNgayLe">
+                        @foreach (var le in cfg.DanhSachNgayLe)
+                        {
+                            <tr>
+                                <td class="ps-3">
+                                    <input type="text" name="NgayLeDates" class="form-control form-control-sm so-tien" value="@le.Ngay" maxlength="10" required />
+                                </td>
+                                <td>
+                                    <input type="text" name="NgayLeNames" class="form-control form-control-sm" value="@le.TenNgayLe" maxlength="100" required />
+                                </td>
+                                <td class="text-end pe-3">
+                                    <button type="button" class="kv-btn-icon-flat is-danger btn-xoa-dong-ngay-le" title="Xóa ngày lễ">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</form>

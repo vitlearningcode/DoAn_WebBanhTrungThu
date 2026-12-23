@@ -79,6 +79,7 @@
                 }
             }
         });
+        if (window.kvRefreshPager) window.kvRefreshPager('#tblPhieuNhap', true);
     };
 
     window.locSanPhamTheoThuongHieuNhap = function (giaTriChonSan) {

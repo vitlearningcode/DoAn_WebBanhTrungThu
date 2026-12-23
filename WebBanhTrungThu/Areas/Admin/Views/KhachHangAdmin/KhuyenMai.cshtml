@@ -8,28 +8,18 @@
     <!-- CỘT TRÁI (250PX): BỘ LỌC CHƯƠNG TRÌNH KHUYẾN MÃI NGUYETCAT_ERP                 -->
     <!-- ========================================================================= -->
     <aside class="kv-sidebar-filter">
-        <h1 class="kv-page-heading">Khuyến mãi</h1>
-
-        <div>
-            <!-- 1. Hình thức khuyến mãi -->
-            <div class="kv-filter-box">
-                <div class="kv-filter-title">
-                    <span>Hình thức khuyến mãi</span>
-                    <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-                </div>
+        <div class="kv-filter-panel">
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Hình thức khuyến mãi</span></div>
                 <select id="fltKmLoai" class="kv-select" onchange="locKhuyenMaiClient()">
                     <option value="ALL">Tất cả hình thức</option>
-                    <option value="PHAN_TRAM">Giảm theo % (PHAN_TRAM)</option>
-                    <option value="TIEN_MAT">Giảm tiền mặt (TIEN_MAT)</option>
+                    <option value="PHAN_TRAM">Giảm theo %</option>
+                    <option value="TIEN_MAT">Giảm tiền mặt</option>
                 </select>
             </div>
 
-            <!-- 2. Phạm vi áp dụng -->
-            <div class="kv-filter-box">
-                <div class="kv-filter-title">
-                    <span>Đối tượng áp dụng</span>
-                    <i class="bi bi-chevron-up text-muted" style="font-size: 11px;"></i>
-                </div>
+            <div class="kv-filter-section">
+                <div class="kv-filter-section-title"><span>Đối tượng áp dụng</span></div>
                 <div class="d-flex flex-column gap-1">
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltKmGuest" value="ALL" checked onchange="locKhuyenMaiClient()" />
@@ -37,7 +27,7 @@
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltKmGuest" value="GUEST_OK" onchange="locKhuyenMaiClient()" />
-                        <span>Cho phép Guest & Member</span>
+                        <span>Cho phép Guest &amp; Member</span>
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltKmGuest" value="MEMBER_ONLY" onchange="locKhuyenMaiClient()" />
@@ -48,30 +38,30 @@
         </div>
     </aside>
 
-    <!-- ========================================================================= -->
-    <!-- CỘT PHẢI: THANH CÔNG CỤ & BẢNG CHƯƠNG TRÌNH KHUYẾN MÃI                    -->
-    <!-- ========================================================================= -->
     <div class="kv-main-table-area">
         <div class="kv-toolbar">
-            <div class="kv-search-box">
-                <i class="bi bi-search"></i>
-                <input type="text" id="txtTimKhuyenMai" placeholder="Theo mã, tên chương trình khuyến mãi"
-                       oninput="locKhuyenMaiClient()" />
+            <div class="kv-toolbar-left">
+                <h1 class="kv-page-heading">Khuyến mãi</h1>
+                <div class="kv-search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="txtTimKhuyenMai" placeholder="Theo mã, tên chương trình khuyến mãi"
+                           oninput="locKhuyenMaiClient()" />
+                </div>
             </div>
 
-            <div class="d-flex align-items-center gap-2">
+            <div class="kv-toolbar-actions">
                 <button type="button" class="btn-kv-blue" data-bs-toggle="modal" data-bs-target="#modalThemVoucher">
-                    <i class="bi bi-plus-lg me-1"></i> Tạo khuyến mãi
+                    <i class="bi bi-plus-lg"></i> Tạo khuyến mãi
                 </button>
                 <a href="/Admin/KhachHangAdmin/Index" class="btn-kv-outline text-decoration-none">
-                    Danh sách Khách hàng
+                    Khách hàng
                 </a>
             </div>
         </div>
 
-        <div class="kv-card overflow-hidden">
+        <div class="kv-card kv-table-card">
             <div class="table-responsive kv-table-scroll-box">
-                <table class="kv-table">
+                <table class="kv-table" data-kv-paginate="15" id="tblKhuyenMai">
                     <thead>
                         <tr>
                             <th>Mã chương trình</th>
@@ -254,6 +244,7 @@
                     }
                 }
             });
+            if (window.kvRefreshPager) window.kvRefreshPager('#tblKhuyenMai', true);
         }
     </script>
 }

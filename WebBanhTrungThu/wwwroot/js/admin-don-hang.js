@@ -345,5 +345,6 @@
                 }
             }
         });
+        if (window.kvRefreshPager) window.kvRefreshPager('#tblDonHang', true);
     };
 })();

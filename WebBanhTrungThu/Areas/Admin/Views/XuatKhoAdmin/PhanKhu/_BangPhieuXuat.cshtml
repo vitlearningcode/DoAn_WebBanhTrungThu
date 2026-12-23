@@ -1,8 +1,8 @@
 @model WebBanhTrungThu.ViewModels.XuatKhoAdminViewModel
 
-<div class="kv-card overflow-hidden">
+<div class="kv-card kv-table-card">
     <div class="table-responsive kv-table-scroll-box">
-        <table class="kv-table align-middle mb-0">
+        <table class="kv-table align-middle mb-0" data-kv-paginate="15">
             <thead>
                 <tr>
                     <th>Mã phiếu xuất</th>
@@ -31,36 +31,36 @@
                             @switch (p.LoaiXuat)
                             {
                                 case "XUAT_HUY_LOI":
-                                    <span class="badge" style="background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA;">Xuất hủy lỗi / hư bể</span>
+                                    <span class="kv-pill-red">Xuất hủy lỗi / hư bể</span>
                                     break;
                                 case "TRA_NHA_SAN_XUAT":
-                                    <span class="badge" style="background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A;">Trả nhà sản xuất</span>
+                                    <span class="kv-pill-amber">Trả nhà sản xuất</span>
                                     break;
                                 case "TIEU_DUNG_NOI_BO":
-                                    <span class="badge" style="background: #E0F2FE; color: #0369A1; border: 1px solid #BAE6FD;">Tiêu dùng nội bộ</span>
+                                    <span class="kv-pill-blue">Tiêu dùng nội bộ</span>
                                     break;
                                 default:
-                                    <span class="badge" style="background: #F3E8FF; color: #7E22CE; border: 1px solid #E9D5FF;">Chênh lệch kiểm kho</span>
+                                    <span class="kv-pill-pink">Chênh lệch kiểm kho</span>
                                     break;
                             }
                         </td>
                         <td>
-                            <div class="fw-semibold text-dark">@p.DoiTuongLienQuan</div>
+                            <div class="fw-semibold" style="color: #182026;">@p.DoiTuongLienQuan</div>
                             @if (!string.IsNullOrWhiteSpace(p.GhiChu))
                             {
                                 <small class="text-muted text-truncate d-inline-block" style="max-width: 320px;">@p.GhiChu</small>
                             }
                         </td>
                         <td class="text-center fw-medium">@p.ChiTietPhieuXuats.Count</td>
-                        <td class="text-end fw-bold text-danger so-tien">@p.TongGiaTriVon.ToString("N0") đ</td>
+                        <td class="kv-money fw-semibold">@p.TongGiaTriVon.ToString("N0")</td>
                         <td class="text-center">
                             @if (p.TrangThai == "HOAN_THANH")
                             {
-                                <span class="badge bg-success">Hoàn thành</span>
+                                <span class="kv-pill-green">Hoàn thành</span>
                             }
                             else
                             {
-                                <span class="badge bg-secondary">Đã hủy</span>
+                                <span class="kv-pill-gray">Đã hủy</span>
                             }
                         </td>
                     </tr>

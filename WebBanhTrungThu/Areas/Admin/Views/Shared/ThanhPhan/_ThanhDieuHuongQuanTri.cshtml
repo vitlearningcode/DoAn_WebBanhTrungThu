@@ -2,33 +2,31 @@
 @{
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var thongBao = await ThongKeVaSoQuy.LayThongBaoQuanTriAsync();
-    string tenDangNhap = User.Identity?.Name ?? "Lê Minh Đức (Admin)";
+    string tenDangNhap = User.Identity?.Name ?? "Lê Minh Đức";
     bool laChuCuaHang = User.IsInRole("QUAN_TRI") || User.IsInRole("ADMIN");
+    string tenVaiTro = laChuCuaHang ? "Chủ cửa hàng" : "Nhân viên Bán hàng";
     int soThongBaoHienThi = laChuCuaHang ? thongBao.TongSoThongBao : thongBao.SoDonChoXacNhan;
 }
 
-<!-- TẦNG 1: TOP HEADER TRẮNG 48PX (CHỈ GIỮ ĐÚNG 6 MỤC BÊN PHẢI LOGO) -->
+<!-- TẦNG 1: TOP HEADER TRẮNG 44PX -->
 <header class="kv-top-header">
     <a href="@(laChuCuaHang ? "/Admin/Dashboard/Index" : "/Admin/DonHangAdmin/Index")" class="kv-brand">
         <span class="kv-brand-circle">N</span>
-        <span class="kv-brand-text">Nguyệt Cát ERP</span>
+        <span class="kv-brand-text">Nguyệt Cát</span>
     </a>
 
     <div class="kv-top-links">
-        <!-- 1. Giao hàng -->
         <a href="/Admin/DonHangAdmin/Index?tab=GIAO_HANG" class="kv-top-link hide-mobile">
             <i class="bi bi-truck"></i> Giao hàng
         </a>
 
         @if (laChuCuaHang)
         {
-            <!-- 2. Kho ảnh -->
             <a href="/Admin/KhoAnhAdmin/Index" class="kv-top-link hide-mobile">
                 <i class="bi bi-images"></i> Kho ảnh
             </a>
         }
 
-        <!-- 3. Thông báo thực tế từ SQL -->
         <div class="dropdown">
             <button type="button"
                     class="kv-icon-btn position-relative"
@@ -39,14 +37,14 @@
                 <i class="bi bi-bell"></i>
                 @if (soThongBaoHienThi > 0)
                 {
-                    <span class="kv-notif-badge">@(soThongBaoHienThi > 99 ? "99+" : soThongBaoHienThi.ToString())</span>
+                    <span class="kv-notif-badge">@(soThongBaoHienThi > 9 ? "9+" : soThongBaoHienThi.ToString())</span>
                 }
             </button>
 
             <div class="dropdown-menu dropdown-menu-end kv-notif-dropdown p-0" aria-labelledby="btnThongBaoQuanTri">
                 <div class="kv-notif-header">
-                    <span class="fw-bold text-dark">Thông báo vận hành</span>
-                    <span class="badge bg-primary text-white rounded-pill">@soThongBaoHienThi mục cần xử lý</span>
+                    <span class="fw-semibold" style="color: #182026;">Thông báo vận hành</span>
+                    <span class="kv-pill-blue">@(soThongBaoHienThi > 9 ? "9+" : soThongBaoHienThi.ToString()) cần xử lý</span>
                 </div>
 
                 <div class="kv-notif-body">
@@ -61,7 +59,7 @@
                             <a href="/Admin/DonHangAdmin/Index?tuKhoa=@don.MaTraCuuDh" class="kv-notif-item">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <strong class="text-primary">#@don.MaTraCuuDh</strong>
-                                    <span class="fw-semibold text-dark">@don.TongThanhToanCuoi.ToString("N0") đ</span>
+                                    <span class="fw-semibold" style="color: #182026;">@don.TongThanhToanCuoi.ToString("N0")</span>
                                 </div>
                                 <div class="small text-muted text-truncate">
                                     @don.HoTenNguoiMua • @don.TenPhuongThucTtHienThi • @don.NgayDat.ToString("dd/MM HH:mm")
@@ -78,7 +76,7 @@
                     {
                         <div class="kv-notif-section-title border-top">
                             <span>Lô bánh sắp cận date (@thongBao.SoLoSapCanDate)</span>
-                            <a href="/Admin/KiemKhoAdmin/Index">Kiểm kho FEFO</a>
+                            <a href="/Admin/KiemKhoAdmin/Index">Kiểm kho</a>
                         </div>
                         @if (thongBao.LoSapCanDate.Any())
                         {
@@ -87,7 +85,7 @@
                                 <a href="/Admin/KiemKhoAdmin/Index" class="kv-notif-item">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <strong style="color: #B45309;">@lo.MaLoCode</strong>
-                                        <span class="small fw-semibold text-danger">Còn @lo.SoNgayConLai ngày</span>
+                                        <span class="small fw-semibold" style="color: #C81E1E;">Còn @lo.SoNgayConLai ngày</span>
                                     </div>
                                     <div class="small text-muted text-truncate">
                                         @lo.TenBanh • Tồn: @lo.SlConLai • HSD: @lo.HanSuDung.ToString("dd/MM/yyyy")
@@ -106,7 +104,6 @@
 
         @if (laChuCuaHang)
         {
-            <!-- 4. Cài đặt (Popover phân nhóm) -->
             <div class="dropdown">
                 <button type="button"
                         class="kv-icon-btn @(ctrl == "CaiDatAdmin" ? "text-primary bg-light" : "")"
@@ -119,7 +116,7 @@
 
                 <div class="dropdown-menu dropdown-menu-end kv-settings-popover p-0" aria-labelledby="btnCaiDatNhanh">
                     <div class="kv-settings-popover-header">
-                        <span class="fw-bold text-dark">Thiết lập nhanh</span>
+                        <span class="fw-semibold" style="color: #182026;">Thiết lập nhanh</span>
                         <span class="small text-muted">6 nhóm</span>
                     </div>
 
@@ -169,7 +166,7 @@
                     </div>
 
                     <div class="kv-settings-popover-footer">
-                        <a href="/Admin/CaiDatAdmin/Index?muc=hanghoa" class="btn-kv-outline w-100 text-center text-decoration-none d-block">
+                        <a href="/Admin/CaiDatAdmin/Index?muc=hanghoa" class="btn-kv-outline w-100 text-center text-decoration-none">
                             Xem tất cả thiết lập
                         </a>
                     </div>
@@ -177,35 +174,46 @@
             </div>
         }
 
-        <!-- 5. Tên Admin & 6. Đăng xuất -->
-        <div class="d-flex align-items-center gap-2 ps-2 border-start">
-            <span class="fw-medium text-dark hide-mobile kv-admin-username" title="@tenDangNhap">@tenDangNhap</span>
-            <form asp-area="" asp-controller="TaiKhoan" asp-action="DangXuat" method="post" class="d-inline m-0">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="kv-logout-btn" title="Đăng xuất">
-                    <i class="bi bi-box-arrow-right"></i> <span class="hide-mobile">Đăng xuất</span>
-                </button>
-            </form>
+        <div class="dropdown ms-1">
+            <button type="button"
+                    class="kv-avatar-btn"
+                    id="btnUserAvatarMenu"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    title="@tenDangNhap">
+                <i class="bi bi-person-fill"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end kv-avatar-dropdown" aria-labelledby="btnUserAvatarMenu">
+                <div class="kv-avatar-dropdown-head">
+                    <div class="fw-semibold" style="color: #182026; font-size: 13.5px;">@tenDangNhap</div>
+                    <div class="small" style="color: #8C95A2;">@tenVaiTro</div>
+                </div>
+                <a href="/" target="_blank" class="kv-avatar-dropdown-item">
+                    <i class="bi bi-box-arrow-up-right"></i> Xem trang bán hàng
+                </a>
+                <form asp-area="" asp-controller="TaiKhoan" asp-action="DangXuat" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="kv-avatar-dropdown-item is-danger">
+                        <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </header>
 
-<!-- TẦNG 2: THANH MENU XANH #0070F4 44PX -->
+<!-- TẦNG 2: THANH MENU XANH #0070F4 42PX (TEXT-ONLY) -->
 <nav class="kv-navbar">
     <ul class="kv-nav-list">
         @if (laChuCuaHang)
         {
-            <!-- 1. Tổng quan -->
             <li class="kv-nav-item">
-                <a href="/Admin/Dashboard/Index" class="kv-nav-link @(ctrl == "Dashboard" ? "active" : "")">
-                    <i class="bi bi-eye"></i> Tổng quan
-                </a>
+                <a href="/Admin/Dashboard/Index" class="kv-nav-link @(ctrl == "Dashboard" ? "active" : "")">Tổng quan</a>
             </li>
 
-            <!-- 2. Hàng hóa -->
             <li class="kv-nav-item">
                 <a href="/Admin/SanPhamAdmin/Index" class="kv-nav-link @(ctrl == "SanPhamAdmin" || ctrl == "VoHopAdmin" || ctrl == "KhoAnhAdmin" || ctrl == "NhapKhoAdmin" || ctrl == "XuatKhoAdmin" || ctrl == "KiemKhoAdmin" ? "active" : "")">
-                    <i class="bi bi-box-seam"></i> Hàng hóa <i class="bi bi-chevron-down" style="font-size: 10px;"></i>
+                    Hàng hóa <i class="bi bi-chevron-down" style="font-size: 11px;"></i>
                 </a>
                 <div class="kv-dropdown-menu" style="min-width: 225px;">
                     <a href="/Admin/SanPhamAdmin/Index" class="kv-dropdown-item">
@@ -230,10 +238,9 @@
             </li>
         }
 
-        <!-- 3. Đơn hàng -->
         <li class="kv-nav-item">
             <a href="/Admin/DonHangAdmin/Index" class="kv-nav-link @(ctrl == "DonHangAdmin" ? "active" : "")">
-                <i class="bi bi-receipt"></i> Đơn hàng <i class="bi bi-chevron-down" style="font-size: 10px;"></i>
+                Đơn hàng <i class="bi bi-chevron-down" style="font-size: 11px;"></i>
             </a>
             <div class="kv-dropdown-menu">
                 <a href="/Admin/DonHangAdmin/Index?locTrangThai=CHO_XAC_NHAN" class="kv-dropdown-item">
@@ -253,10 +260,9 @@
 
         @if (laChuCuaHang)
         {
-            <!-- 4. Đối tác / Khách hàng -->
             <li class="kv-nav-item">
                 <a href="/Admin/KhachHangAdmin/Index" class="kv-nav-link @(ctrl == "KhachHangAdmin" || ctrl == "NhaCungCapAdmin" ? "active" : "")">
-                    <i class="bi bi-people"></i> Đối tác <i class="bi bi-chevron-down" style="font-size: 10px;"></i>
+                    Đối tác <i class="bi bi-chevron-down" style="font-size: 11px;"></i>
                 </a>
                 <div class="kv-dropdown-menu" style="min-width: 230px;">
                     <a href="/Admin/KhachHangAdmin/Index" class="kv-dropdown-item">
@@ -271,10 +277,9 @@
                 </div>
             </li>
 
-            <!-- 5. Nhân viên -->
             <li class="kv-nav-item">
                 <a href="/Admin/NhanVienAdmin/Index" class="kv-nav-link @(ctrl == "NhanVienAdmin" ? "active" : "")">
-                    <i class="bi bi-person-badge"></i> Nhân viên <i class="bi bi-chevron-down" style="font-size: 10px;"></i>
+                    Nhân viên <i class="bi bi-chevron-down" style="font-size: 11px;"></i>
                 </a>
                 <div class="kv-dropdown-menu" style="min-width: 220px;">
                     <a href="/Admin/NhanVienAdmin/Index" class="kv-dropdown-item">
@@ -292,16 +297,13 @@
                 </div>
             </li>
 
-            <!-- 6. Sổ quỹ -->
             <li class="kv-nav-item">
-                <a href="/Admin/SoQuyAdmin/Index" class="kv-nav-link @(ctrl == "SoQuyAdmin" ? "active" : "")">
-                    <i class="bi bi-wallet2"></i> Sổ quỹ
-                </a>
+                <a href="/Admin/SoQuyAdmin/Index" class="kv-nav-link @(ctrl == "SoQuyAdmin" ? "active" : "")">Sổ quỹ</a>
             </li>
         }
     </ul>
 
     <a href="/Admin/BanHangPos/Index" class="btn-kv-pos-highlight">
-        <i class="bi bi-cart-check-fill"></i> Bán hàng (POS)
+        <i class="bi bi-cart3"></i> Bán hàng
     </a>
 </nav>

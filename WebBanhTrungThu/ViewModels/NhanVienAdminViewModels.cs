@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace WebBanhTrungThu.ViewModels
 {
     public class DonHangNhanVienTomTatViewModel
@@ -17,10 +19,21 @@ namespace WebBanhTrungThu.ViewModels
 
     public class NhanVienItemViewModel
     {
+        private static readonly Regex _mauHauToVaiTro = new(
+            @"\s*\((?:Chủ cửa hàng|Nhân viên Bán hàng|Nhân viên bán hàng|Thu ngân|ADMIN|NHAN_VIEN)\)\s*$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        public static string LamSachHoTen(string? hoTen)
+        {
+            if (string.IsNullOrWhiteSpace(hoTen)) return string.Empty;
+            return _mauHauToVaiTro.Replace(hoTen.Trim(), string.Empty).Trim();
+        }
+
         public int MaNv { get; set; }
         public int MaNd { get; set; }
         public string MaCodeNv { get; set; } = string.Empty;
         public string HoTen { get; set; } = string.Empty;
+        public string HoTenHienThi => LamSachHoTen(HoTen);
         public string Sdt { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string MaVt { get; set; } = "NHAN_VIEN";
@@ -37,6 +50,7 @@ namespace WebBanhTrungThu.ViewModels
 
         public int TongDonDaLap { get; set; }
         public int SoDonHopLe { get; set; }
+        public int SoCaTuanNay { get; set; }
         public decimal TongDoanhSo { get; set; }
         public List<DonHangNhanVienTomTatViewModel> DanhSachDonGanDay { get; set; } = new();
     }
@@ -70,7 +84,7 @@ namespace WebBanhTrungThu.ViewModels
         public string Email { get; set; } = string.Empty;
         public string MaVt { get; set; } = "NHAN_VIEN";
         public string ChiNhanh { get; set; } = "TP. Long Xuyên";
-        public string CaLamViec { get; set; } = "Toàn thời gian";
+        public string CaLamViec { get; set; } = "Xoay ca linh hoạt";
         public DateOnly? NgayVaoLam { get; set; }
         public string TrangThaiLamViec { get; set; } = "DANG_LAM_VIEC";
         public string? MatKhauKhoiTao { get; set; }

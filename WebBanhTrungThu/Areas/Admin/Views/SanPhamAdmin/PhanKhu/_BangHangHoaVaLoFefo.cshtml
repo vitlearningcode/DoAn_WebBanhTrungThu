@@ -8,9 +8,9 @@
 }
 
 <!-- BẢNG DANH SÁCH HÀNG HÓA, QUẢN LÝ LÔ FEFO & COMBO THÀNH PHẦN -->
-<div class="kv-card overflow-hidden">
+<div class="kv-card kv-table-card">
     <div class="table-responsive kv-table-scroll-box">
-        <table class="kv-table">
+        <table class="kv-table" data-kv-paginate="15" id="tblHangHoa">
             <thead>
                 <tr>
                     <th style="width: 34px;" class="text-center">
@@ -25,6 +25,7 @@
                     <th class="text-end">Giá vốn</th>
                     <th class="text-end">Tồn kho</th>
                     <th>Dự kiến hết hàng</th>
+                    <th class="text-end" style="width: 82px;">Thao tác</th>
                 </tr>
             </thead>
             <tbody id="tbodyDanhSachHangHoa">
@@ -104,15 +105,33 @@
                         </td>
                         <td>@item.TenNhomHang</td>
                         <td>@item.ThuongHieu</td>
-                        <td class="text-end fw-medium">@item.GiaBan.ToString("N0")</td>
-                        <td class="text-end text-muted">@item.GiaVon.ToString("N0")</td>
-                        <td class="text-end fw-medium @(item.TonKho <= 15 ? "text-danger" : "")">@item.TonKho.ToString("N0")</td>
-                        <td class="text-muted">@item.DuKienHetHang</td>
+                        <td class="kv-money fw-medium">@item.GiaBan.ToString("N0")</td>
+                        <td class="kv-money" style="color: #4B5563 !important;">@item.GiaVon.ToString("N0")</td>
+                        <td class="text-end fw-medium text-nowrap @(item.TonKho <= 15 ? "text-danger" : "")">@item.TonKho.ToString("N0")</td>
+                        <td class="text-muted text-nowrap">@item.DuKienHetHang</td>
+                        <td class="text-end text-nowrap" onclick="event.stopPropagation();">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <button type="button" class="kv-btn-icon-flat" title="Cập nhật"
+                                        data-item="@itemJson"
+                                        onclick="moModalSuaTuButton(this)">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <form asp-area="Admin" asp-controller="SanPhamAdmin" asp-action="XoaHangHoa" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xác nhận ngừng kinh doanh / xóa hàng hóa [@item.MaHang] @item.TenHang?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idGoc" value="@item.IdGoc" />
+                                    <input type="hidden" name="laCombo" value="@item.LaCombo.ToString().ToLower()" />
+                                    <button type="submit" class="kv-btn-icon-flat is-danger" title="Xóa hàng hóa">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
 
-                    <!-- DÒNG CHI TIẾT XỔ XUỐNG NGUYETCAT_ERP (EXPANDABLE ROW) -->
+                    <!-- DÒNG CHI TIẾT XỔ XUỐNG (EXPANDABLE ROW) -->
                     <tr id="detail-@item.KeyId" class="kv-detail-row" onclick="event.stopPropagation();">
-                        <td colspan="10" class="p-0">
+                        <td colspan="11" class="p-0">
                             <div class="kv-detail-box">
                                 <div class="d-flex flex-wrap flex-md-nowrap gap-4 align-items-start">
                                     <div style="width: 180px; min-width: 180px;" class="text-center">

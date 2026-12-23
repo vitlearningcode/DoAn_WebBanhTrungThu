@@ -57,6 +57,7 @@ namespace WebBanhTrungThu.ViewModels
         public string TenCa { get; set; } = string.Empty;
         public string KhungGio { get; set; } = string.Empty;
         public string MauHienThi { get; set; } = "blue";
+        public decimal HeSoLuong { get; set; } = 1.00m;
         public bool LapLaiHangTuan { get; set; }
         public string? GhiChu { get; set; }
     }
@@ -99,9 +100,32 @@ namespace WebBanhTrungThu.ViewModels
         public string? CheDoQuayLai { get; set; }
     }
 
+    public class NgayLeItemViewModel
+    {
+        public string Ngay { get; set; } = string.Empty;
+        public string TenNgayLe { get; set; } = string.Empty;
+    }
+
+    public class CauHinhNgayLamNghiViewModel
+    {
+        public List<int> NgayLamTrongTuan { get; set; } = new() { 1, 2, 3, 4, 5, 6, 0 };
+        public decimal HeSoCuoiTuan { get; set; } = 1.0m;
+        public decimal HeSoNgayLe { get; set; } = 2.0m;
+        public List<NgayLeItemViewModel> DanhSachNgayLe { get; set; } = new();
+    }
+
+    public class LuuNgayLamNghiRequest
+    {
+        public List<int>? NgayLamTrongTuan { get; set; }
+        public decimal HeSoCuoiTuan { get; set; } = 1.0m;
+        public decimal HeSoNgayLe { get; set; } = 2.0m;
+        public List<string>? NgayLeDates { get; set; }
+        public List<string>? NgayLeNames { get; set; }
+    }
+
     public class ThietLapNhanVienViewModel
     {
-        public string MucDangChon { get; set; } = "khoitao"; // khoitao | ca | luong | chamcong
+        public string MucDangChon { get; set; } = "khoitao"; // khoitao | ca | luong | ngaynghi | chamcong
         public int TongNhanVien { get; set; }
         public int SoNhanVienDangLam { get; set; }
         public int SoCaLamViec { get; set; }
@@ -111,6 +135,7 @@ namespace WebBanhTrungThu.ViewModels
         public int SoBangLuong { get; set; }
         public List<CaLamViecItemViewModel> DanhSachCa { get; set; } = new();
         public List<ThietLapLuongNvItemViewModel> DanhSachLuongNv { get; set; } = new();
+        public CauHinhNgayLamNghiViewModel CauHinhNgayLamNghi { get; set; } = new();
     }
 
     public class CaLamViecItemViewModel

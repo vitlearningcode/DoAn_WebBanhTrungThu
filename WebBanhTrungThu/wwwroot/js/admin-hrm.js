@@ -328,4 +328,35 @@
             }
         });
     });
+
+    // 10. Thêm / xóa dòng ngày lễ trong Thiết lập -> Ngày làm & Nghỉ
+    const btnThemNgayLe = document.getElementById("btnThemDongNgayLe");
+    const tbodyNgayLe = document.getElementById("tbodyNgayLe");
+    if (btnThemNgayLe && tbodyNgayLe) {
+        btnThemNgayLe.addEventListener("click", function () {
+            const tr = document.createElement("tr");
+            tr.innerHTML =
+                '<td class="ps-3">' +
+                    '<input type="text" name="NgayLeDates" class="form-control form-control-sm so-tien" placeholder="dd/MM hoặc dd/MM/yyyy" maxlength="10" required />' +
+                '</td>' +
+                '<td>' +
+                    '<input type="text" name="NgayLeNames" class="form-control form-control-sm" placeholder="VD: Ngày lễ cửa hàng" maxlength="100" required />' +
+                '</td>' +
+                '<td class="text-end pe-3">' +
+                    '<button type="button" class="kv-btn-icon-flat is-danger btn-xoa-dong-ngay-le" title="Xóa ngày lễ">' +
+                        '<i class="bi bi-trash3"></i>' +
+                    '</button>' +
+                '</td>';
+            tbodyNgayLe.appendChild(tr);
+            const inp = tr.querySelector('input[name="NgayLeDates"]');
+            if (inp) inp.focus();
+        });
+
+        tbodyNgayLe.addEventListener("click", function (e) {
+            const btn = e.target.closest(".btn-xoa-dong-ngay-le");
+            if (!btn) return;
+            const row = btn.closest("tr");
+            if (row) row.remove();
+        });
+    }
 })();

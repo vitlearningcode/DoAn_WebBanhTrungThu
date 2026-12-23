@@ -26,6 +26,7 @@
                 if (detail && detail.classList.contains('kv-detail-row')) detail.classList.remove('open');
             }
         });
+        if (window.kvRefreshPager) window.kvRefreshPager(null, true);
     };
 
     window.capNhatNhanLoaiXuat = function () {

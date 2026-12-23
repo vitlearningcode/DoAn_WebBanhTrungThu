@@ -1,8 +1,8 @@
 @model WebBanhTrungThu.ViewModels.NhapKhoAdminViewModel
 
-<div class="kv-card overflow-hidden">
+<div class="kv-card kv-table-card">
     <div class="table-responsive kv-table-scroll-box">
-        <table class="kv-table align-middle mb-0">
+        <table class="kv-table align-middle mb-0" data-kv-paginate="15" id="tblPhieuNhap">
             <thead>
                 <tr>
                     <th>Mã phiếu</th>
@@ -35,57 +35,57 @@
                             <div class="fw-semibold text-dark">@p.NhaCungCap</div>
                             <small class="text-muted">@p.ChiTietPhieuNhaps.Count dòng hàng • Người lập: @p.NguoiLap</small>
                         </td>
-                        <td class="text-end fw-bold so-tien">@p.TongPhaiTra.ToString("N0") đ</td>
-                        <td class="text-end text-success fw-medium so-tien">@p.DaThanhToan.ToString("N0") đ</td>
-                        <td class="text-end fw-bold so-tien @(conNo > 0 && p.TrangThai == "DA_NHAP_KHO" ? "text-danger" : "text-muted")">
-                            @conNo.ToString("N0") đ
+                        <td class="kv-money fw-semibold">@p.TongPhaiTra.ToString("N0")</td>
+                        <td class="kv-money">@p.DaThanhToan.ToString("N0")</td>
+                        <td class="kv-money fw-semibold" style="color: @(conNo > 0 && p.TrangThai == "DA_NHAP_KHO" ? "#C81E1E" : "#8C95A2") !important;">
+                            @conNo.ToString("N0")
                         </td>
                         <td class="text-center">
                             @if (p.TrangThaiThanhToan == "DA_THANH_TOAN")
                             {
-                                <span class="badge bg-success">Đã thanh toán</span>
+                                <span class="kv-pill-green">Đã thanh toán</span>
                             }
                             else if (p.TrangThaiThanhToan == "THANH_TOAN_MOT_PHAN")
                             {
-                                <span class="badge bg-warning text-dark">Trả một phần</span>
+                                <span class="kv-pill-amber">Trả một phần</span>
                             }
                             else
                             {
-                                <span class="badge bg-light text-danger border">Chưa thanh toán</span>
+                                <span class="kv-pill-red">Chưa thanh toán</span>
                             }
                         </td>
                         <td class="text-center">
                             @if (p.TrangThai == "DA_NHAP_KHO")
                             {
-                                <span class="badge" style="background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0;">Đã nhập kho</span>
+                                <span class="kv-pill-green">Đã nhập kho</span>
                             }
                             else if (p.TrangThai == "DA_HUY")
                             {
-                                <span class="badge" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA;">Đã hủy</span>
+                                <span class="kv-pill-red">Đã hủy</span>
                             }
                             else
                             {
-                                <span class="badge" style="background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A;">Phiếu tạm</span>
+                                <span class="kv-pill-amber">Phiếu tạm</span>
                             }
                         </td>
                         <td class="text-end text-nowrap" onclick="event.stopPropagation();">
                             <div class="d-inline-flex align-items-center gap-1">
                                 @if (p.TrangThai != "DA_HUY")
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 12px; flex-shrink: 0; white-space: nowrap;"
+                                    <button type="button" class="kv-btn-icon-flat" title="Sửa phiếu nhập"
                                             onclick="moModalSuaPhieuNhap(@p.MaPn)">
-                                        <i class="bi bi-pencil-square"></i> Sửa
+                                        <i class="bi bi-pencil-square"></i>
                                     </button>
                                 }
                                 @if (p.TrangThai == "DA_NHAP_KHO" && conNo > 0)
                                 {
-                                    <button type="button" class="btn-kv-green py-1 px-2" style="font-size: 12px; flex-shrink: 0; white-space: nowrap;"
+                                    <button type="button" class="kv-btn-icon-flat is-success" title="Thanh toán NCC"
                                             data-mapn="@p.MaPn"
                                             data-sophieu="@p.SoPhieuNhap"
                                             data-ncc="@p.NhaCungCap"
                                             data-conno="@Math.Round(conNo, 0)"
                                             onclick="moModalThanhToanTuButton(this)">
-                                        <i class="bi bi-cash-coin"></i> Thanh toán
+                                        <i class="bi bi-cash-coin"></i>
                                     </button>
                                 }
                             </div>

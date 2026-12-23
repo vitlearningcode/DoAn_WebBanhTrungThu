@@ -59,6 +59,17 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             var donTheoNhanVien = dsDonLap.ToLookup(d => d.MaNdLap!.Value);
 
+            var homNay = LayNgayHienTai();
+            int buTruThuHai = ((int)homNay.DayOfWeek + 6) % 7;
+            var dauTuanHienTai = homNay.AddDays(-buTruThuHai);
+            var cuoiTuanHienTai = dauTuanHienTai.AddDays(6);
+            var soCaTuanNayTheoNv = await _db.LichLamViecs
+                .AsNoTracking()
+                .Where(l => l.NgayLam >= dauTuanHienTai && l.NgayLam <= cuoiTuanHienTai)
+                .GroupBy(l => l.MaNv)
+                .Select(g => new { g.Key, Dem = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Dem);
+
             var tatCaNhanVien = dsHoSo.Select(h =>
             {
                 var nd = h.MaNdNavigation;
@@ -92,6 +103,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     NgayTao = nd?.NgayTao ?? DateTime.Now,
                     TongDonDaLap = cacDon.Count,
                     SoDonHopLe = donHopLe.Count,
+                    SoCaTuanNay = soCaTuanNayTheoNv.TryGetValue(h.MaNv, out var demCa) ? demCa : 0,
                     TongDoanhSo = Math.Round(donHopLe.Sum(d => d.TongThanhToanCuoi), 0),
                     DanhSachDonGanDay = cacDon.Take(50).Select(d => new DonHangNhanVienTomTatViewModel
                     {
@@ -222,7 +234,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             string chucVuChuan = maVtChuan == "ADMIN" ? "Chủ cửa hàng" : "Nhân viên Bán hàng";
             string chiNhanh = ChuanHoaChuoi(req.ChiNhanh, "TP. Long Xuyên");
             if (chiNhanh.Length > 150) chiNhanh = chiNhanh[..150];
-            string caLamViec = ChuanHoaChuoi(req.CaLamViec, "Toàn thời gian");
+            string caLamViec = string.IsNullOrWhiteSpace(req.CaLamViec) ? "Xoay ca linh hoạt" : req.CaLamViec.Trim();
             if (caLamViec.Length > 100) caLamViec = caLamViec[..100];
             string trangThaiLv = string.Equals(req.TrangThaiLamViec?.Trim(), "TAM_KHOA", StringComparison.OrdinalIgnoreCase)
                 ? "TAM_KHOA"
@@ -293,7 +305,9 @@ namespace WebBanhTrungThu.Services.QuanTri
                     hs.MaCodeNv = maCode;
                     hs.ChucVu = chucVuChuan;
                     hs.ChiNhanh = chiNhanh;
-                    hs.CaLamViec = caLamViec;
+                    hs.CaLamViec = string.IsNullOrWhiteSpace(req.CaLamViec)
+                        ? (string.IsNullOrWhiteSpace(hs.CaLamViec) ? "Xoay ca linh hoạt" : hs.CaLamViec)
+                        : caLamViec;
                     hs.NgayVaoLam = ngayVaoLam;
                     hs.TrangThaiLamViec = trangThaiLv;
                     hs.GhiChu = ghiChu;

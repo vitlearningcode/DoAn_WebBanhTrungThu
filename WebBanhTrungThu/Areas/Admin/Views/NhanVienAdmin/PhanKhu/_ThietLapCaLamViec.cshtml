@@ -46,17 +46,17 @@
                             <td class="text-center">
                                 @if (ca.DangHoatDong)
                                 {
-                                    <span class="kv-status-pill is-active"><i class="bi bi-check-circle-fill"></i> Hoạt động</span>
+                                    <span class="kv-pill-green">Hoạt động</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary-subtle text-secondary border">Tạm ngừng</span>
+                                    <span class="kv-pill-gray">Tạm ngừng</span>
                                 }
                             </td>
                             <td class="text-end pe-3">
                                 <div class="d-inline-flex gap-1">
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-primary py-1 px-2 btn-sua-ca"
+                                            class="kv-btn-icon-flat btn-sua-ca"
                                             data-ma-ca="@ca.MaCa"
                                             data-ten-ca="@ca.TenCa"
                                             data-gio-bd="@ca.GioBatDau"
@@ -72,7 +72,7 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="maCa" value="@ca.MaCa" />
                                         <button type="submit"
-                                                class="btn btn-sm @(ca.DangHoatDong ? "btn-outline-secondary" : "btn-outline-success") py-1 px-2"
+                                                class="kv-btn-icon-flat @(ca.DangHoatDong ? "" : "is-success")"
                                                 title="@(ca.DangHoatDong ? "Tạm ngừng ca" : "Kích hoạt lại ca")">
                                             <i class="bi @(ca.DangHoatDong ? "bi-pause-circle" : "bi-play-circle")"></i>
                                         </button>

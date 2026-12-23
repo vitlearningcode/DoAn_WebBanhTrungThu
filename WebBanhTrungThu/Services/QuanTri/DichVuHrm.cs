@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using WebBanhTrungThu.Data;
@@ -11,6 +12,14 @@ namespace WebBanhTrungThu.Services.QuanTri
 {
     public class DichVuHrm : DichVuCoSo, IDichVuHrm
     {
+        private const string KHOA_CAU_HINH_NGAY_LAM_NGHI = "CAU_HINH_NGAY_LAM_NGHI";
+
+        private static readonly JsonSerializerOptions _jsonOpts = new()
+        {
+            PropertyNameCaseInsensitive = true,
+            WriteIndented = false
+        };
+
         private static readonly HashSet<string> _mauHopLe = new(StringComparer.OrdinalIgnoreCase)
         {
             "blue", "green", "amber", "purple"
@@ -96,6 +105,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             }
 
             var lichTheoNv = dsLichTuan.ToLookup(l => l.MaNv);
+            var cfgNgay = await LayCauHinhNgayLamNghiAsync();
             var dongTheoNhanVien = new List<DongLichNhanVienViewModel>();
             decimal tongLuongTuan = 0m;
 
@@ -115,7 +125,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 decimal luongDuKien = 0m;
                 if (tll != null)
                 {
-                    luongDuKien = TinhLuongDuKienTuan(tll, cacLichCuaNv);
+                    luongDuKien = TinhLuongDuKienTuan(tll, cacLichCuaNv, cfgNgay);
                 }
 
                 tongLuongTuan += luongDuKien;
@@ -123,7 +133,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 {
                     MaNv = nv.MaNv,
                     MaCodeNv = nv.MaCodeNv,
-                    HoTen = nv.MaNdNavigation?.HoTen ?? nv.MaCodeNv,
+                    HoTen = NhanVienItemViewModel.LamSachHoTen(nv.MaNdNavigation?.HoTen ?? nv.MaCodeNv),
                     ChucVu = nv.ChucVu,
                     DaThietLapLuong = tll != null,
                     LoaiLuong = tll?.LoaiLuong ?? string.Empty,
@@ -196,7 +206,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 {
                     MaNv = n.MaNv,
                     MaCodeNv = n.MaCodeNv,
-                    HoTen = n.MaNdNavigation?.HoTen ?? n.MaCodeNv,
+                    HoTen = NhanVienItemViewModel.LamSachHoTen(n.MaNdNavigation?.HoTen ?? n.MaCodeNv),
                     ChucVu = n.ChucVu
                 }).ToList(),
                 DongTheoNhanVien = dongTheoNhanVien,
@@ -415,10 +425,330 @@ namespace WebBanhTrungThu.Services.QuanTri
             return (ms.ToArray(), tenFile);
         }
 
+        public async Task<(byte[] NoiDung, string TenFile)> TaiMauImportLichLamViecAsync()
+        {
+            var homNay = LayNgayHienTai();
+            var dauTuan = LayThuHaiCuaTuan(homNay);
+
+            var dsNvMau = await _db.HoSoNhanViens
+                .AsNoTracking()
+                .Include(h => h.MaNdNavigation)
+                .Where(h => h.TrangThaiLamViec == "DANG_LAM_VIEC" && h.MaNdNavigation.TrangThai)
+                .OrderBy(h => h.MaCodeNv)
+                .Select(h => h.MaCodeNv)
+                .ToListAsync();
+
+            var dsCaMau = await _db.CaLamViecs
+                .AsNoTracking()
+                .Where(c => c.DangHoatDong)
+                .OrderBy(c => c.GioBatDau)
+                .Select(c => c.TenCa)
+                .ToListAsync();
+
+            string nvMau1 = dsNvMau.Contains("NV002", StringComparer.OrdinalIgnoreCase)
+                ? "NV002"
+                : (dsNvMau.Count > 1 ? dsNvMau[1] : (dsNvMau.FirstOrDefault() ?? "NV002"));
+            string nvMau2 = dsNvMau.Contains("NV003", StringComparer.OrdinalIgnoreCase)
+                ? "NV003"
+                : (dsNvMau.Count > 2 ? dsNvMau[2] : (dsNvMau.FirstOrDefault() ?? "NV003"));
+            string caMau1 = dsCaMau.FirstOrDefault() ?? "Ca sáng";
+            string caMau2 = dsCaMau.Count > 1 ? dsCaMau[1] : caMau1;
+
+            using var wb = new XLWorkbook();
+            var ws = wb.Worksheets.Add("MauImportLich");
+
+            string[] headers = { "MaCodeNv", "NgayLam (dd/MM/yyyy)", "TenCa", "GhiChu" };
+            for (int c = 0; c < headers.Length; c++)
+            {
+                ws.Cell(1, c + 1).Value = headers[c];
+            }
+
+            var headerRange = ws.Range(1, 1, 1, 4);
+            headerRange.Style.Font.Bold = true;
+            headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#0070F4");
+            headerRange.Style.Font.FontColor = XLColor.White;
+            headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            ws.Cell(2, 1).Value = nvMau1;
+            ws.Cell(2, 2).Value = dauTuan.ToString("dd/MM/yyyy");
+            ws.Cell(2, 3).Value = caMau1;
+            ws.Cell(2, 4).Value = "Trực quầy POS buổi sáng";
+
+            ws.Cell(3, 1).Value = nvMau2;
+            ws.Cell(3, 2).Value = dauTuan.AddDays(1).ToString("dd/MM/yyyy");
+            ws.Cell(3, 3).Value = caMau2;
+            ws.Cell(3, 4).Value = "Hỗ trợ đóng gói đơn hàng";
+
+            ws.Range(1, 1, 3, 4).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            ws.Range(1, 1, 3, 4).Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+            ws.Columns().AdjustToContents();
+
+            using var ms = new MemoryStream();
+            wb.SaveAs(ms);
+            return (ms.ToArray(), "Mau_Import_LichLamViec.xlsx");
+        }
+
+        public async Task<(bool Ok, string ThongBao, int SoDaNhap, int SoBoQua)> ImportExcelLichLamViecAsync(
+            Stream fileStream,
+            int? maNdLap)
+        {
+            XLWorkbook wb;
+            try
+            {
+                wb = new XLWorkbook(fileStream);
+            }
+            catch
+            {
+                return (false, "Không thể đọc file Excel. Vui lòng sử dụng đúng file mẫu .xlsx.", 0, 0);
+            }
+
+            using (wb)
+            {
+                var ws = wb.Worksheets.FirstOrDefault();
+                if (ws == null)
+                {
+                    return (false, "File Excel không có trang tính dữ liệu nào.", 0, 0);
+                }
+
+                var lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
+                if (lastRow < 2)
+                {
+                    return (false, "File Excel chưa có dòng dữ liệu lịch làm việc nào.", 0, 0);
+                }
+
+                var mapNv = await _db.HoSoNhanViens
+                    .AsNoTracking()
+                    .Include(h => h.MaNdNavigation)
+                    .Where(h => h.TrangThaiLamViec == "DANG_LAM_VIEC" && h.MaNdNavigation.TrangThai)
+                    .ToDictionaryAsync(h => h.MaCodeNv.Trim().ToUpperInvariant(), h => h.MaNv);
+
+                var mapCa = await _db.CaLamViecs
+                    .AsNoTracking()
+                    .Where(c => c.DangHoatDong)
+                    .ToDictionaryAsync(c => c.TenCa.Trim().ToUpperInvariant(), c => c.MaCa);
+
+                var dsUngVien = new List<(int MaNv, int MaCa, DateOnly NgayLam, string? GhiChu)>();
+                int soBoQua = 0;
+
+                for (int r = 2; r <= lastRow; r++)
+                {
+                    string maCode = ws.Cell(r, 1).GetString().Trim().ToUpperInvariant();
+                    string tenCa = ws.Cell(r, 3).GetString().Trim().ToUpperInvariant();
+                    string ghiChuRaw = ws.Cell(r, 4).GetString().Trim();
+                    var cellNgay = ws.Cell(r, 2);
+
+                    if (string.IsNullOrWhiteSpace(maCode) && string.IsNullOrWhiteSpace(tenCa) && cellNgay.IsEmpty())
+                    {
+                        continue;
+                    }
+
+                    if (!mapNv.TryGetValue(maCode, out int maNv) || !mapCa.TryGetValue(tenCa, out int maCa))
+                    {
+                        soBoQua++;
+                        continue;
+                    }
+
+                    DateOnly ngayLam;
+                    bool ngayHopLe = false;
+                    if (cellNgay.DataType == XLDataType.DateTime)
+                    {
+                        ngayLam = DateOnly.FromDateTime(cellNgay.GetDateTime());
+                        ngayHopLe = true;
+                    }
+                    else
+                    {
+                        string ngayText = cellNgay.GetString().Trim();
+                        string[] fmts = { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" };
+                        ngayHopLe = DateOnly.TryParseExact(ngayText, fmts, CultureInfo.InvariantCulture, DateTimeStyles.None, out ngayLam);
+                        if (!ngayHopLe && double.TryParse(ngayText, NumberStyles.Any, CultureInfo.InvariantCulture, out double oaDate) && oaDate > 1000)
+                        {
+                            try
+                            {
+                                ngayLam = DateOnly.FromDateTime(DateTime.FromOADate(oaDate));
+                                ngayHopLe = true;
+                            }
+                            catch
+                            {
+                                ngayHopLe = false;
+                            }
+                        }
+                    }
+
+                    if (!ngayHopLe)
+                    {
+                        soBoQua++;
+                        continue;
+                    }
+
+                    string? ghiChu = string.IsNullOrWhiteSpace(ghiChuRaw) ? null : ghiChuRaw;
+                    if (ghiChu != null && ghiChu.Length > 300) ghiChu = ghiChu[..300];
+                    dsUngVien.Add((maNv, maCa, ngayLam, ghiChu));
+                }
+
+                if (dsUngVien.Count == 0)
+                {
+                    return (true, $"Đã nhập 0 ca, bỏ qua {soBoQua} dòng trùng/không hợp lệ.", 0, soBoQua);
+                }
+
+                int soDaNhap = 0;
+                await ThucThiTrongGiaoDichAsync(async () =>
+                {
+                    var dsNgayCan = dsUngVien.Select(x => x.NgayLam).Distinct().ToList();
+                    var dsNvCan = dsUngVien.Select(x => x.MaNv).Distinct().ToList();
+                    var daCoDb = await _db.LichLamViecs
+                        .AsNoTracking()
+                        .Where(l => dsNvCan.Contains(l.MaNv) && dsNgayCan.Contains(l.NgayLam))
+                        .Select(l => new { l.MaNv, l.MaCa, l.NgayLam })
+                        .ToListAsync();
+
+                    var setDaCo = daCoDb.Select(x => (x.MaNv, x.MaCa, x.NgayLam)).ToHashSet();
+                    var now = LayThoiGianHeThong();
+                    var dsThem = new List<LichLamViec>();
+
+                    foreach (var item in dsUngVien)
+                    {
+                        var key = (item.MaNv, item.MaCa, item.NgayLam);
+                        if (setDaCo.Contains(key))
+                        {
+                            soBoQua++;
+                            continue;
+                        }
+
+                        setDaCo.Add(key);
+                        dsThem.Add(new LichLamViec
+                        {
+                            MaNv = item.MaNv,
+                            MaCa = item.MaCa,
+                            NgayLam = item.NgayLam,
+                            LapLaiHangTuan = false,
+                            GhiChu = item.GhiChu,
+                            MaNdLap = maNdLap,
+                            NgayTao = now
+                        });
+                    }
+
+                    if (dsThem.Count > 0)
+                    {
+                        _db.LichLamViecs.AddRange(dsThem);
+                        await _db.SaveChangesAsync();
+                        soDaNhap = dsThem.Count;
+                    }
+                });
+
+                return (true, $"Đã nhập {soDaNhap} ca, bỏ qua {soBoQua} dòng trùng/không hợp lệ.", soDaNhap, soBoQua);
+            }
+        }
+
+        public async Task<CauHinhNgayLamNghiViewModel> LayCauHinhNgayLamNghiAsync()
+        {
+            var banGhi = await _db.CauHinhHeThongs
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.KhoaCauHinh == KHOA_CAU_HINH_NGAY_LAM_NGHI);
+
+            if (banGhi != null && !string.IsNullOrWhiteSpace(banGhi.GiaTriJson))
+            {
+                try
+                {
+                    var cfg = JsonSerializer.Deserialize<CauHinhNgayLamNghiViewModel>(banGhi.GiaTriJson, _jsonOpts);
+                    if (cfg != null)
+                    {
+                        cfg.NgayLamTrongTuan ??= new List<int> { 1, 2, 3, 4, 5, 6, 0 };
+                        cfg.DanhSachNgayLe ??= new List<NgayLeItemViewModel>();
+                        if (cfg.HeSoCuoiTuan < 0.5m || cfg.HeSoCuoiTuan > 10m) cfg.HeSoCuoiTuan = 1.0m;
+                        if (cfg.HeSoNgayLe < 0.5m || cfg.HeSoNgayLe > 10m) cfg.HeSoNgayLe = 2.0m;
+                        return cfg;
+                    }
+                }
+                catch
+                {
+                    // Fallback về mặc định nếu JSON cũ lỗi
+                }
+            }
+
+            return TaoCauHinhNgayLamNghiMacDinh();
+        }
+
+        public async Task<(bool Ok, string ThongBao)> LuuCauHinhNgayLamNghiAsync(
+            LuuNgayLamNghiRequest req,
+            int? maNdCapNhat)
+        {
+            if (req.HeSoCuoiTuan < 0.5m || req.HeSoCuoiTuan > 10m)
+            {
+                return (false, "Hệ số lương cuối tuần phải từ 0.5 đến 10.");
+            }
+            if (req.HeSoNgayLe < 0.5m || req.HeSoNgayLe > 10m)
+            {
+                return (false, "Hệ số lương ngày lễ phải từ 0.5 đến 10.");
+            }
+
+            var ngayLam = (req.NgayLamTrongTuan ?? new List<int>())
+                .Where(d => d >= 0 && d <= 6)
+                .Distinct()
+                .ToList();
+
+            var dsNgayLe = new List<NgayLeItemViewModel>();
+            int countDates = req.NgayLeDates?.Count ?? 0;
+            int countNames = req.NgayLeNames?.Count ?? 0;
+            int maxLen = Math.Max(countDates, countNames);
+            var setNgay = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < maxLen; i++)
+            {
+                string rawNgay = i < countDates ? ChuanHoaChuoi(req.NgayLeDates![i]) : string.Empty;
+                string rawTen = i < countNames ? ChuanHoaChuoi(req.NgayLeNames![i]) : string.Empty;
+                if (string.IsNullOrWhiteSpace(rawNgay) && string.IsNullOrWhiteSpace(rawTen)) continue;
+
+                string? ngayChuan = ChuanHoaChuoiNgayLe(rawNgay);
+                if (ngayChuan == null)
+                {
+                    return (false, $"Ngày lễ \"{rawNgay}\" không hợp lệ. Vui lòng nhập theo định dạng dd/MM hoặc dd/MM/yyyy.");
+                }
+                if (!setNgay.Add(ngayChuan)) continue;
+
+                dsNgayLe.Add(new NgayLeItemViewModel
+                {
+                    Ngay = ngayChuan,
+                    TenNgayLe = string.IsNullOrWhiteSpace(rawTen) ? "Ngày nghỉ lễ" : (rawTen.Length > 100 ? rawTen[..100] : rawTen)
+                });
+            }
+
+            var cfg = new CauHinhNgayLamNghiViewModel
+            {
+                NgayLamTrongTuan = ngayLam,
+                HeSoCuoiTuan = Math.Round(req.HeSoCuoiTuan, 2),
+                HeSoNgayLe = Math.Round(req.HeSoNgayLe, 2),
+                DanhSachNgayLe = dsNgayLe
+            };
+
+            string json = JsonSerializer.Serialize(cfg, _jsonOpts);
+            var now = LayThoiGianHeThong();
+            var banGhi = await _db.CauHinhHeThongs.FirstOrDefaultAsync(c => c.KhoaCauHinh == KHOA_CAU_HINH_NGAY_LAM_NGHI);
+            if (banGhi == null)
+            {
+                _db.CauHinhHeThongs.Add(new CauHinhHeThong
+                {
+                    KhoaCauHinh = KHOA_CAU_HINH_NGAY_LAM_NGHI,
+                    GiaTriJson = json,
+                    MoTa = "Cấu hình ngày làm việc trong tuần, hệ số cuối tuần/ngày lễ và danh sách ngày lễ HRM",
+                    NgayCapNhat = now,
+                    MaNdCapNhat = maNdCapNhat
+                });
+            }
+            else
+            {
+                banGhi.GiaTriJson = json;
+                banGhi.NgayCapNhat = now;
+                banGhi.MaNdCapNhat = maNdCapNhat;
+            }
+
+            await _db.SaveChangesAsync();
+            return (true, "Đã lưu cấu hình ngày làm việc & ngày lễ thành công.");
+        }
+
         public async Task<ThietLapNhanVienViewModel> XayDungTrangThietLapAsync(string muc = "khoitao")
         {
             string mucChuan = (muc ?? "khoitao").Trim().ToLowerInvariant();
-            if (mucChuan != "khoitao" && mucChuan != "ca" && mucChuan != "luong" && mucChuan != "chamcong")
+            if (mucChuan != "khoitao" && mucChuan != "ca" && mucChuan != "luong" && mucChuan != "ngaynghi" && mucChuan != "chamcong")
             {
                 mucChuan = "khoitao";
             }
@@ -458,6 +788,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .CountAsync();
 
             var soBangLuong = await _db.BangLuongs.AsNoTracking().CountAsync();
+            var cfgNgay = await LayCauHinhNgayLamNghiAsync();
 
             return new ThietLapNhanVienViewModel
             {
@@ -469,6 +800,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 SoNhanVienCoLichTuanNay = soNvCoLichTuanNay,
                 SoNhanVienDaThietLapLuong = dsHoSoHoatDong.Count(h => h.ThietLapLuongNv != null),
                 SoBangLuong = soBangLuong,
+                CauHinhNgayLamNghi = cfgNgay,
                 DanhSachCa = dsCa.Select(c => new CaLamViecItemViewModel
                 {
                     MaCa = c.MaCa,
@@ -488,7 +820,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     {
                         MaNv = h.MaNv,
                         MaCodeNv = h.MaCodeNv,
-                        HoTen = h.MaNdNavigation?.HoTen ?? h.MaCodeNv,
+                        HoTen = NhanVienItemViewModel.LamSachHoTen(h.MaNdNavigation?.HoTen ?? h.MaCodeNv),
                         ChucVu = h.ChucVu,
                         ChiNhanh = h.ChiNhanh,
                         DaThietLap = tll != null,
@@ -1206,7 +1538,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     MaBl = ct.MaBl,
                     MaNv = ct.MaNv,
                     MaCodeNv = ct.MaNvNavigation?.MaCodeNv ?? string.Empty,
-                    HoTen = ct.MaNvNavigation?.MaNdNavigation?.HoTen ?? ct.MaNvNavigation?.MaCodeNv ?? string.Empty,
+                    HoTen = NhanVienItemViewModel.LamSachHoTen(ct.MaNvNavigation?.MaNdNavigation?.HoTen ?? ct.MaNvNavigation?.MaCodeNv ?? string.Empty),
                     ChucVu = ct.MaNvNavigation?.ChucVu ?? string.Empty,
                     ChiNhanh = ct.MaNvNavigation?.ChiNhanh ?? string.Empty,
                     LoaiLuong = ct.MaNvNavigation?.ThietLapLuongNv?.LoaiLuong ?? string.Empty,
@@ -1285,6 +1617,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .ToDictionary(g => g.Key, g => g.Sum(x => x.TongThanhToanCuoi));
 
             int soNgayTrongKy = denNgay.DayNumber - tuNgay.DayNumber + 1;
+            var cfgNgay = await LayCauHinhNgayLamNghiAsync();
             var ketQua = new List<KetQuaTinhLuongNv>();
 
             foreach (var nv in dsNv)
@@ -1308,11 +1641,11 @@ namespace WebBanhTrungThu.Services.QuanTri
                 {
                     luongCoBan = (tll.LoaiLuong ?? "THEO_CA").ToUpperInvariant() switch
                     {
-                        "THEO_GIO" => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.SoGioCong * l.MaCaNavigation.HeSoLuong), 0),
+                        "THEO_GIO" => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.SoGioCong * l.MaCaNavigation.HeSoLuong * TinhHeSoNgay(l.NgayLam, cfgNgay)), 0),
                         "CO_DINH" => soNgayTrongKy >= 26
                             ? Math.Round(tll.MucLuong, 0)
                             : Math.Round(tll.MucLuong * soNgayTrongKy / 30m, 0),
-                        _ => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.HeSoLuong), 0)
+                        _ => Math.Round(cacLich.Sum(l => tll.MucLuong * l.MaCaNavigation.HeSoLuong * TinhHeSoNgay(l.NgayLam, cfgNgay)), 0)
                     };
                     tienHoaHong = Math.Round(doanhSoPos * (tll.PhanTramHoaHongPos / 100m), 0);
                     phuCap = Math.Round(tll.PhuCap, 0);
@@ -1364,26 +1697,81 @@ namespace WebBanhTrungThu.Services.QuanTri
                 MaLich = l.MaLich,
                 MaNv = l.MaNv,
                 MaCodeNv = l.MaNvNavigation?.MaCodeNv ?? string.Empty,
-                HoTenNv = l.MaNvNavigation?.MaNdNavigation?.HoTen ?? l.MaNvNavigation?.MaCodeNv ?? string.Empty,
+                HoTenNv = NhanVienItemViewModel.LamSachHoTen(l.MaNvNavigation?.MaNdNavigation?.HoTen ?? l.MaNvNavigation?.MaCodeNv ?? string.Empty),
                 MaCa = l.MaCa,
                 TenCa = l.MaCaNavigation?.TenCa ?? string.Empty,
                 KhungGio = l.MaCaNavigation != null
                     ? $"{l.MaCaNavigation.GioBatDau:HH\\:mm} - {l.MaCaNavigation.GioKetThuc:HH\\:mm}"
                     : string.Empty,
                 MauHienThi = ChuanHoaMau(l.MaCaNavigation?.MauHienThi),
+                HeSoLuong = l.MaCaNavigation?.HeSoLuong ?? 1.00m,
                 LapLaiHangTuan = l.LapLaiHangTuan,
                 GhiChu = l.GhiChu
             };
         }
 
-        private static decimal TinhLuongDuKienTuan(ThietLapLuongNv tll, List<LichLamViec> dsLich)
+        private static decimal TinhLuongDuKienTuan(
+            ThietLapLuongNv tll,
+            List<LichLamViec> dsLich,
+            CauHinhNgayLamNghiViewModel cfgNgay)
         {
             return tll.LoaiLuong.ToUpperInvariant() switch
             {
                 "CO_DINH" => Math.Round(tll.MucLuong / 4m, 0),
-                "THEO_GIO" => Math.Round(dsLich.Sum(l => tll.MucLuong * l.MaCaNavigation.SoGioCong * l.MaCaNavigation.HeSoLuong), 0),
-                _ => Math.Round(dsLich.Sum(l => tll.MucLuong * l.MaCaNavigation.HeSoLuong), 0)
+                "THEO_GIO" => Math.Round(dsLich.Sum(l => tll.MucLuong * l.MaCaNavigation.SoGioCong * l.MaCaNavigation.HeSoLuong * TinhHeSoNgay(l.NgayLam, cfgNgay)), 0),
+                _ => Math.Round(dsLich.Sum(l => tll.MucLuong * l.MaCaNavigation.HeSoLuong * TinhHeSoNgay(l.NgayLam, cfgNgay)), 0)
             };
+        }
+
+        private static decimal TinhHeSoNgay(DateOnly ngay, CauHinhNgayLamNghiViewModel cfg)
+        {
+            string ddMm = ngay.ToString("dd'/'MM", CultureInfo.InvariantCulture);
+            string ddMmYyyy = ngay.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
+            if (cfg.DanhSachNgayLe.Any(x =>
+                string.Equals(x.Ngay, ddMmYyyy, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.Ngay, ddMm, StringComparison.OrdinalIgnoreCase)))
+            {
+                return cfg.HeSoNgayLe;
+            }
+
+            if (ngay.DayOfWeek == DayOfWeek.Saturday || ngay.DayOfWeek == DayOfWeek.Sunday)
+            {
+                return cfg.HeSoCuoiTuan;
+            }
+
+            return 1.0m;
+        }
+
+        private static CauHinhNgayLamNghiViewModel TaoCauHinhNgayLamNghiMacDinh()
+        {
+            return new CauHinhNgayLamNghiViewModel
+            {
+                NgayLamTrongTuan = new List<int> { 1, 2, 3, 4, 5, 6, 0 },
+                HeSoCuoiTuan = 1.0m,
+                HeSoNgayLe = 2.0m,
+                DanhSachNgayLe = new List<NgayLeItemViewModel>
+                {
+                    new() { Ngay = "01/01", TenNgayLe = "Tết Dương lịch" },
+                    new() { Ngay = "30/04", TenNgayLe = "Giải phóng miền Nam" },
+                    new() { Ngay = "01/05", TenNgayLe = "Quốc tế Lao động" },
+                    new() { Ngay = "02/09", TenNgayLe = "Quốc khánh" },
+                    new() { Ngay = "25/09/2026", TenNgayLe = "Tết Trung Thu" }
+                }
+            };
+        }
+
+        private static string? ChuanHoaChuoiNgayLe(string? raw)
+        {
+            string s = (raw ?? string.Empty).Trim();
+            if (DateOnly.TryParseExact(s, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fullDate))
+            {
+                return fullDate.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
+            }
+            if (DateOnly.TryParseExact($"{s}/2024", new[] { "dd/MM/yyyy", "d/M/yyyy", "dd-MM/yyyy", "d-M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var shortDate))
+            {
+                return shortDate.ToString("dd'/'MM", CultureInfo.InvariantCulture);
+            }
+            return null;
         }
     }
 }

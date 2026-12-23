@@ -1,3 +1,12 @@
+@{
+    var _kvCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var _kvAct = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool _isScrollablePage = _kvCtrl == "Dashboard"
+        || _kvCtrl == "CaiDatAdmin"
+        || (_kvCtrl == "NhanVienAdmin" && _kvAct == "ThietLap")
+        || (_kvCtrl == "DonHangAdmin" && _kvAct == "ChiTiet")
+        || (ViewData["KvPageScrollable"] as bool? == true);
+}
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -12,12 +21,11 @@
     <link rel="stylesheet" href="~/css/admin-layout.css" asp-append-version="true" />
 
     <script>
-        // Chặn đứng 100% vòng lặp vô tận onerror trên mọi thẻ <img> trong phân khu Admin bằng SVG Data URI nội tuyến
         window.KV_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">' +
-            '<rect width="80" height="80" rx="6" fill="#F3F4F6"/>' +
-            '<circle cx="40" cy="36" r="16" fill="#0070F4" opacity="0.18"/>' +
-            '<text x="40" y="64" font-family="sans-serif" font-size="9" fill="#6B7280" text-anchor="middle">Nguyệt Cát</text>' +
+            '<rect width="80" height="80" rx="6" fill="#F2F4F7"/>' +
+            '<circle cx="40" cy="36" r="16" fill="#0070F4" opacity="0.16"/>' +
+            '<text x="40" y="64" font-family="sans-serif" font-size="9" fill="#8C95A2" text-anchor="middle">Nguyệt Cát</text>' +
             '</svg>'
         );
 
@@ -43,38 +51,39 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="kv-admin-body">
-    <!-- THANH ĐIỀU HƯỚNG TOPBAR & NAVBAR NGUYETCAT_ERP -->
     @await Html.PartialAsync("~/Areas/Admin/Views/Shared/ThanhPhan/_ThanhDieuHuongQuanTri.cshtml")
 
-    <!-- NỘI DUNG CHÍNH -->
-    <main class="kv-page-container">
-        @if (TempData["ThongBaoAdmin"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show py-2 px-3 mb-3 border-0 shadow-sm d-flex align-items-center justify-content-between"
-                 style="background: #ECFDF5; color: #065F46; border-left: 4px solid #10B981 !important; font-size: 13.5px;">
-                <div>
-                    <i class="bi bi-check-circle-fill me-2 text-success"></i>@TempData["ThongBaoAdmin"]
+    <main class="kv-app-main">
+        <div class="kv-page-container @(_isScrollablePage ? "kv-page-scrollable" : "")">
+            @if (TempData["ThongBaoAdmin"] != null)
+            {
+                <div class="alert alert-dismissible fade show py-2 px-3 mb-2 border-0 d-flex align-items-center justify-content-between flex-shrink-0"
+                     style="background: #E3F7EC; color: #0F8A43; border-radius: 8px; font-size: 13px;">
+                    <div>
+                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["ThongBaoAdmin"]
+                    </div>
+                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
                 </div>
-                <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-            </div>
-        }
+            }
 
-        @if (TempData["LoiAdmin"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show py-2 px-3 mb-3 border-0 shadow-sm d-flex align-items-center justify-content-between"
-                 style="background: #FEF2F2; color: #991B1B; border-left: 4px solid #DC2626 !important; font-size: 13.5px;">
-                <div>
-                    <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>@TempData["LoiAdmin"]
+            @if (TempData["LoiAdmin"] != null)
+            {
+                <div class="alert alert-dismissible fade show py-2 px-3 mb-2 border-0 d-flex align-items-center justify-content-between flex-shrink-0"
+                     style="background: #FEECEB; color: #C81E1E; border-radius: 8px; font-size: 13px;">
+                    <div>
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["LoiAdmin"]
+                    </div>
+                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
                 </div>
-                <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
-            </div>
-        }
+            }
 
-        @RenderBody()
+            @RenderBody()
+        </div>
     </main>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/admin-table-pager.js" asp-append-version="true"></script>
     <script>
         function toggleKvDetailRow(rowId, masterTr) {
             const detailRow = document.getElementById(rowId);

@@ -5,13 +5,10 @@
 }
 
 <div class="kv-settings-layout">
-    <!-- Sidebar trái 240px sticky -->
     <aside class="kv-settings-sidebar">
         <div class="kv-settings-sidebar-heading">
-            <h1 class="kv-page-heading mb-1" style="font-size: 18px;">
-                <i class="bi bi-sliders text-primary me-1"></i>Thiết lập nhân viên
-            </h1>
-            <p class="text-muted mb-0" style="font-size: 12px;">Cấu hình ca làm, lương &amp; hoa hồng</p>
+            <h1 class="kv-page-heading mb-1" style="font-size: 17px;">Thiết lập nhân viên</h1>
+            <p class="text-muted mb-0" style="font-size: 12px;">Cấu hình ca làm, lương &amp; ngày nghỉ</p>
         </div>
 
         <nav class="kv-settings-nav" aria-label="Danh mục thiết lập nhân viên">
@@ -28,6 +25,10 @@
                 <i class="bi bi-currency-dollar"></i>
                 <span>Tính lương &amp; Hoa hồng</span>
             </a>
+            <a href="/Admin/NhanVienAdmin/ThietLap?muc=ngaynghi" class="kv-settings-nav-item @(muc == "ngaynghi" ? "active" : "")">
+                <i class="bi bi-calendar-check"></i>
+                <span>Ngày làm &amp; Nghỉ</span>
+            </a>
 
             <div class="kv-settings-group-label">Tiện ích</div>
             <a href="/Admin/NhanVienAdmin/ThietLap?muc=chamcong" class="kv-settings-nav-item @(muc == "chamcong" ? "active" : "") justify-content-between">
@@ -35,12 +36,11 @@
                     <i class="bi bi-chat-dots"></i>
                     <span class="text-truncate">Chấm công</span>
                 </span>
-                <span class="kv-hrm-coming-badge">Sắp ra mắt</span>
+                <span class="kv-hrm-coming-badge">Giai đoạn sau</span>
             </a>
         </nav>
     </aside>
 
-    <!-- Nội dung bên phải -->
     <section class="kv-settings-content">
         @switch (muc)
         {
@@ -49,6 +49,9 @@
                 break;
             case "luong":
                 @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapLuongHoaHong.cshtml", Model)
+                break;
+            case "ngaynghi":
+                @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapNgayLamNghi.cshtml", Model)
                 break;
             case "chamcong":
                 @await Html.PartialAsync("~/Areas/Admin/Views/NhanVienAdmin/PhanKhu/_ThietLapChamCong.cshtml", Model)
