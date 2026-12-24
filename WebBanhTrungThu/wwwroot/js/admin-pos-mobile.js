@@ -117,30 +117,82 @@
             const outOfStock = p.loai === 1 && p.tonKho <= 0;
             const imgSrc = p.anh ? escapeHtml(p.anh) : FALLBACK_SVG;
             const stockText = p.loai === 2 ? "Combo" : ("Tồn " + fmtNum(p.tonKho));
+            const atMax = p.loai === 1 && qty >= p.tonKho;
+
+            let footerHtml;
+            if (outOfStock) {
+                footerHtml =
+                    '<div class="mpos-prod-foot">' +
+                    '<span class="mpos-prod-price">' + fmtNum(p.gia) + "</span>" +
+                    '<span class="mpos-pill-tag mpos-pill-red">Hết hàng</span>' +
+                    "</div>";
+            } else if (qty > 0) {
+                const leftIcon = qty === 1 ? "bi-trash3" : "bi-dash-lg";
+                const leftCls = qty === 1 ? "mpos-card-step-btn danger" : "mpos-card-step-btn";
+                const leftLabel = qty === 1 ? "Xóa khỏi giỏ" : "Giảm số lượng";
+                footerHtml =
+                    '<div class="mpos-prod-price-row">' + fmtNum(p.gia) + "</div>" +
+                    '<div class="mpos-card-stepper">' +
+                    '<button type="button" class="' + leftCls + '" data-step-key="' + escapeHtml(key) + '" data-step-delta="-1" aria-label="' + leftLabel + '"><i class="bi ' + leftIcon + '"></i></button>' +
+                    '<span class="mpos-card-step-qty">' + qty + "</span>" +
+                    '<button type="button" class="mpos-card-step-btn" data-step-key="' + escapeHtml(key) + '" data-step-delta="1" aria-label="Tăng số lượng"' + (atMax ? " disabled" : "") + '><i class="bi bi-plus-lg"></i></button>' +
+                    "</div>";
+            } else {
+                footerHtml =
+                    '<div class="mpos-prod-foot">' +
+                    '<span class="mpos-prod-price">' + fmtNum(p.gia) + "</span>" +
+                    '<span class="mpos-prod-stock">' + escapeHtml(stockText) + "</span>" +
+                    "</div>";
+            }
+
             return (
-                '<button type="button" class="mpos-prod-card' +
+                '<div role="button" tabindex="' + (outOfStock ? "-1" : "0") + '" class="mpos-prod-card' +
                 (qty > 0 ? " in-cart" : "") +
                 (outOfStock ? " out-of-stock" : "") +
-                '" data-pkey="' + escapeHtml(key) + '">' +
+                '" data-pkey="' + escapeHtml(key) + '" aria-disabled="' + (outOfStock ? "true" : "false") + '">' +
                 '<span class="mpos-qty-badge">' + qty + "</span>" +
                 '<div class="mpos-prod-img-wrap">' +
                 '<img src="' + imgSrc + '" alt="' + escapeHtml(p.ten) + '" class="mpos-prod-img" loading="lazy" onerror="this.onerror=null;this.src=\'' + FALLBACK_SVG + '\';" />' +
                 "</div>" +
                 '<div class="mpos-prod-name">' + escapeHtml(p.ten) + "</div>" +
-                '<div class="mpos-prod-foot">' +
-                '<span class="mpos-prod-price">' + fmtNum(p.gia) + "</span>" +
-                '<span class="mpos-prod-stock">' + escapeHtml(stockText) + "</span>" +
-                "</div>" +
-                "</button>"
+                footerHtml +
+                "</div>"
             );
         }).join("");
 
         grid.innerHTML = html;
 
-        grid.querySelectorAll(".mpos-prod-card").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                const key = btn.getAttribute("data-pkey");
+        grid.querySelectorAll(".mpos-prod-card").forEach(function (card) {
+            card.addEventListener("click", function () {
+                if (card.classList.contains("out-of-stock")) return;
+                const key = card.getAttribute("data-pkey");
+                const existing = state.cart.get(key);
+                if (existing && existing.qty > 0) return;
                 addProductByKey(key);
+            });
+            card.addEventListener("keydown", function (e) {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                if (card.classList.contains("out-of-stock")) return;
+                e.preventDefault();
+                const key = card.getAttribute("data-pkey");
+                const existing = state.cart.get(key);
+                if (existing && existing.qty > 0) return;
+                addProductByKey(key);
+            });
+        });
+
+        grid.querySelectorAll(".mpos-card-step-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (e) {
+                e.stopPropagation();
+                const key = btn.getAttribute("data-step-key");
+                const delta = Number(btn.getAttribute("data-step-delta")) || 0;
+                const entry = state.cart.get(key);
+                if (!entry) return;
+                if (delta > 0 && entry.product.loai === 1 && entry.qty >= entry.product.tonKho) {
+                    showToast("Chỉ còn tồn " + fmtNum(entry.product.tonKho) + " sản phẩm");
+                    return;
+                }
+                changeCartQty(key, delta);
             });
         });
     }
@@ -285,15 +337,120 @@
             state.cashGiven = totals.finalTotal;
             cashInput.value = totals.finalTotal > 0 ? String(totals.finalTotal) : "";
         }
+        taoGoiYTienMat(totals.finalTotal);
         updateCashChange();
         updateVietQrImage(totals.finalTotal);
     }
 
+    function nextMultiple(val, step) {
+        return Math.floor(val / step) * step + step;
+    }
+
+    function dinhDangMenhGiaNgan(amount) {
+        const val = Math.round(Number(amount) || 0);
+        if (val >= 1000000) {
+            const tr = val / 1000000;
+            return (Number.isInteger(tr) ? String(tr) : tr.toFixed(1).replace(/\.0$/, "")) + "tr";
+        }
+        if (val >= 1000) {
+            const k = val / 1000;
+            return (Number.isInteger(k) ? String(k) : k.toFixed(1).replace(/\.0$/, "")) + "k";
+        }
+        return fmtNum(val);
+    }
+
+    function taoGoiYTienMat(tongTien) {
+        const container = document.getElementById("mposQuickPills");
+        if (!container) return;
+        const total = Math.max(0, Math.round(Number(tongTien) || 0));
+
+        let candidates;
+        if (total < 100000) {
+            candidates = [
+                nextMultiple(total, 10000),
+                nextMultiple(total, 50000),
+                50000, 100000, 200000, 500000
+            ];
+        } else if (total < 1000000) {
+            candidates = [
+                nextMultiple(total, 50000),
+                nextMultiple(total, 100000),
+                nextMultiple(total, 200000),
+                nextMultiple(total, 500000),
+                200000, 500000, 1000000
+            ];
+        } else {
+            candidates = [
+                nextMultiple(total, 100000),
+                nextMultiple(total, 500000),
+                nextMultiple(total, 1000000),
+                1000000, 2000000, 5000000
+            ];
+        }
+
+        const uniqueHigher = Array.from(new Set(candidates.filter(function (v) { return v > total; })))
+            .sort(function (a, b) { return a - b; })
+            .slice(0, 3);
+
+        const pills = [{ amount: total, label: "Chính xác" }];
+        uniqueHigher.forEach(function (v) {
+            pills.push({ amount: v, label: dinhDangMenhGiaNgan(v) });
+        });
+
+        container.innerHTML = pills.map(function (p) {
+            return '<button type="button" class="mpos-quick-pill" data-amount="' + p.amount + '">' + escapeHtml(p.label) + "</button>";
+        }).join("");
+
+        const cashInp = document.getElementById("inpMposCashGiven");
+        container.querySelectorAll(".mpos-quick-pill").forEach(function (pill) {
+            pill.addEventListener("click", function () {
+                const amt = Number(pill.getAttribute("data-amount")) || 0;
+                state.cashEdited = true;
+                state.cashGiven = amt;
+                if (cashInp) cashInp.value = String(amt);
+                updateCashChange();
+            });
+        });
+    }
+
     function updateCashChange() {
         const totals = calcTotals();
-        const change = Math.max(0, (Number(state.cashGiven) || 0) - totals.finalTotal);
-        const el = document.getElementById("mposCashChange");
-        if (el) el.textContent = fmtNum(change) + " đ";
+        const given = Number(state.cashGiven) || 0;
+        const labelEl = document.getElementById("mposCashChangeLabel");
+        const valEl = document.getElementById("mposCashChange");
+        const btnPay = document.getElementById("btnMposConfirmPay");
+
+        if (state.payMethod === "TIEN_MAT") {
+            if (given < totals.finalTotal) {
+                if (labelEl) {
+                    labelEl.textContent = "Còn thiếu";
+                    labelEl.style.color = "#C81E1E";
+                }
+                if (valEl) {
+                    valEl.textContent = fmtNum(totals.finalTotal - given) + " đ";
+                    valEl.style.color = "#C81E1E";
+                }
+                if (btnPay && !state.submitting) {
+                    btnPay.disabled = true;
+                }
+            } else {
+                if (labelEl) {
+                    labelEl.textContent = "Tiền thừa trả khách";
+                    labelEl.style.color = "";
+                }
+                if (valEl) {
+                    valEl.textContent = fmtNum(given - totals.finalTotal) + " đ";
+                    valEl.style.color = "#0070F4";
+                }
+                if (btnPay && !state.submitting) {
+                    btnPay.disabled = totals.totalQty === 0;
+                }
+            }
+        } else {
+            if (btnPay && !state.submitting) {
+                btnPay.disabled = totals.totalQty === 0;
+            }
+        }
     }
 
     function updateVietQrImage(amount) {
@@ -364,6 +521,13 @@
             return;
         }
 
+        const totalsCheck = calcTotals();
+        if (state.payMethod === "TIEN_MAT" && (Number(state.cashGiven) || 0) < totalsCheck.finalTotal) {
+            showToast("Tiền khách đưa chưa đủ để thanh toán");
+            updateCashChange();
+            return;
+        }
+
         const btn = document.getElementById("btnMposConfirmPay");
         state.submitting = true;
         if (btn) {
@@ -418,6 +582,9 @@
                 state.ordersLoaded = false; // refresh orders on next open
                 updateAccountKpi(data.tongThanhToan);
             } else {
+                if (data && Array.isArray(data.tonKhoCapNhat)) {
+                    apDungCapNhatTonKho(data.tonKhoCapNhat);
+                }
                 showToast((data && data.thongBao) || "Không thể thanh toán đơn hàng");
             }
         } catch (_) {
@@ -425,9 +592,9 @@
         } finally {
             state.submitting = false;
             if (btn) {
-                btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check2-circle"></i><span>Hoàn tất thanh toán</span>';
             }
+            updateCashChange();
         }
     }
 
@@ -508,6 +675,7 @@
         if (pt === "CHUYEN_KHOAN_QR") {
             updateVietQrImage(calcTotals().finalTotal);
         }
+        updateCashChange();
     }
 
     // Orders Tab
@@ -749,6 +917,7 @@
         const btnOpenCart = document.getElementById("btnOpenCheckout");
         if (btnOpenCart) {
             btnOpenCart.addEventListener("click", function () {
+                state.cashEdited = false;
                 renderCheckoutSheet();
                 openSheet("sheetCheckout");
             });
@@ -793,17 +962,6 @@
             });
         }
 
-        document.querySelectorAll(".mpos-quick-pill").forEach(function (pill) {
-            pill.addEventListener("click", function () {
-                const amt = Number(pill.getAttribute("data-amount")) || 0;
-                const totals = calcTotals();
-                state.cashEdited = true;
-                state.cashGiven = amt === 0 ? totals.finalTotal : amt;
-                if (cashInp) cashInp.value = String(state.cashGiven);
-                updateCashChange();
-            });
-        });
-
         const btnPay = document.getElementById("btnMposConfirmPay");
         if (btnPay) btnPay.addEventListener("click", submitCheckout);
 
@@ -820,7 +978,61 @@
         });
     }
 
+    function apDungCapNhatTonKho(updates) {
+        if (!Array.isArray(updates) || updates.length === 0) return;
+        let coThayDoi = false;
+        const canhBao = [];
+
+        updates.forEach(function (u) {
+            const maBanh = Number(u.maBanh);
+            const tonKhoMoi = Math.max(0, Number(u.tonKhoMoi) || 0);
+            const p = PRODUCTS.find(function (x) { return x.loai === 1 && Number(x.id) === maBanh; });
+            if (!p) return;
+            if (p.tonKho !== tonKhoMoi) {
+                p.tonKho = tonKhoMoi;
+                coThayDoi = true;
+            }
+            const key = productKey(p);
+            const entry = state.cart.get(key);
+            if (entry && entry.qty > tonKhoMoi) {
+                if (tonKhoMoi <= 0) {
+                    state.cart.delete(key);
+                } else {
+                    entry.qty = tonKhoMoi;
+                }
+                state.currentIdemKey = null;
+                coThayDoi = true;
+                canhBao.push("Tồn kho " + p.ten + " vừa thay đổi còn " + fmtNum(tonKhoMoi) + " cái do máy khác vừa bán");
+            }
+        });
+
+        if (coThayDoi) {
+            renderGrid();
+            updateCartUI();
+            const sheet = document.getElementById("sheetCheckout");
+            if (sheet && sheet.classList.contains("open")) {
+                renderCheckoutSheet();
+            }
+        }
+        if (canhBao.length > 0) {
+            showToast(canhBao[0]);
+        }
+    }
+
+    function ketNoiSignalRPos() {
+        if (typeof window.signalR === "undefined" || !window.signalR.HubConnectionBuilder) return;
+        try {
+            const conn = new window.signalR.HubConnectionBuilder()
+                .withUrl("/hubs/pos-realtime")
+                .withAutomaticReconnect()
+                .build();
+            conn.on("CapNhatTonKhoRealtime", apDungCapNhatTonKho);
+            conn.start().catch(function () { });
+        } catch (_) { }
+    }
+
     bindEvents();
     renderGrid();
     updateCartUI();
+    ketNoiSignalRPos();
 })();

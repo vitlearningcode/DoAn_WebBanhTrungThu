@@ -21,14 +21,17 @@ namespace WebBanhTrungThu.Services.QuanTri
         private static readonly PasswordHasher<NguoiDung> _passwordHasher = new();
         private readonly IDichVuHinhAnh _dichVuHinhAnh;
         private readonly IDichVuCauHinhHeThong _kiotMeta;
+        private readonly IDichVuTonKhoFefo _dichVuTonKho;
 
         public DichVuBanHangPos(
             CSDLBanhTrungThuContext db,
             IDichVuHinhAnh dichVuHinhAnh,
-            IDichVuCauHinhHeThong kiotMeta) : base(db)
+            IDichVuCauHinhHeThong kiotMeta,
+            IDichVuTonKhoFefo dichVuTonKho) : base(db)
         {
             _dichVuHinhAnh = dichVuHinhAnh;
             _kiotMeta = kiotMeta;
+            _dichVuTonKho = dichVuTonKho;
         }
 
         public async Task<BanHangPosViewModel> XayDungDuLieuManHinhPosAsync(string tenThuNgan, string vaiTro)
@@ -271,22 +274,26 @@ namespace WebBanhTrungThu.Services.QuanTri
                 Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             };
 
+            var nhuCauBanh = new Dictionary<int, int>();
             using var transaction = await _db.Database.BeginTransactionAsync();
             try
             {
                 var dictBanh = await _db.SanPhamBanhs
+                    .AsNoTracking()
                     .Include(b => b.LoSanXuatBanhs)
                     .Include(b => b.ThongSoDinhDuong)
                     .ToDictionaryAsync(b => b.MaBanh);
 
                 var dictCombo = await _db.ComboMauCoSans
+                    .AsNoTracking()
                     .Include(c => c.MaVhNavigation)
                     .Include(c => c.ChiTietComboMaus).ThenInclude(ct => ct.MaBanhNavigation)
                     .ToDictionaryAsync(c => c.MaCb);
 
-                var dictVoHop = await _db.MauVoHops.ToDictionaryAsync(v => v.MaVh);
+                var dictVoHop = await _db.MauVoHops
+                    .AsNoTracking()
+                    .ToDictionaryAsync(v => v.MaVh);
 
-                var nhuCauBanh = new Dictionary<int, int>();
                 var nhuCauVoHop = new Dictionary<int, int>();
                 decimal tongTienHang = 0m;
                 int tongSoHop = 0;
@@ -345,28 +352,18 @@ namespace WebBanhTrungThu.Services.QuanTri
                     }
                 }
 
-                foreach (var kv in nhuCauBanh)
-                {
-                    var banh = dictBanh[kv.Key];
-                    if (banh.TongTonKho < kv.Value)
-                    {
-                        return new { thanhCong = false, thongBao = $"Sản phẩm [{banh.MaSku}] {banh.TenBanh} chỉ còn tồn {banh.TongTonKho} bánh (cần xuất {kv.Value} bánh)!" };
-                    }
+                var danhSachLoDaTru = new List<NhatKyTruLoFefo>();
+                var danhSachVoHopDaTru = new List<NhatKyTruVoHop>();
 
-                    bool coLoConHan = !banh.LoSanXuatBanhs.Any()
-                        || banh.LoSanXuatBanhs.Any(l => l.HanSuDung >= homNay && l.TrangThaiLo != "HET_HAN" && l.TrangThaiLo != "DA_HUY" && l.SlconLai > 0);
-                    if (!coLoConHan)
-                    {
-                        return new { thanhCong = false, thongBao = $"Sản phẩm [{banh.MaSku}] {banh.TenBanh} hiện chỉ còn lô đã hết hạn sử dụng, không thể xuất bán!" };
-                    }
+                // Khóa bi quan theo thứ tự MaBanh ASC, HanSuDung ASC, MaLo ASC để chống deadlock và chống bán âm
+                foreach (var kv in nhuCauBanh.OrderBy(x => x.Key))
+                {
+                    await _dichVuTonKho.TruTonKhoFefoAsync(kv.Key, kv.Value, danhSachLoDaTru);
                 }
 
-                foreach (var kv in nhuCauVoHop)
+                foreach (var kv in nhuCauVoHop.OrderBy(x => x.Key))
                 {
-                    if (dictVoHop.TryGetValue(kv.Key, out var vh) && vh.SltonKhoVo < kv.Value)
-                    {
-                        return new { thanhCong = false, thongBao = $"Mẫu vỏ hộp [{vh.MaCodeVh}] {vh.TenVoHop} chỉ còn tồn {vh.SltonKhoVo} vỏ (cần {kv.Value} vỏ)!" };
-                    }
+                    await _dichVuTonKho.TruTonKhoVoHopAsync(kv.Key, kv.Value, danhSachVoHopDaTru);
                 }
 
                 var bangB2B = await _db.BangChietKhauSiB2bs.OrderBy(b => b.SlhopToiThieu).ToListAsync();
@@ -552,31 +549,6 @@ namespace WebBanhTrungThu.Services.QuanTri
                     }
                 }
 
-                var danhSachLoDaTru = new List<NhatKyTruLoFefo>();
-                var danhSachVoHopDaTru = new List<NhatKyTruVoHop>();
-
-                static void TruTonKhoBanhVaLoFefo(SanPhamBanh banh, int soLuongCanTru, List<NhatKyTruLoFefo> nhatKyLo)
-                {
-                    banh.TongTonKho = Math.Max(0, banh.TongTonKho - soLuongCanTru);
-                    int conPhaiTru = soLuongCanTru;
-                    var cacLoKhaDung = banh.LoSanXuatBanhs
-                        .Where(l => l.SlconLai > 0 && l.TrangThaiLo != "HET_HAN" && l.TrangThaiLo != "DA_HUY")
-                        .OrderBy(l => l.HanSuDung)
-                        .ToList();
-
-                    foreach (var lo in cacLoKhaDung)
-                    {
-                        if (conPhaiTru <= 0) break;
-                        int truLoNay = Math.Min(lo.SlconLai, conPhaiTru);
-                        lo.SlconLai -= truLoNay;
-                        conPhaiTru -= truLoNay;
-
-                        var daCo = nhatKyLo.FirstOrDefault(x => x.MaLo == lo.MaLo && x.MaBanh == banh.MaBanh);
-                        if (daCo != null) daCo.SoLuongDaTru += truLoNay;
-                        else nhatKyLo.Add(new NhatKyTruLoFefo { MaLo = lo.MaLo, MaBanh = banh.MaBanh, SoLuongDaTru = truLoNay });
-                    }
-                }
-
                 foreach (var item in req.DanhSachMon)
                 {
                     int sl = Math.Max(1, item.SoLuong);
@@ -584,7 +556,6 @@ namespace WebBanhTrungThu.Services.QuanTri
                     if (item.LoaiSanPham == 1 && item.MaBanh.HasValue && dictBanh.TryGetValue(item.MaBanh.Value, out var banh))
                     {
                         decimal donGia = Math.Round(banh.DonGiaThucTe, 0);
-                        TruTonKhoBanhVaLoFefo(banh, sl, danhSachLoDaTru);
 
                         _db.ChiTietDonHangs.Add(new ChiTietDonHang
                         {
@@ -601,18 +572,6 @@ namespace WebBanhTrungThu.Services.QuanTri
                     else if (item.LoaiSanPham == 2 && item.MaCb.HasValue && dictCombo.TryGetValue(item.MaCb.Value, out var combo))
                     {
                         decimal donGia = Math.Round(combo.GiaUuDaiCombo, 0);
-                        if (dictVoHop.TryGetValue(combo.MaVh, out var vhCombo))
-                        {
-                            vhCombo.SltonKhoVo = Math.Max(0, vhCombo.SltonKhoVo - sl);
-                            danhSachVoHopDaTru.Add(new NhatKyTruVoHop { MaVh = vhCombo.MaVh, SoLuongDaTru = sl });
-                        }
-                        foreach (var ct in combo.ChiTietComboMaus)
-                        {
-                            if (dictBanh.TryGetValue(ct.MaBanh, out var bThanhPhan))
-                            {
-                                TruTonKhoBanhVaLoFefo(bThanhPhan, ct.SoLuong * sl, danhSachLoDaTru);
-                            }
-                        }
 
                         var dsBanhCombo = combo.ChiTietComboMaus
                             .OrderBy(x => x.ViTriO)
@@ -642,8 +601,6 @@ namespace WebBanhTrungThu.Services.QuanTri
                     {
                         int maVh = item.MaVh ?? dictVoHop.Keys.First();
                         var voHop = dictVoHop[maVh];
-                        voHop.SltonKhoVo = Math.Max(0, voHop.SltonKhoVo - sl);
-                        danhSachVoHopDaTru.Add(new NhatKyTruVoHop { MaVh = voHop.MaVh, SoLuongDaTru = sl });
 
                         int tongCalo = 0;
                         decimal tongGiaMotHop = Math.Round(voHop.GiaVoHopRieng, 0);
@@ -695,8 +652,6 @@ namespace WebBanhTrungThu.Services.QuanTri
                                 TenBanh = bHop.TenBanh,
                                 DonGia = giaBanh
                             });
-
-                            TruTonKhoBanhVaLoFefo(bHop, sl, danhSachLoDaTru);
                         }
 
                         _db.ChiTietDonHangs.Add(new ChiTietDonHang
@@ -791,7 +746,27 @@ namespace WebBanhTrungThu.Services.QuanTri
                     cheDoMua = laGiaoHang ? "GIAO_HANG_QR" : "TAI_QUAY",
                     maTokenQr,
                     diemCong,
-                    diemHienTaiMoi = khachMember?.DiemTichLuy ?? 0
+                    diemHienTaiMoi = khachMember?.DiemTichLuy ?? 0,
+                    danhSachMaBanhAnhHuong = nhuCauBanh.Keys.OrderBy(x => x).ToList()
+                };
+            }
+            catch (TonKhoKhongDuException ex)
+            {
+                await transaction.RollbackAsync();
+                var maBanhIds = nhuCauBanh.Keys.ToList();
+                var tonKhoCapNhat = maBanhIds.Count > 0
+                    ? await _db.SanPhamBanhs
+                        .AsNoTracking()
+                        .Where(b => maBanhIds.Contains(b.MaBanh))
+                        .Select(b => new { maBanh = b.MaBanh, tonKhoMoi = b.TongTonKho })
+                        .ToListAsync()
+                    : new();
+                return new
+                {
+                    thanhCong = false,
+                    loiTonKho = true,
+                    thongBao = ex.Message,
+                    tonKhoCapNhat
                 };
             }
             catch (Exception ex)

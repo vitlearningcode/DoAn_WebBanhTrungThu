@@ -901,9 +901,87 @@
         }
     }
 
+    function hienThiCanhBaoTonKhoPos(msg) {
+        if (!msg) return;
+        let toast = document.getElementById('posStockToastBanner');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'posStockToastBanner';
+            toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2000;background:#182026;color:#FFFFFF;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(24,32,38,0.28);max-width:90vw;text-align:center;';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        clearTimeout(window._posStockToastTimer);
+        window._posStockToastTimer = setTimeout(function () {
+            toast.style.display = 'none';
+        }, 3500);
+    }
+
+    function apDungCapNhatTonKhoPos(updates) {
+        if (!Array.isArray(updates) || updates.length === 0) return;
+        let coThayDoi = false;
+        let canhBaoDauTien = '';
+
+        updates.forEach(function (u) {
+            const maBanh = Number(u.maBanh);
+            const tonKhoMoi = Math.max(0, Number(u.tonKhoMoi) || 0);
+            const banh = DS_BANH_POS.find(b => Number(b.maBanh) === maBanh);
+            if (!banh) return;
+
+            if (banh.tonKho !== tonKhoMoi) {
+                banh.tonKho = tonKhoMoi;
+                coThayDoi = true;
+            }
+
+            if (Array.isArray(danhSachTabs)) {
+                danhSachTabs.forEach(t => {
+                    if (!Array.isArray(t.items)) return;
+                    for (let i = t.items.length - 1; i >= 0; i--) {
+                        const it = t.items[i];
+                        if (it.loaiSanPham === 1 && Number(it.maBanh) === maBanh && it.soLuong > tonKhoMoi) {
+                            if (tonKhoMoi <= 0) {
+                                t.items.splice(i, 1);
+                            } else {
+                                it.soLuong = tonKhoMoi;
+                            }
+                            coThayDoi = true;
+                            if (!canhBaoDauTien) {
+                                canhBaoDauTien = `Tồn kho ${banh.ten} vừa thay đổi còn ${tonKhoMoi} cái do máy khác vừa bán`;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+
+        if (coThayDoi) {
+            luuStoragePos();
+            locSanPhamPos();
+            renderThanhMultiTabs();
+            renderBangGioHangPos();
+        }
+        if (canhBaoDauTien) {
+            hienThiCanhBaoTonKhoPos(canhBaoDauTien);
+        }
+    }
+
+    function ketNoiSignalRDesktopPos() {
+        if (typeof window.signalR === 'undefined' || !window.signalR.HubConnectionBuilder) return;
+        try {
+            const conn = new window.signalR.HubConnectionBuilder()
+                .withUrl('/hubs/pos-realtime')
+                .withAutomaticReconnect()
+                .build();
+            conn.on('CapNhatTonKhoRealtime', apDungCapNhatTonKhoPos);
+            conn.start().catch(function () { });
+        } catch (e) { }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         locSanPhamPos();
         khoiTaoMultiTabsPos();
         ganLienThongVipVaTonKhoHopPos();
+        ketNoiSignalRDesktopPos();
     });
 })();

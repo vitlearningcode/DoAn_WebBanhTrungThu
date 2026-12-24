@@ -362,13 +362,18 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
                     }
 
                     var ketQua = await _dichVuPos.ThanhToanTaiQuayAsync(req, suDungDiem, maNdLap);
-                    if (ThuKiemTraThanhCong(ketQua, out string maTraCuu, out decimal tongThanhToan))
+                    if (ThuKiemTraThanhCong(ketQua, out string maTraCuu, out decimal tongThanhToan, out var maBanhIds))
                     {
                         _memoryCache.Set(cacheKey, ketQua, new MemoryCacheEntryOptions
                         {
                             SlidingExpiration = TimeSpan.FromMinutes(5)
                         });
                         await PhatSongDonPosMoiAsync(maTraCuu, tongThanhToan, tenNhanVien);
+                        await PhatSongCapNhatTonKhoAsync(maBanhIds);
+                    }
+                    else if (ThuLayTonKhoCapNhatTuLoi(ketQua, out var updatesTuLoi))
+                    {
+                        await PhatSongDanhSachTonKhoAsync(updatesTuLoi);
                     }
                     return Json(ketQua);
                 }
@@ -379,9 +384,14 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             }
 
             var result = await _dichVuPos.ThanhToanTaiQuayAsync(req, suDungDiem, maNdLap);
-            if (ThuKiemTraThanhCong(result, out string maDonMoi, out decimal tongMoi))
+            if (ThuKiemTraThanhCong(result, out string maDonMoi, out decimal tongMoi, out var maBanhMoiIds))
             {
                 await PhatSongDonPosMoiAsync(maDonMoi, tongMoi, tenNhanVien);
+                await PhatSongCapNhatTonKhoAsync(maBanhMoiIds);
+            }
+            else if (ThuLayTonKhoCapNhatTuLoi(result, out var updatesMoiTuLoi))
+            {
+                await PhatSongDanhSachTonKhoAsync(updatesMoiTuLoi);
             }
             return Json(result);
         }
@@ -395,10 +405,15 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             return Json(ketQua);
         }
 
-        private static bool ThuKiemTraThanhCong(object? ketQua, out string maTraCuu, out decimal tongThanhToan)
+        private static bool ThuKiemTraThanhCong(
+            object? ketQua,
+            out string maTraCuu,
+            out decimal tongThanhToan,
+            out List<int> danhSachMaBanhAnhHuong)
         {
             maTraCuu = string.Empty;
             tongThanhToan = 0m;
+            danhSachMaBanhAnhHuong = new List<int>();
             if (ketQua == null) return false;
             try
             {
@@ -415,11 +430,89 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
                 {
                     tongThanhToan = val;
                 }
+                if (elem.TryGetProperty("danhSachMaBanhAnhHuong", out var dsProp) && dsProp.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in dsProp.EnumerateArray())
+                    {
+                        if (item.TryGetInt32(out int id))
+                        {
+                            danhSachMaBanhAnhHuong.Add(id);
+                        }
+                    }
+                }
                 return true;
             }
             catch
             {
                 return false;
+            }
+        }
+
+        private static bool ThuLayTonKhoCapNhatTuLoi(object? ketQua, out List<object> updates)
+        {
+            updates = new List<object>();
+            if (ketQua == null) return false;
+            try
+            {
+                var elem = JsonSerializer.SerializeToElement(ketQua);
+                if (!elem.TryGetProperty("loiTonKho", out var loiProp) || !loiProp.GetBoolean())
+                {
+                    return false;
+                }
+                if (!elem.TryGetProperty("tonKhoCapNhat", out var arrProp) || arrProp.ValueKind != JsonValueKind.Array)
+                {
+                    return false;
+                }
+                foreach (var item in arrProp.EnumerateArray())
+                {
+                    if (item.TryGetProperty("maBanh", out var idProp) && idProp.TryGetInt32(out int maBanh)
+                        && item.TryGetProperty("tonKhoMoi", out var tonProp) && tonProp.TryGetInt32(out int tonKhoMoi))
+                    {
+                        updates.Add(new { maBanh, tonKhoMoi });
+                    }
+                }
+                return updates.Count > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private async Task PhatSongCapNhatTonKhoAsync(IEnumerable<int> maBanhIds)
+        {
+            var ids = maBanhIds.Where(id => id > 0).Distinct().ToList();
+            if (ids.Count == 0) return;
+
+            try
+            {
+                var updates = await _db.SanPhamBanhs
+                    .AsNoTracking()
+                    .Where(b => ids.Contains(b.MaBanh))
+                    .Select(b => new { maBanh = b.MaBanh, tonKhoMoi = b.TongTonKho })
+                    .ToListAsync();
+
+                if (updates.Count > 0)
+                {
+                    await _hubContext.Clients.All.SendAsync("CapNhatTonKhoRealtime", updates);
+                }
+            }
+            catch
+            {
+                // Không làm gián đoạn phản hồi thanh toán nếu SignalR gặp sự cố
+            }
+        }
+
+        private async Task PhatSongDanhSachTonKhoAsync(List<object> updates)
+        {
+            if (updates.Count == 0) return;
+            try
+            {
+                await _hubContext.Clients.All.SendAsync("CapNhatTonKhoRealtime", updates);
+            }
+            catch
+            {
+                // Không làm gián đoạn phản hồi thanh toán nếu SignalR gặp sự cố
             }
         }
 

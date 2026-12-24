@@ -303,7 +303,67 @@ html, body {
 }
 
 .mpos-prod-card.out-of-stock {
-    opacity: 0.52;
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.mpos-prod-card.out-of-stock:active {
+    transform: none;
+    border-color: var(--nc-border);
+}
+
+.mpos-prod-price-row {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--nc-text);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
+}
+
+.mpos-card-stepper {
+    height: 34px;
+    width: 100%;
+    border-radius: 8px;
+    background: var(--nc-primary-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    overflow: hidden;
+}
+
+.mpos-card-step-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    color: var(--nc-primary);
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mpos-card-step-btn.danger {
+    color: #C81E1E;
+}
+
+.mpos-card-step-btn:disabled {
+    color: var(--nc-muted);
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.mpos-card-step-qty {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--nc-text);
+    font-variant-numeric: tabular-nums;
 }
 
 /* Floating Cart Bar */

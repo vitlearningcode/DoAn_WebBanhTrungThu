@@ -628,6 +628,20 @@ namespace WebBanhTrungThu.Data
 
                 IF OBJECT_ID('dbo.FK_Landing_AnhPhu', 'F') IS NULL AND OBJECT_ID('dbo.CauHinhLandingPage', 'U') IS NOT NULL AND OBJECT_ID('dbo.KhoHinhAnh', 'U') IS NOT NULL
                     ALTER TABLE dbo.CauHinhLandingPage WITH CHECK ADD CONSTRAINT FK_Landing_AnhPhu FOREIGN KEY (MaAnhPhu_Parallax) REFERENCES dbo.KhoHinhAnh(MaHA) ON DELETE NO ACTION;
+
+                IF OBJECT_ID('dbo.LoSanXuatBanh', 'U') IS NOT NULL
+                BEGIN
+                    UPDATE dbo.LoSanXuatBanh SET SLConLai = 0 WHERE SLConLai < 0;
+                    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_LoSanXuatBanh_SLConLai_KhongAm' AND parent_object_id = OBJECT_ID('dbo.LoSanXuatBanh'))
+                        ALTER TABLE dbo.LoSanXuatBanh WITH CHECK ADD CONSTRAINT CK_LoSanXuatBanh_SLConLai_KhongAm CHECK (SLConLai >= 0);
+                END;
+
+                IF OBJECT_ID('dbo.MauVoHop', 'U') IS NOT NULL
+                BEGIN
+                    UPDATE dbo.MauVoHop SET SLTonKhoVo = 0 WHERE SLTonKhoVo < 0;
+                    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_MauVoHop_SLTonKhoVo_KhongAm' AND parent_object_id = OBJECT_ID('dbo.MauVoHop'))
+                        ALTER TABLE dbo.MauVoHop WITH CHECK ADD CONSTRAINT CK_MauVoHop_SLTonKhoVo_KhongAm CHECK (SLTonKhoVo >= 0);
+                END;
             ");
         }
 

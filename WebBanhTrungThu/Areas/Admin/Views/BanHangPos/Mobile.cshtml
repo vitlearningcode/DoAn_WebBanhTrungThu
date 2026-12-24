@@ -296,14 +296,9 @@
                         <label class="mpos-field-label" for="inpMposCashGiven">Tiền khách đưa</label>
                         <input id="inpMposCashGiven" type="number" inputmode="numeric" class="mpos-input mpos-num"
                                style="width:100%;padding:8px 12px;" placeholder="0" />
-                        <div class="mpos-quick-pills">
-                            <button type="button" class="mpos-quick-pill" data-amount="0">Chính xác</button>
-                            <button type="button" class="mpos-quick-pill" data-amount="200000">200k</button>
-                            <button type="button" class="mpos-quick-pill" data-amount="500000">500k</button>
-                            <button type="button" class="mpos-quick-pill" data-amount="1000000">1tr</button>
-                        </div>
+                        <div id="mposQuickPills" class="mpos-quick-pills"></div>
                         <div class="mpos-summary-row" style="margin-top:10px;margin-bottom:0;">
-                            <span>Tiền thừa trả khách</span>
+                            <span id="mposCashChangeLabel">Tiền thừa trả khách</span>
                             <strong id="mposCashChange" style="color:#0070F4;">0 đ</strong>
                         </div>
                     </div>
@@ -380,6 +375,7 @@
         window.MOBILE_POS_DATA = @Html.Raw(JsonSerializer.Serialize(payload));
     </script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
     <script src="~/js/admin-pos-mobile.js" asp-append-version="true"></script>
 </body>
 </html>

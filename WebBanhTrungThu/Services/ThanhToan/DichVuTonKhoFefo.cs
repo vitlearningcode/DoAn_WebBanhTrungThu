@@ -137,29 +137,55 @@ namespace WebBanhTrungThu.Services.ThanhToan
             danhSachLoDaTru ??= new List<NhatKyTruLoFefo>();
             if (soLuongCanTru <= 0) return danhSachLoDaTru;
 
-            var banh = _context.SanPhamBanhs.Local.FirstOrDefault(b => b.MaBanh == maBanh)
-                       ?? await _context.SanPhamBanhs
-                           .Include(b => b.LoSanXuatBanhs)
-                           .FirstOrDefaultAsync(b => b.MaBanh == maBanh);
+            var banh = await _context.SanPhamBanhs
+                .FromSqlRaw("SELECT * FROM dbo.SanPhamBanh WITH (UPDLOCK, ROWLOCK) WHERE MaBanh = {0}", maBanh)
+                .FirstOrDefaultAsync();
 
             if (banh == null) return danhSachLoDaTru;
 
-            if (banh.LoSanXuatBanhs == null || !banh.LoSanXuatBanhs.Any())
+            if (_context.Entry(banh).State == EntityState.Unchanged)
             {
-                await _context.Entry(banh).Collection(b => b.LoSanXuatBanhs).LoadAsync();
+                await _context.Entry(banh).ReloadAsync();
+            }
+
+            var cacLoLocked = await _context.LoSanXuatBanhs
+                .FromSqlRaw(
+                    "SELECT * FROM dbo.LoSanXuatBanh WITH (UPDLOCK, ROWLOCK) WHERE MaBanh = {0} AND SLConLai > 0 AND TrangThaiLo IN ('DANG_BAN', 'XA_CAN_DATE') ORDER BY MaBanh ASC, HanSuDung ASC, MaLo ASC",
+                    maBanh)
+                .ToListAsync();
+
+            foreach (var lo in cacLoLocked)
+            {
+                if (_context.Entry(lo).State == EntityState.Unchanged)
+                {
+                    await _context.Entry(lo).ReloadAsync();
+                }
             }
 
             DateOnly homNay = LayNgayHienTai();
-            banh.TongTonKho = Math.Max(0, banh.TongTonKho - soLuongCanTru);
+            bool coLoBatKy = cacLoLocked.Count > 0
+                || await _context.LoSanXuatBanhs.AsNoTracking().AnyAsync(l => l.MaBanh == maBanh);
 
-            int conPhaiTru = soLuongCanTru;
-            var cacLoKhaDung = (banh.LoSanXuatBanhs ?? Enumerable.Empty<LoSanXuatBanh>())
-                .Where(l => l.HanSuDung > homNay && (l.TrangThaiLo == "DANG_BAN" || l.TrangThaiLo == "XA_CAN_DATE") && l.SlconLai > 0)
+            var cacLoHopLe = cacLoLocked
+                .Where(l => l.HanSuDung >= homNay && l.SlconLai > 0)
                 .OrderBy(l => l.HanSuDung)
                 .ThenBy(l => l.MaLo)
                 .ToList();
 
-            foreach (var lo in cacLoKhaDung)
+            int tonLoKhaDung = cacLoHopLe.Sum(l => l.SlconLai);
+            int tonKhaDung = coLoBatKy ? Math.Min(banh.TongTonKho, tonLoKhaDung) : banh.TongTonKho;
+
+            if (tonKhaDung < soLuongCanTru)
+            {
+                int tonConLai = Math.Max(0, tonKhaDung);
+                string msg = tonConLai == 0
+                    ? $"Sản phẩm {banh.TenBanh} chỉ còn 0 cái (vừa được máy POS khác bán hết)."
+                    : $"Sản phẩm {banh.TenBanh} chỉ còn {tonConLai} cái (cần {soLuongCanTru}, vừa được máy POS khác cập nhật).";
+                throw new TonKhoKhongDuException(msg, banh.TenBanh, tonConLai, soLuongCanTru, maBanh: banh.MaBanh);
+            }
+
+            int conPhaiTru = soLuongCanTru;
+            foreach (var lo in cacLoHopLe)
             {
                 if (conPhaiTru <= 0) break;
                 int slTruLoNay = Math.Min(lo.SlconLai, conPhaiTru);
@@ -168,7 +194,7 @@ namespace WebBanhTrungThu.Services.ThanhToan
                     lo.SlconLai -= slTruLoNay;
                     conPhaiTru -= slTruLoNay;
 
-                    var daCo = danhSachLoDaTru.FirstOrDefault(x => x.MaLo == lo.MaLo);
+                    var daCo = danhSachLoDaTru.FirstOrDefault(x => x.MaLo == lo.MaLo && x.MaBanh == banh.MaBanh);
                     if (daCo != null)
                     {
                         daCo.SoLuongDaTru += slTruLoNay;
@@ -185,6 +211,8 @@ namespace WebBanhTrungThu.Services.ThanhToan
                 }
             }
 
+            banh.TongTonKho = Math.Max(0, banh.TongTonKho - soLuongCanTru);
+
             return danhSachLoDaTru;
         }
 
@@ -199,12 +227,25 @@ namespace WebBanhTrungThu.Services.ThanhToan
             danhSachVoHopDaTru ??= new List<NhatKyTruVoHop>();
             if (soLuongCanTru <= 0) return danhSachVoHopDaTru;
 
-            var voHop = _context.MauVoHops.Local.FirstOrDefault(v => v.MaVh == maVh)
-                        ?? await _context.MauVoHops.FirstOrDefaultAsync(v => v.MaVh == maVh);
+            var voHop = await _context.MauVoHops
+                .FromSqlRaw("SELECT * FROM dbo.MauVoHop WITH (UPDLOCK, ROWLOCK) WHERE MaVH = {0}", maVh)
+                .FirstOrDefaultAsync();
 
             if (voHop == null) return danhSachVoHopDaTru;
 
-            voHop.SltonKhoVo = Math.Max(0, voHop.SltonKhoVo - soLuongCanTru);
+            if (_context.Entry(voHop).State == EntityState.Unchanged)
+            {
+                await _context.Entry(voHop).ReloadAsync();
+            }
+
+            if (voHop.SltonKhoVo < soLuongCanTru)
+            {
+                int tonConLai = Math.Max(0, voHop.SltonKhoVo);
+                string msg = $"Mẫu vỏ hộp {voHop.TenVoHop} chỉ còn {tonConLai} vỏ (cần {soLuongCanTru}, vừa được máy POS khác bán).";
+                throw new TonKhoKhongDuException(msg, voHop.TenVoHop, tonConLai, soLuongCanTru, maVh: voHop.MaVh);
+            }
+
+            voHop.SltonKhoVo -= soLuongCanTru;
 
             var daCo = danhSachVoHopDaTru.FirstOrDefault(x => x.MaVh == voHop.MaVh);
             if (daCo != null)
@@ -454,6 +495,30 @@ namespace WebBanhTrungThu.Services.ThanhToan
 
 namespace WebBanhTrungThu.Services
 {
+    public class TonKhoKhongDuException : Exception
+    {
+        public int? MaBanh { get; }
+        public int? MaVh { get; }
+        public string TenSanPham { get; }
+        public int TonKhoHienTai { get; }
+        public int SoLuongCan { get; }
+
+        public TonKhoKhongDuException(
+            string message,
+            string tenSanPham,
+            int tonKhoHienTai,
+            int soLuongCan,
+            int? maBanh = null,
+            int? maVh = null) : base(message)
+        {
+            TenSanPham = tenSanPham;
+            TonKhoHienTai = tonKhoHienTai;
+            SoLuongCan = soLuongCan;
+            MaBanh = maBanh;
+            MaVh = maVh;
+        }
+    }
+
     public class KetQuaKiemTraTonKhoGioHang
     {
         public bool HopLe => DanhSachTenBanhThieu.Count == 0 && DanhSachCanhBao.Count == 0;
