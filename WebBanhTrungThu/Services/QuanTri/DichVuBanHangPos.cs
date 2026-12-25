@@ -305,6 +305,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     {
                         if (!item.MaBanh.HasValue || !dictBanh.TryGetValue(item.MaBanh.Value, out var banh))
                         {
+                            await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = "Có sản phẩm bánh lẻ không tồn tại trong hệ thống!" };
                         }
                         nhuCauBanh[banh.MaBanh] = nhuCauBanh.GetValueOrDefault(banh.MaBanh) + sl;
@@ -314,6 +315,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     {
                         if (!item.MaCb.HasValue || !dictCombo.TryGetValue(item.MaCb.Value, out var combo))
                         {
+                            await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = "Có bộ Combo không tồn tại trong hệ thống!" };
                         }
                         nhuCauVoHop[combo.MaVh] = nhuCauVoHop.GetValueOrDefault(combo.MaVh) + sl;
@@ -329,10 +331,12 @@ namespace WebBanhTrungThu.Services.QuanTri
                         int maVh = item.MaVh ?? dictVoHop.Keys.FirstOrDefault();
                         if (!dictVoHop.TryGetValue(maVh, out var voHop))
                         {
+                            await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = "Mẫu vỏ hộp tự chọn không hợp lệ!" };
                         }
                         if (item.DanhSachMaBanhTrongHop == null || item.DanhSachMaBanhTrongHop.Count == 0)
                         {
+                            await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = $"Hộp tự chọn '{voHop.TenVoHop}' chưa có bánh thành phần bên trong!" };
                         }
 
@@ -342,6 +346,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                         {
                             if (!dictBanh.TryGetValue(mb, out var bHop))
                             {
+                                await transaction.RollbackAsync();
                                 return new { thanhCong = false, thongBao = "Bánh trong hộp tự chọn không tồn tại!" };
                             }
                             nhuCauBanh[bHop.MaBanh] = nhuCauBanh.GetValueOrDefault(bHop.MaBanh) + sl;
@@ -382,10 +387,22 @@ namespace WebBanhTrungThu.Services.QuanTri
                 if (tongTienHang > 0m && !string.IsNullOrWhiteSpace(req.CodeKm))
                 {
                     string code = req.CodeKm.Trim().ToUpperInvariant();
-                    var km = await _db.MaKhuyenMais.FirstOrDefaultAsync(k =>
-                        k.CodeKm == code && k.TrangThaiKichHoat && k.NgayKetThuc >= DateTime.Now && k.SldaDung < k.SltoiDa);
+                    var km = await _db.MaKhuyenMais
+                        .FromSqlRaw("SELECT * FROM dbo.MaKhuyenMai WITH (UPDLOCK, ROWLOCK) WHERE UPPER(CodeKM) = {0}", code)
+                        .FirstOrDefaultAsync();
 
-                    if (km != null && tongTienHang >= km.DonToiThieu)
+                    if (km == null || !km.TrangThaiKichHoat || km.NgayKetThuc < DateTime.Now || km.NgayBatDau > DateTime.Now)
+                    {
+                        await transaction.RollbackAsync();
+                        return new { thanhCong = false, thongBao = "Mã khuyến mãi không hợp lệ hoặc đã hết hạn." };
+                    }
+                    if (km.SldaDung >= km.SltoiDa)
+                    {
+                        await transaction.RollbackAsync();
+                        return new { thanhCong = false, thongBao = "Mã khuyến mãi vừa hết lượt sử dụng." };
+                    }
+
+                    if (tongTienHang >= km.DonToiThieu)
                     {
                         maKmApDung = km.MaKm;
                         tienGiamVoucher = km.LoaiGiam == "PHAN_TRAM"
@@ -396,14 +413,30 @@ namespace WebBanhTrungThu.Services.QuanTri
                     }
                 }
 
-                NguoiDung? khachMember = (req.MaNd.HasValue && req.MaNd.Value > 0)
-                    ? await _db.NguoiDungs.FindAsync(req.MaNd.Value)
-                    : null;
-
-                if (khachMember == null && !string.IsNullOrWhiteSpace(req.SdtKhach) && req.SdtKhach.Trim() != "0900000000")
+                int? maNdKhach = (req.MaNd.HasValue && req.MaNd.Value > 0) ? req.MaNd.Value : null;
+                if (!maNdKhach.HasValue && !string.IsNullOrWhiteSpace(req.SdtKhach) && req.SdtKhach.Trim() != "0900000000")
                 {
                     string sdtLookup = req.SdtKhach.Trim();
-                    khachMember = await _db.NguoiDungs.FirstOrDefaultAsync(u => u.TrangThai && u.Sdt == sdtLookup);
+                    maNdKhach = await _db.NguoiDungs
+                        .AsNoTracking()
+                        .Where(u => u.TrangThai && u.Sdt == sdtLookup)
+                        .Select(u => (int?)u.MaNd)
+                        .FirstOrDefaultAsync();
+                }
+
+                NguoiDung? khachMember = null;
+                if (maNdKhach.HasValue)
+                {
+                    if (dungDiemTichLuy)
+                    {
+                        khachMember = await _db.NguoiDungs
+                            .FromSqlRaw("SELECT * FROM dbo.NguoiDung WITH (UPDLOCK, ROWLOCK) WHERE MaND = {0}", maNdKhach.Value)
+                            .FirstOrDefaultAsync();
+                    }
+                    else
+                    {
+                        khachMember = await _db.NguoiDungs.FirstOrDefaultAsync(u => u.MaNd == maNdKhach.Value);
+                    }
                 }
 
                 decimal tienHangSauCkVaVoucher = Math.Max(0m, tongTienHang - tienChietKhauB2B - tienGiamVoucher);
@@ -424,17 +457,50 @@ namespace WebBanhTrungThu.Services.QuanTri
                 int diemDaDung = 0;
                 decimal tienGiamDiem = 0m;
 
-                if (dungDiemTichLuy && khachMember != null && khachMember.DiemTichLuy > 0 && tienHangSauVip >= 1000m)
+                if (dungDiemTichLuy && khachMember != null && tienHangSauVip >= 1000m)
                 {
+                    if (khachMember.DiemTichLuy <= 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return new { thanhCong = false, thongBao = "Điểm tích lũy của khách hàng vừa thay đổi và không đủ để áp dụng." };
+                    }
                     int diemToiDaTheoDon = (int)(tienHangSauVip / 1000m);
                     diemDaDung = Math.Min(khachMember.DiemTichLuy, diemToiDaTheoDon);
+                    if (khachMember.DiemTichLuy < diemDaDung)
+                    {
+                        await transaction.RollbackAsync();
+                        return new { thanhCong = false, thongBao = "Điểm tích lũy của khách hàng vừa thay đổi và không đủ để áp dụng." };
+                    }
                     tienGiamDiem = diemDaDung * 1000m;
-                    khachMember.DiemTichLuy = Math.Max(0, khachMember.DiemTichLuy - diemDaDung);
+                    khachMember.DiemTichLuy -= diemDaDung;
                 }
 
                 bool laGiaoHang = string.Equals(req.CheDoMua, "GIAO_HANG_QR", StringComparison.OrdinalIgnoreCase);
                 decimal phiVanChuyen = laGiaoHang ? 30000m : 0m;
                 decimal tongThanhToanCuoi = Math.Max(0m, tienHangSauVip - tienGiamDiem + phiInLogo + phiVanChuyen);
+
+                if (req.TongTienDuKienClient.HasValue && Math.Abs(tongThanhToanCuoi - req.TongTienDuKienClient.Value) >= 1m)
+                {
+                    await transaction.RollbackAsync();
+                    return new
+                    {
+                        thanhCong = false,
+                        loiLechGia = true,
+                        tongTienMoi = tongThanhToanCuoi,
+                        thongBao = $"Giá bán hoặc ưu đãi vừa thay đổi (tổng mới: {tongThanhToanCuoi:N0} đ). Vui lòng xác nhận lại trước khi thanh toán."
+                    };
+                }
+
+                string phuongThucChuan = ChuanHoaChuoi(req.PhuongThucTt, "TIEN_MAT").ToUpperInvariant();
+                if (phuongThucChuan == "TIEN_MAT" && tongThanhToanCuoi > 0m && req.TienKhachDua < tongThanhToanCuoi)
+                {
+                    await transaction.RollbackAsync();
+                    return new
+                    {
+                        thanhCong = false,
+                        thongBao = "Số tiền khách đưa chưa đủ để thanh toán đơn hàng."
+                    };
+                }
 
                 string maTraCuu;
                 do

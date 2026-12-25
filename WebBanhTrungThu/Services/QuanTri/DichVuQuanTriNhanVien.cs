@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using WebBanhTrungThu.Data;
 using WebBanhTrungThu.Models.Entities;
 using WebBanhTrungThu.Services.CoSo;
@@ -29,8 +30,11 @@ namespace WebBanhTrungThu.Services.QuanTri
             "Ca chiều (14:00 - 21:00)"
         };
 
-        public DichVuQuanTriNhanVien(CSDLBanhTrungThuContext db) : base(db)
+        private readonly IMemoryCache _cache;
+
+        public DichVuQuanTriNhanVien(CSDLBanhTrungThuContext db, IMemoryCache cache) : base(db)
         {
+            _cache = cache;
         }
 
         public async Task<NhanVienAdminViewModel> XayDungTrangNhanVienAsync(
@@ -313,6 +317,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     hs.GhiChu = ghiChu;
 
                     await _db.SaveChangesAsync();
+                    _cache.Remove($"auth_state_{hs.MaNd}");
                     return (true, $"Đã cập nhật hồ sơ nhân viên [{hs.MaCodeNv}] {hs.MaNdNavigation.HoTen} ({chucVuChuan}).");
                 });
             }
@@ -449,6 +454,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 }
 
                 await _db.SaveChangesAsync();
+                _cache.Remove($"auth_state_{maNdMucTieu}");
 
                 string hanhDong = dangLamViec ? "tạm khóa" : "mở khóa";
                 return (true, $"Đã {hanhDong} tài khoản nhân viên [{hs.MaCodeNv}] {hs.MaNdNavigation.HoTen}.");

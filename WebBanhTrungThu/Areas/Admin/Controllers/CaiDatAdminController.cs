@@ -31,7 +31,7 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
                 ? "NGUYETCAT"
                 : vm.CauHinhCuaHang.MaCuaHang.Trim().ToUpperInvariant();
             string baseUrl = $"{Request.Scheme}://{Request.Host}";
-            vm.UrlDangNhapPosMobile = $"{baseUrl}/Admin/BanHangPos/DangNhap?maCuaHang={Uri.EscapeDataString(maCuaHang)}";
+            vm.UrlDangNhapPosMobile = $"{baseUrl}/Admin/BanHangPos/DangNhap?maCuaHang={Uri.EscapeDataString(maCuaHang)}&mobile=1";
             vm.AnhQrDangNhapPosBase64 = _dichVuCaiDat.TaoAnhQrUrlBase64(vm.UrlDangNhapPosMobile);
             return View(vm);
         }

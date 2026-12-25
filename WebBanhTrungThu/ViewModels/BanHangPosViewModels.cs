@@ -50,6 +50,7 @@ namespace WebBanhTrungThu.ViewModels
         public string? CodeKm { get; set; }
         public string? PhuongThucTt { get; set; }
         public decimal TienKhachDua { get; set; }
+        public decimal? TongTienDuKienClient { get; set; }
 
         // Thông tin giao hàng & thiệp QR (khi CheDoMua = GIAO_HANG_QR)
         public string? TenNguoiNhan { get; set; }

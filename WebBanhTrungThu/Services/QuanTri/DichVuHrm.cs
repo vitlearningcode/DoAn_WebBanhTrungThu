@@ -254,12 +254,11 @@ namespace WebBanhTrungThu.Services.QuanTri
                 return (false, "Không tìm thấy hồ sơ nhân viên hợp lệ.", 0);
             }
 
-            var dsMaCaHopLe = await _db.CaLamViecs
+            var dsCaHopLe = await _db.CaLamViecs
                 .AsNoTracking()
                 .Where(c => dsMaCa.Contains(c.MaCa) && c.DangHoatDong)
-                .Select(c => c.MaCa)
                 .ToListAsync();
-            if (dsMaCaHopLe.Count == 0)
+            if (dsCaHopLe.Count == 0)
             {
                 return (false, "Các ca làm việc được chọn không còn hoạt động.", 0);
             }
@@ -277,18 +276,34 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             int soDaThem = 0;
             int soBoQua = 0;
+            string? loiTrungGio = null;
 
             await ThucThiTrongGiaoDichAsync(async () =>
             {
                 var lichDaCo = await _db.LichLamViecs
                     .AsNoTracking()
-                    .Where(l => dsMaNvHopLe.Contains(l.MaNv) && dsMaCaHopLe.Contains(l.MaCa) && dsNgay.Contains(l.NgayLam))
-                    .Select(l => new { l.MaNv, l.MaCa, l.NgayLam })
+                    .Include(l => l.MaCaNavigation)
+                    .Where(l => dsMaNvHopLe.Contains(l.MaNv) && dsNgay.Contains(l.NgayLam))
+                    .Select(l => new
+                    {
+                        l.MaNv,
+                        l.MaCa,
+                        l.NgayLam,
+                        l.MaCaNavigation.TenCa,
+                        l.MaCaNavigation.GioBatDau,
+                        l.MaCaNavigation.GioKetThuc
+                    })
                     .ToListAsync();
 
                 var setDaCo = lichDaCo
                     .Select(x => (x.MaNv, x.MaCa, x.NgayLam))
                     .ToHashSet();
+
+                var lichTheoNvNgay = lichDaCo
+                    .GroupBy(x => (x.MaNv, x.NgayLam))
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Select(x => (x.MaCa, x.TenCa, x.GioBatDau, x.GioKetThuc)).ToList());
 
                 var thoiDiemTao = LayThoiGianHeThong();
                 var dsThemMoi = new List<LichLamViec>();
@@ -297,25 +312,42 @@ namespace WebBanhTrungThu.Services.QuanTri
                 {
                     foreach (var ngay in dsNgay)
                     {
-                        foreach (var maCa in dsMaCaHopLe)
+                        var keyNvNgay = (maNv, ngay);
+                        if (!lichTheoNvNgay.TryGetValue(keyNvNgay, out var cacCaTrongNgay))
                         {
-                            if (setDaCo.Contains((maNv, maCa, ngay)))
+                            cacCaTrongNgay = new List<(int MaCa, string TenCa, TimeOnly GioBatDau, TimeOnly GioKetThuc)>();
+                            lichTheoNvNgay[keyNvNgay] = cacCaTrongNgay;
+                        }
+
+                        foreach (var ca in dsCaHopLe)
+                        {
+                            if (setDaCo.Contains((maNv, ca.MaCa, ngay)))
                             {
                                 soBoQua++;
+                                continue;
+                            }
+
+                            var caTrung = cacCaTrongNgay.FirstOrDefault(cu =>
+                                CoTrungKhungGio(ca.GioBatDau, ca.GioKetThuc, cu.GioBatDau, cu.GioKetThuc));
+                            if (caTrung.MaCa > 0)
+                            {
+                                soBoQua++;
+                                loiTrungGio ??= $"Trùng khung giờ với ca {caTrung.TenCa} ({caTrung.GioBatDau:HH\\:mm}-{caTrung.GioKetThuc:HH\\:mm}).";
                                 continue;
                             }
 
                             dsThemMoi.Add(new LichLamViec
                             {
                                 MaNv = maNv,
-                                MaCa = maCa,
+                                MaCa = ca.MaCa,
                                 NgayLam = ngay,
                                 LapLaiHangTuan = req.LapLaiHangTuan,
                                 GhiChu = ghiChuChuan,
                                 MaNdLap = maNdLap,
                                 NgayTao = thoiDiemTao
                             });
-                            setDaCo.Add((maNv, maCa, ngay));
+                            setDaCo.Add((maNv, ca.MaCa, ngay));
+                            cacCaTrongNgay.Add((ca.MaCa, ca.TenCa, ca.GioBatDau, ca.GioKetThuc));
                         }
                     }
                 }
@@ -330,11 +362,15 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (soDaThem == 0)
             {
+                if (loiTrungGio != null)
+                {
+                    return (false, loiTrungGio, 0);
+                }
                 return (true, "Các ca được chọn đã tồn tại trong lịch làm việc, không phát sinh trùng lặp.", 0);
             }
 
             string tb = soBoQua > 0
-                ? $"Đã thêm {soDaThem} lịch làm việc (bỏ qua {soBoQua} ca đã tồn tại)."
+                ? $"Đã thêm {soDaThem} lịch làm việc (bỏ qua {soBoQua} ca trùng/trùng khung giờ{(loiTrungGio != null ? $": {loiTrungGio}" : "")})."
                 : $"Đã thêm thành công {soDaThem} lịch làm việc.";
             return (true, tb, soDaThem);
         }
@@ -525,9 +561,9 @@ namespace WebBanhTrungThu.Services.QuanTri
                 var mapCa = await _db.CaLamViecs
                     .AsNoTracking()
                     .Where(c => c.DangHoatDong)
-                    .ToDictionaryAsync(c => c.TenCa.Trim().ToUpperInvariant(), c => c.MaCa);
+                    .ToDictionaryAsync(c => c.TenCa.Trim().ToUpperInvariant(), c => c);
 
-                var dsUngVien = new List<(int MaNv, int MaCa, DateOnly NgayLam, string? GhiChu)>();
+                var dsUngVien = new List<(int MaNv, CaLamViec Ca, DateOnly NgayLam, string? GhiChu)>();
                 int soBoQua = 0;
 
                 for (int r = 2; r <= lastRow; r++)
@@ -542,7 +578,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                         continue;
                     }
 
-                    if (!mapNv.TryGetValue(maCode, out int maNv) || !mapCa.TryGetValue(tenCa, out int maCa))
+                    if (!mapNv.TryGetValue(maCode, out int maNv) || !mapCa.TryGetValue(tenCa, out var caInfo))
                     {
                         soBoQua++;
                         continue;
@@ -582,7 +618,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
                     string? ghiChu = string.IsNullOrWhiteSpace(ghiChuRaw) ? null : ghiChuRaw;
                     if (ghiChu != null && ghiChu.Length > 300) ghiChu = ghiChu[..300];
-                    dsUngVien.Add((maNv, maCa, ngayLam, ghiChu));
+                    dsUngVien.Add((maNv, caInfo, ngayLam, ghiChu));
                 }
 
                 if (dsUngVien.Count == 0)
@@ -597,28 +633,59 @@ namespace WebBanhTrungThu.Services.QuanTri
                     var dsNvCan = dsUngVien.Select(x => x.MaNv).Distinct().ToList();
                     var daCoDb = await _db.LichLamViecs
                         .AsNoTracking()
+                        .Include(l => l.MaCaNavigation)
                         .Where(l => dsNvCan.Contains(l.MaNv) && dsNgayCan.Contains(l.NgayLam))
-                        .Select(l => new { l.MaNv, l.MaCa, l.NgayLam })
+                        .Select(l => new
+                        {
+                            l.MaNv,
+                            l.MaCa,
+                            l.NgayLam,
+                            l.MaCaNavigation.TenCa,
+                            l.MaCaNavigation.GioBatDau,
+                            l.MaCaNavigation.GioKetThuc
+                        })
                         .ToListAsync();
 
                     var setDaCo = daCoDb.Select(x => (x.MaNv, x.MaCa, x.NgayLam)).ToHashSet();
+                    var lichTheoNvNgay = daCoDb
+                        .GroupBy(x => (x.MaNv, x.NgayLam))
+                        .ToDictionary(
+                            g => g.Key,
+                            g => g.Select(x => (x.MaCa, x.TenCa, x.GioBatDau, x.GioKetThuc)).ToList());
+
                     var now = LayThoiGianHeThong();
                     var dsThem = new List<LichLamViec>();
 
                     foreach (var item in dsUngVien)
                     {
-                        var key = (item.MaNv, item.MaCa, item.NgayLam);
+                        var key = (item.MaNv, item.Ca.MaCa, item.NgayLam);
                         if (setDaCo.Contains(key))
                         {
                             soBoQua++;
                             continue;
                         }
 
+                        var keyNvNgay = (item.MaNv, item.NgayLam);
+                        if (!lichTheoNvNgay.TryGetValue(keyNvNgay, out var cacCaTrongNgay))
+                        {
+                            cacCaTrongNgay = new List<(int MaCa, string TenCa, TimeOnly GioBatDau, TimeOnly GioKetThuc)>();
+                            lichTheoNvNgay[keyNvNgay] = cacCaTrongNgay;
+                        }
+
+                        bool biTrungGio = cacCaTrongNgay.Any(cu =>
+                            CoTrungKhungGio(item.Ca.GioBatDau, item.Ca.GioKetThuc, cu.GioBatDau, cu.GioKetThuc));
+                        if (biTrungGio)
+                        {
+                            soBoQua++;
+                            continue;
+                        }
+
                         setDaCo.Add(key);
+                        cacCaTrongNgay.Add((item.Ca.MaCa, item.Ca.TenCa, item.Ca.GioBatDau, item.Ca.GioKetThuc));
                         dsThem.Add(new LichLamViec
                         {
                             MaNv = item.MaNv,
-                            MaCa = item.MaCa,
+                            MaCa = item.Ca.MaCa,
                             NgayLam = item.NgayLam,
                             LapLaiHangTuan = false,
                             GhiChu = item.GhiChu,
@@ -859,7 +926,20 @@ namespace WebBanhTrungThu.Services.QuanTri
                 return (false, "Giờ kết thúc không hợp lệ (định dạng HH:mm).");
             }
 
-            if (req.SoGioCong <= 0 || req.SoGioCong > 24)
+            if (gioBd == gioKt)
+            {
+                return (false, "Giờ kết thúc không được trùng với giờ bắt đầu.");
+            }
+
+            TimeSpan thoiLuong = gioKt > gioBd
+                ? gioKt.ToTimeSpan() - gioBd.ToTimeSpan()
+                : TimeSpan.FromHours(24) - gioBd.ToTimeSpan() + gioKt.ToTimeSpan();
+
+            decimal soGioCong = req.SoGioCong <= 0
+                ? (decimal)thoiLuong.TotalHours
+                : req.SoGioCong;
+
+            if (soGioCong <= 0 || soGioCong > 24)
             {
                 return (false, "Số giờ công phải lớn hơn 0 và không quá 24 giờ.");
             }
@@ -878,7 +958,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     TenCa = tenCa,
                     GioBatDau = gioBd,
                     GioKetThuc = gioKt,
-                    SoGioCong = Math.Round(req.SoGioCong, 2),
+                    SoGioCong = Math.Round(soGioCong, 2),
                     MauHienThi = mau,
                     HeSoLuong = Math.Round(req.HeSoLuong, 2),
                     DangHoatDong = req.DangHoatDong
@@ -896,7 +976,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             ca.TenCa = tenCa;
             ca.GioBatDau = gioBd;
             ca.GioKetThuc = gioKt;
-            ca.SoGioCong = Math.Round(req.SoGioCong, 2);
+            ca.SoGioCong = Math.Round(soGioCong, 2);
             ca.MauHienThi = mau;
             ca.HeSoLuong = Math.Round(req.HeSoLuong, 2);
             ca.DangHoatDong = req.DangHoatDong;
@@ -1112,6 +1192,17 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             return await ThucThiTrongGiaoDichAsync<(bool Ok, string ThongBao, int? MaBlMoi)>(async () =>
             {
+                var bangTrung = await _db.BangLuongs
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(b =>
+                        (b.TrangThai == "DA_CHOT" || b.TrangThai == "DA_CHI")
+                        && b.TuNgay <= denNgay
+                        && b.DenNgay >= tuNgay);
+                if (bangTrung != null)
+                {
+                    return (false, $"Kỳ lương bị trùng thời gian với bảng lương {bangTrung.MaCodeBl} ({bangTrung.TuNgay:dd/MM/yyyy} - {bangTrung.DenNgay:dd/MM/yyyy}) đã chốt/chi.", null);
+                }
+
                 var dsTinhToan = await TinhChiTietLuongNhanVienAsync(tuNgay, denNgay);
                 if (dsTinhToan.Count == 0)
                 {
@@ -1584,14 +1675,6 @@ namespace WebBanhTrungThu.Services.QuanTri
 
         private async Task<List<KetQuaTinhLuongNv>> TinhChiTietLuongNhanVienAsync(DateOnly tuNgay, DateOnly denNgay)
         {
-            var dsNv = await _db.HoSoNhanViens
-                .AsNoTracking()
-                .Include(h => h.MaNdNavigation)
-                .Include(h => h.ThietLapLuongNv)
-                .Where(h => h.TrangThaiLamViec == "DANG_LAM_VIEC" && h.MaNdNavigation.TrangThai)
-                .OrderBy(h => h.MaCodeNv)
-                .ToListAsync();
-
             var dsLich = await _db.LichLamViecs
                 .AsNoTracking()
                 .Include(l => l.MaCaNavigation)
@@ -1610,6 +1693,22 @@ namespace WebBanhTrungThu.Services.QuanTri
                     && d.NgayDat < denDtExclusive)
                 .Select(d => new { d.MaNdLap, d.TongThanhToanCuoi })
                 .ToListAsync();
+
+            var maNvCoLich = dsLich.Select(l => l.MaNv).ToHashSet();
+            var maNdCoDon = dsDonPos.Select(d => d.MaNdLap!.Value).ToHashSet();
+
+            var dsNvAll = await _db.HoSoNhanViens
+                .AsNoTracking()
+                .Include(h => h.MaNdNavigation)
+                .Include(h => h.ThietLapLuongNv)
+                .OrderBy(h => h.MaCodeNv)
+                .ToListAsync();
+
+            var dsNv = dsNvAll
+                .Where(h => string.Equals(h.TrangThaiLamViec, "DANG_LAM_VIEC", StringComparison.OrdinalIgnoreCase)
+                    || maNvCoLich.Contains(h.MaNv)
+                    || maNdCoDon.Contains(h.MaNd))
+                .ToList();
 
             var lichTheoNv = dsLich.ToLookup(l => l.MaNv);
             var doanhSoTheoNd = dsDonPos
@@ -1677,6 +1776,19 @@ namespace WebBanhTrungThu.Services.QuanTri
             decimal ThuongPhuCap,
             decimal ThucLinh,
             string? GhiChu);
+
+        private static bool CoTrungKhungGio(TimeOnly startA, TimeOnly endA, TimeOnly startB, TimeOnly endB)
+        {
+            int sA = startA.Hour * 60 + startA.Minute;
+            int eA = endA.Hour * 60 + endA.Minute;
+            if (eA <= sA) eA += 1440;
+
+            int sB = startB.Hour * 60 + startB.Minute;
+            int eB = endB.Hour * 60 + endB.Minute;
+            if (eB <= sB) eB += 1440;
+
+            return sA < eB && sB < eA;
+        }
 
         private static DateOnly LayThuHaiCuaTuan(DateOnly ngay)
         {

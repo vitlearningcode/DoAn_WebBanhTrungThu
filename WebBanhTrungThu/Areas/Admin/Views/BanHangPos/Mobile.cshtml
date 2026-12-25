@@ -28,12 +28,29 @@
             anh
         });
     }
+    var banhStockMap = Model.DanhSachBanh.ToDictionary(b => b.MaBanh, b => b.TongTonKho);
     foreach (var cb in Model.DanhSachCombo)
     {
         string anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "COMBO", cb.MaCb, "ANH_CHINH");
         if (string.IsNullOrWhiteSpace(anh) || anh.Contains("banh-mac-dinh.png", StringComparison.OrdinalIgnoreCase))
         {
             anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "VOHOP", cb.MaVh, "KHAY_HOP_RONG");
+        }
+        var thanhPhan = cb.ChiTietComboMaus
+            .GroupBy(ct => ct.MaBanh)
+            .Select(g => new { maBanh = g.Key, soLuong = g.Sum(x => Math.Max(1, x.SoLuong)) })
+            .ToList();
+        int tonKhoVo = cb.MaVhNavigation != null ? Math.Min(cb.TongTonKho, cb.MaVhNavigation.SltonKhoVo) : cb.TongTonKho;
+        if (tonKhoVo < 0) tonKhoVo = 0;
+        int tonKhoHieuDung = tonKhoVo;
+        if (thanhPhan.Count > 0)
+        {
+            int maxFromCakes = thanhPhan.Min(tp =>
+            {
+                int stock = banhStockMap.TryGetValue(tp.maBanh, out int s) ? Math.Max(0, s) : 0;
+                return tp.soLuong > 0 ? stock / tp.soLuong : 0;
+            });
+            tonKhoHieuDung = Math.Min(tonKhoVo, maxFromCakes);
         }
         productsJson.Add(new
         {
@@ -44,7 +61,9 @@
             maVach = cb.MaVach ?? "",
             thuongHieu = cb.MaThuongHieuNavigation?.TenThuongHieu ?? "Combo",
             gia = Math.Round(cb.GiaUuDaiCombo, 0),
-            tonKho = 999,
+            tonKho = tonKhoHieuDung,
+            tonKhoVo,
+            thanhPhan,
             anh
         });
     }

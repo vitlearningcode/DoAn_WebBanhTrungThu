@@ -93,6 +93,38 @@
         return brandNorm.includes(targetNorm);
     }
 
+    function recalcComboStocks() {
+        const cakeStockMap = new Map();
+        PRODUCTS.forEach(function (p) {
+            if (p.loai === 1) {
+                cakeStockMap.set(Number(p.id), Math.max(0, Number(p.tonKho) || 0));
+            }
+        });
+
+        let changed = false;
+        PRODUCTS.forEach(function (p) {
+            if (p.loai !== 2) return;
+            const tonVo = Math.max(0, Number(p.tonKhoVo != null ? p.tonKhoVo : p.tonKho) || 0);
+            let effective = tonVo;
+            if (Array.isArray(p.thanhPhan) && p.thanhPhan.length > 0) {
+                let minBoxes = Infinity;
+                p.thanhPhan.forEach(function (tp) {
+                    const maBanh = Number(tp.maBanh);
+                    const needed = Math.max(1, Number(tp.soLuong) || 1);
+                    const stock = cakeStockMap.has(maBanh) ? cakeStockMap.get(maBanh) : 0;
+                    const boxes = Math.floor(stock / needed);
+                    if (boxes < minBoxes) minBoxes = boxes;
+                });
+                effective = Math.min(tonVo, minBoxes === Infinity ? tonVo : minBoxes);
+            }
+            if (p.tonKho !== effective) {
+                p.tonKho = effective;
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
     function renderGrid() {
         const grid = document.getElementById("mposProductGrid");
         if (!grid) return;
@@ -114,10 +146,10 @@
             const key = productKey(p);
             const entry = state.cart.get(key);
             const qty = entry ? entry.qty : 0;
-            const outOfStock = p.loai === 1 && p.tonKho <= 0;
+            const outOfStock = (Number(p.tonKho) || 0) <= 0;
             const imgSrc = p.anh ? escapeHtml(p.anh) : FALLBACK_SVG;
-            const stockText = p.loai === 2 ? "Combo" : ("Tồn " + fmtNum(p.tonKho));
-            const atMax = p.loai === 1 && qty >= p.tonKho;
+            const stockText = p.loai === 2 ? ("Combo · Tồn " + fmtNum(p.tonKho)) : ("Tồn " + fmtNum(p.tonKho));
+            const atMax = qty >= (Number(p.tonKho) || 0);
 
             let footerHtml;
             if (outOfStock) {
@@ -188,7 +220,7 @@
                 const delta = Number(btn.getAttribute("data-step-delta")) || 0;
                 const entry = state.cart.get(key);
                 if (!entry) return;
-                if (delta > 0 && entry.product.loai === 1 && entry.qty >= entry.product.tonKho) {
+                if (delta > 0 && entry.qty >= (Number(entry.product.tonKho) || 0)) {
                     showToast("Chỉ còn tồn " + fmtNum(entry.product.tonKho) + " sản phẩm");
                     return;
                 }
@@ -200,13 +232,13 @@
     function addProductByKey(key) {
         const p = PRODUCTS.find(function (x) { return productKey(x) === key; });
         if (!p) return;
-        if (p.loai === 1 && p.tonKho <= 0) {
+        if ((Number(p.tonKho) || 0) <= 0) {
             showToast("Sản phẩm đã hết tồn kho");
             return;
         }
         const existing = state.cart.get(key);
         const nextQty = existing ? existing.qty + 1 : 1;
-        if (p.loai === 1 && nextQty > p.tonKho) {
+        if (nextQty > (Number(p.tonKho) || 0)) {
             showToast("Chỉ còn tồn " + fmtNum(p.tonKho) + " sản phẩm");
             return;
         }
@@ -222,7 +254,7 @@
         const nextQty = entry.qty + delta;
         if (nextQty <= 0) {
             state.cart.delete(key);
-        } else if (entry.product.loai === 1 && nextQty > entry.product.tonKho) {
+        } else if (nextQty > (Number(entry.product.tonKho) || 0)) {
             showToast("Chỉ còn tồn " + fmtNum(entry.product.tonKho) + " sản phẩm");
             return;
         } else {
@@ -487,6 +519,7 @@
         const resEl = document.getElementById("mposVipResult");
         if (!inp || !resEl) return;
         const sdt = inp.value.trim();
+        state.currentIdemKey = null;
         if (!sdt) {
             state.vipMember = null;
             resEl.textContent = "";
@@ -558,6 +591,7 @@
             codeKm: state.voucherCode || null,
             phuongThucTt: state.payMethod,
             tienKhachDua: state.payMethod === "TIEN_MAT" ? (Number(state.cashGiven) || 0) : 0,
+            tongTienDuKienClient: totalsCheck.finalTotal,
             dungDiemTichLuy: false,
             idempotencyKey: state.currentIdemKey,
             danhSachMon: items
@@ -575,8 +609,21 @@
                 state.cart.forEach(function (entry) {
                     if (entry.product.loai === 1) {
                         entry.product.tonKho = Math.max(0, entry.product.tonKho - entry.qty);
+                    } else if (entry.product.loai === 2) {
+                        if (entry.product.tonKhoVo != null) {
+                            entry.product.tonKhoVo = Math.max(0, entry.product.tonKhoVo - entry.qty);
+                        }
+                        if (Array.isArray(entry.product.thanhPhan)) {
+                            entry.product.thanhPhan.forEach(function (tp) {
+                                const cake = PRODUCTS.find(function (x) { return x.loai === 1 && Number(x.id) === Number(tp.maBanh); });
+                                if (cake) {
+                                    cake.tonKho = Math.max(0, cake.tonKho - (Math.max(1, Number(tp.soLuong) || 1) * entry.qty));
+                                }
+                            });
+                        }
                     }
                 });
+                recalcComboStocks();
                 closeSheet("sheetCheckout");
                 showReceipt(data);
                 state.ordersLoaded = false; // refresh orders on next open
@@ -586,6 +633,9 @@
                     apDungCapNhatTonKho(data.tonKhoCapNhat);
                 }
                 showToast((data && data.thongBao) || "Không thể thanh toán đơn hàng");
+                if (data && data.loiLechGia === true) {
+                    setTimeout(function () { window.location.reload(); }, 1400);
+                }
             }
         } catch (_) {
             showToast("Lỗi mạng, vui lòng thử lại");
@@ -663,6 +713,9 @@
     }
 
     function setPayMethod(pt) {
+        if (state.payMethod !== pt) {
+            state.currentIdemKey = null;
+        }
         state.payMethod = pt;
         const btnCash = document.getElementById("btnPayCash");
         const btnQr = document.getElementById("btnPayQr");
@@ -1006,6 +1059,46 @@
             }
         });
 
+        if (recalcComboStocks()) {
+            coThayDoi = true;
+        }
+
+        // Check combos in draft cart against newly calculated combo stock
+        state.cart.forEach(function (entry, key) {
+            const p = entry.product;
+            if (p.loai === 2 && entry.qty > p.tonKho) {
+                if (p.tonKho <= 0) {
+                    state.cart.delete(key);
+                } else {
+                    entry.qty = p.tonKho;
+                }
+                state.currentIdemKey = null;
+                coThayDoi = true;
+                canhBao.push("Tồn kho " + p.ten + " vừa thay đổi còn " + fmtNum(p.tonKho) + " hộp do nguyên liệu bánh thay đổi");
+            }
+        });
+
+        // Warn if combined loose cake + combo demand in draft cart exceeds updated cake stock
+        const cakeDemand = new Map();
+        state.cart.forEach(function (entry) {
+            const p = entry.product;
+            if (p.loai === 1) {
+                const id = Number(p.id);
+                cakeDemand.set(id, (cakeDemand.get(id) || 0) + entry.qty);
+            } else if (p.loai === 2 && Array.isArray(p.thanhPhan)) {
+                p.thanhPhan.forEach(function (tp) {
+                    const id = Number(tp.maBanh);
+                    cakeDemand.set(id, (cakeDemand.get(id) || 0) + (Math.max(1, Number(tp.soLuong) || 1) * entry.qty));
+                });
+            }
+        });
+        cakeDemand.forEach(function (needed, maBanh) {
+            const cake = PRODUCTS.find(function (x) { return x.loai === 1 && Number(x.id) === maBanh; });
+            if (cake && needed > cake.tonKho) {
+                canhBao.push("Tổng SL " + cake.ten + " (bánh lẻ + combo) vượt tồn kho còn " + fmtNum(cake.tonKho) + " cái");
+            }
+        });
+
         if (coThayDoi) {
             renderGrid();
             updateCartUI();
@@ -1031,6 +1124,7 @@
         } catch (_) { }
     }
 
+    recalcComboStocks();
     bindEvents();
     renderGrid();
     updateCartUI();

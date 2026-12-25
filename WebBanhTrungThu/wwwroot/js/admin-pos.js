@@ -30,6 +30,7 @@
             codeKm: '',
             phuongThucTt: 'TIEN_MAT',
             tienKhachDua: 0,
+            idempotencyKey: null,
             giaoHang: {
                 tenNguoiNhan: '',
                 sdtNguoiNhan: '',
@@ -177,10 +178,17 @@
     window.luuThongTinTabHienTai = function () {
         const tab = layTabHienTai();
         if (!tab) return;
-        tab.yeuCauInLogo = document.getElementById('chkPosYeuCauInLogo')?.checked || false;
-        tab.dungDiemTichLuy = document.getElementById('chkPosDungDiemTichLuy')?.checked || false;
-        tab.codeKm = document.getElementById('selPosVoucher')?.value || '';
+        const newYeuCauInLogo = document.getElementById('chkPosYeuCauInLogo')?.checked || false;
+        const newDungDiem = document.getElementById('chkPosDungDiemTichLuy')?.checked || false;
+        const newCodeKm = document.getElementById('selPosVoucher')?.value || '';
         const radPt = document.querySelector('input[name="radPosPhuongThucTt"]:checked');
+        const newPt = radPt ? radPt.value : tab.phuongThucTt;
+        if (tab.yeuCauInLogo !== newYeuCauInLogo || tab.dungDiemTichLuy !== newDungDiem || tab.codeKm !== newCodeKm || tab.phuongThucTt !== newPt) {
+            tab.idempotencyKey = null;
+        }
+        tab.yeuCauInLogo = newYeuCauInLogo;
+        tab.dungDiemTichLuy = newDungDiem;
+        tab.codeKm = newCodeKm;
         if (radPt) tab.phuongThucTt = radPt.value;
         tab.tienKhachDua = Number(document.getElementById('inpPosTienKhachDua')?.value) || 0;
 
@@ -302,7 +310,7 @@
                 }
 
                 const card = document.createElement('div');
-                card.className = 'pos-prod-card';
+                card.className = 'pos-prod-card' + ((Number(c.tonKho) || 0) <= 0 ? ' out-of-stock' : '');
                 card.onclick = () => themComboVaoPos(c.maCb);
                 card.innerHTML = `
                     <div>
@@ -375,6 +383,7 @@
                 soLuong: 1
             });
         }
+        tab.idempotencyKey = null;
         luuStoragePos();
         renderThanhMultiTabs();
         renderBangGioHangPos();
@@ -383,10 +392,18 @@
     window.themComboVaoPos = function (maCb) {
         const c = DS_COMBO_POS.find(x => x.maCb === maCb);
         if (!c) return;
+        if ((Number(c.tonKho) || 0) <= 0) {
+            alert(`Bộ Combo [${c.maSku}] ${c.ten} đã hết tồn kho!`);
+            return;
+        }
 
         const tab = layTabHienTai();
         const existing = tab.items.find(x => x.loaiSanPham === 2 && x.maCb === maCb);
         if (existing) {
+            if (existing.soLuong + 1 > (Number(c.tonKho) || 0)) {
+                alert(`Tồn kho Combo "${c.ten}" chỉ còn ${c.tonKho} hộp!`);
+                return;
+            }
             existing.soLuong += 1;
         } else {
             tab.items.push({
@@ -400,6 +417,7 @@
                 soLuong: 1
             });
         }
+        tab.idempotencyKey = null;
         luuStoragePos();
         renderThanhMultiTabs();
         renderBangGioHangPos();
@@ -416,6 +434,7 @@
         } else {
             item.soLuong = slMoi;
         }
+        tab.idempotencyKey = null;
         luuStoragePos();
         renderThanhMultiTabs();
         renderBangGioHangPos();
@@ -424,6 +443,7 @@
     window.xoaMonKhoiPos = function (idx) {
         const tab = layTabHienTai();
         tab.items.splice(idx, 1);
+        tab.idempotencyKey = null;
         luuStoragePos();
         renderThanhMultiTabs();
         renderBangGioHangPos();
@@ -626,6 +646,7 @@
 
     window.chuyenCheDoMuaPos = function (cheDo, boQuaLuu) {
         const tab = layTabHienTai();
+        if (tab.cheDoMua !== cheDo) tab.idempotencyKey = null;
         tab.cheDoMua = cheDo;
         const isGiao = (cheDo === 'GIAO_HANG_QR');
         document.getElementById('btnModeTaiQuay')?.classList.toggle('active', !isGiao);
@@ -730,6 +751,7 @@
         khach.phanTramUuDaiVip = Number(khach.phanTramUuDaiVip ?? layPhanTramVipTuHang(hang));
         tab.khachHang = khach;
         tab.dungDiemTichLuy = false;
+        tab.idempotencyKey = null;
         const chkDiem = document.getElementById('chkPosDungDiemTichLuy');
         if (chkDiem) chkDiem.checked = false;
         document.getElementById('dropdownKhachPos').style.display = 'none';
@@ -744,6 +766,7 @@
         const tab = layTabHienTai();
         tab.khachHang = null;
         tab.dungDiemTichLuy = false;
+        tab.idempotencyKey = null;
         const chkDiem = document.getElementById('chkPosDungDiemTichLuy');
         if (chkDiem) chkDiem.checked = false;
         hienThiKhachHangTrenUI(null);
@@ -817,6 +840,7 @@
     window.themMonHopTuChonVaoTabPos = function (itemHop) {
         const tab = layTabHienTai();
         tab.items.push(itemHop);
+        tab.idempotencyKey = null;
         luuStoragePos();
         renderThanhMultiTabs();
         renderBangGioHangPos();
@@ -918,6 +942,31 @@
         }, 3500);
     }
 
+    function tinhLaiTonKhoComboPos() {
+        const cakeStockMap = new Map();
+        DS_BANH_POS.forEach(b => cakeStockMap.set(Number(b.maBanh), Math.max(0, Number(b.tonKho) || 0)));
+        let changed = false;
+        DS_COMBO_POS.forEach(c => {
+            const tonVo = Math.max(0, Number(c.tonKhoVo != null ? c.tonKhoVo : c.tonKho) || 0);
+            let effective = tonVo;
+            if (Array.isArray(c.thanhPhan) && c.thanhPhan.length > 0) {
+                let minBoxes = Infinity;
+                c.thanhPhan.forEach(tp => {
+                    const needed = Math.max(1, Number(tp.soLuong) || 1);
+                    const stock = cakeStockMap.has(Number(tp.maBanh)) ? cakeStockMap.get(Number(tp.maBanh)) : 0;
+                    const boxes = Math.floor(stock / needed);
+                    if (boxes < minBoxes) minBoxes = boxes;
+                });
+                effective = Math.min(tonVo, minBoxes === Infinity ? tonVo : minBoxes);
+            }
+            if (c.tonKho !== effective) {
+                c.tonKho = effective;
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
     function apDungCapNhatTonKhoPos(updates) {
         if (!Array.isArray(updates) || updates.length === 0) return;
         let coThayDoi = false;
@@ -945,6 +994,7 @@
                             } else {
                                 it.soLuong = tonKhoMoi;
                             }
+                            t.idempotencyKey = null;
                             coThayDoi = true;
                             if (!canhBaoDauTien) {
                                 canhBaoDauTien = `Tồn kho ${banh.ten} vừa thay đổi còn ${tonKhoMoi} cái do máy khác vừa bán`;
@@ -954,6 +1004,53 @@
                 });
             }
         });
+
+        if (tinhLaiTonKhoComboPos()) {
+            coThayDoi = true;
+        }
+
+        if (Array.isArray(danhSachTabs)) {
+            danhSachTabs.forEach(t => {
+                if (!Array.isArray(t.items)) return;
+                for (let i = t.items.length - 1; i >= 0; i--) {
+                    const it = t.items[i];
+                    if (it.loaiSanPham === 2) {
+                        const combo = DS_COMBO_POS.find(c => Number(c.maCb) === Number(it.maCb));
+                        if (combo && it.soLuong > combo.tonKho) {
+                            if (combo.tonKho <= 0) {
+                                t.items.splice(i, 1);
+                            } else {
+                                it.soLuong = combo.tonKho;
+                            }
+                            t.idempotencyKey = null;
+                            coThayDoi = true;
+                            if (!canhBaoDauTien) {
+                                canhBaoDauTien = `Tồn kho ${combo.ten} vừa thay đổi còn ${combo.tonKho} hộp do nguyên liệu bánh thay đổi`;
+                            }
+                        }
+                    }
+                }
+                const cakeDemand = new Map();
+                t.items.forEach(it => {
+                    if (it.loaiSanPham === 1) {
+                        cakeDemand.set(Number(it.maBanh), (cakeDemand.get(Number(it.maBanh)) || 0) + it.soLuong);
+                    } else if (it.loaiSanPham === 2) {
+                        const combo = DS_COMBO_POS.find(c => Number(c.maCb) === Number(it.maCb));
+                        if (combo && Array.isArray(combo.thanhPhan)) {
+                            combo.thanhPhan.forEach(tp => {
+                                cakeDemand.set(Number(tp.maBanh), (cakeDemand.get(Number(tp.maBanh)) || 0) + (Math.max(1, Number(tp.soLuong) || 1) * it.soLuong));
+                            });
+                        }
+                    }
+                });
+                cakeDemand.forEach((needed, maBanh) => {
+                    const banh = DS_BANH_POS.find(b => Number(b.maBanh) === maBanh);
+                    if (banh && needed > banh.tonKho && !canhBaoDauTien) {
+                        canhBaoDauTien = `Tổng SL ${banh.ten} (bánh lẻ + combo) vượt tồn kho còn ${banh.tonKho} cái`;
+                    }
+                });
+            });
+        }
 
         if (coThayDoi) {
             luuStoragePos();
@@ -979,6 +1076,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        tinhLaiTonKhoComboPos();
         locSanPhamPos();
         khoiTaoMultiTabsPos();
         ganLienThongVipVaTonKhoHopPos();

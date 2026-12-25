@@ -15,18 +15,39 @@
         calo = b.ThongSoDinhDuong?.NangLuongCalo ?? 380, anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "BANH", b.MaBanh, "ANH_CHINH")
     }), jsonOptions);
 
-    var dsComboPosJson = JsonSerializer.Serialize(Model.DanhSachCombo.Select(c => new
+    var banhStockPosMap = Model.DanhSachBanh.ToDictionary(b => b.MaBanh, b => b.TongTonKho);
+    var dsComboPosJson = JsonSerializer.Serialize(Model.DanhSachCombo.Select(c =>
     {
-        loai = 2, maCb = c.MaCb, maSku = c.MaCodeCb, maVach = c.MaVach, ten = c.TenCombo, thuongHieu = c.ThuongHieu,
-        donViTinh = "Hộp", giaGoc = Math.Round(c.GiaNiemYet, 0), giaBan = Math.Round(c.GiaUuDaiCombo, 0),
-        tonKho = c.MaVhNavigation != null ? Math.Min(c.TongTonKho, c.MaVhNavigation.SltonKhoVo) : c.TongTonKho,
-        tenVoHop = c.MaVhNavigation?.TenVoHop ?? "Hộp tiêu chuẩn",
-        chiTietBanh = string.Join(", ", c.ChiTietComboMaus.OrderBy(x => x.ViTriO).Select(x => $"Ô {x.ViTriO}: {x.MaBanhNavigation?.TenBanh}")),
-        anh = Model.TuDienAnh.ContainsKey($"COMBO_{c.MaCb}_ANH_CHINH")
-            ? Model.TuDienAnh[$"COMBO_{c.MaCb}_ANH_CHINH"]
-            : (Model.TuDienAnh.ContainsKey($"VOHOP_{c.MaVh}_ANH_CHINH")
-                ? Model.TuDienAnh[$"VOHOP_{c.MaVh}_ANH_CHINH"]
-                : DichVuHinhAnh.LayUrl(Model.TuDienAnh, "VOHOP", c.MaVh, "KHAY_HOP_RONG"))
+        var thanhPhan = c.ChiTietComboMaus
+            .GroupBy(x => x.MaBanh)
+            .Select(g => new { maBanh = g.Key, soLuong = g.Sum(x => Math.Max(1, x.SoLuong)) })
+            .ToList();
+        int tonKhoVo = Math.Max(0, c.MaVhNavigation != null ? Math.Min(c.TongTonKho, c.MaVhNavigation.SltonKhoVo) : c.TongTonKho);
+        int tonKhoHieuDung = tonKhoVo;
+        if (thanhPhan.Count > 0)
+        {
+            int maxFromCakes = thanhPhan.Min(tp =>
+            {
+                int stock = banhStockPosMap.TryGetValue(tp.maBanh, out int s) ? Math.Max(0, s) : 0;
+                return tp.soLuong > 0 ? stock / tp.soLuong : 0;
+            });
+            tonKhoHieuDung = Math.Min(tonKhoVo, maxFromCakes);
+        }
+        return new
+        {
+            loai = 2, maCb = c.MaCb, maSku = c.MaCodeCb, maVach = c.MaVach, ten = c.TenCombo, thuongHieu = c.ThuongHieu,
+            donViTinh = "Hộp", giaGoc = Math.Round(c.GiaNiemYet, 0), giaBan = Math.Round(c.GiaUuDaiCombo, 0),
+            tonKho = tonKhoHieuDung,
+            tonKhoVo,
+            thanhPhan,
+            tenVoHop = c.MaVhNavigation?.TenVoHop ?? "Hộp tiêu chuẩn",
+            chiTietBanh = string.Join(", ", c.ChiTietComboMaus.OrderBy(x => x.ViTriO).Select(x => $"Ô {x.ViTriO}: {x.MaBanhNavigation?.TenBanh}")),
+            anh = Model.TuDienAnh.ContainsKey($"COMBO_{c.MaCb}_ANH_CHINH")
+                ? Model.TuDienAnh[$"COMBO_{c.MaCb}_ANH_CHINH"]
+                : (Model.TuDienAnh.ContainsKey($"VOHOP_{c.MaVh}_ANH_CHINH")
+                    ? Model.TuDienAnh[$"VOHOP_{c.MaVh}_ANH_CHINH"]
+                    : DichVuHinhAnh.LayUrl(Model.TuDienAnh, "VOHOP", c.MaVh, "KHAY_HOP_RONG"))
+        };
     }), jsonOptions);
 
     var dsVoHopPosJson = JsonSerializer.Serialize(Model.DanhSachVoHop.Select(v => new

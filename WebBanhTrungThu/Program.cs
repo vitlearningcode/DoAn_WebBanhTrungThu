@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.FileProviders;
 using WebBanhTrungThu.Data;
 using WebBanhTrungThu.Hubs;
@@ -71,6 +74,55 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/TaiKhoan/TuChoiTruyCap";
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                var idClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var roleClaim = context.Principal?.FindFirstValue(ClaimTypes.Role);
+                if (!int.TryParse(idClaim, out int maNd) || maNd <= 0 || string.IsNullOrWhiteSpace(roleClaim))
+                {
+                    return;
+                }
+
+                var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                string cacheKey = $"auth_state_{maNd}";
+
+                var authState = await cache.GetOrCreateAsync(cacheKey, async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(20);
+                    var db = context.HttpContext.RequestServices.GetRequiredService<CSDLBanhTrungThuContext>();
+                    return await db.NguoiDungs
+                        .AsNoTracking()
+                        .Where(u => u.MaNd == maNd)
+                        .Select(u => new
+                        {
+                            u.TrangThai,
+                            u.MaVt,
+                            TrangThaiLamViec = u.HoSoNhanVien != null ? u.HoSoNhanVien.TrangThaiLamViec : null
+                        })
+                        .FirstOrDefaultAsync();
+                });
+
+                var staffRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "ADMIN", "QUAN_TRI", "NHAN_VIEN", "THU_NGAN", "NV_BAN_HANG", "GIAO_HANG"
+                };
+
+                bool invalid = authState == null
+                    || !authState.TrangThai
+                    || !string.Equals((authState.MaVt ?? string.Empty).Trim(), roleClaim.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || (staffRoles.Contains(roleClaim.Trim())
+                        && authState.TrangThaiLamViec != null
+                        && !string.Equals(authState.TrangThaiLamViec.Trim(), "DANG_LAM_VIEC", StringComparison.OrdinalIgnoreCase));
+
+                if (invalid)
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            }
+        };
     });
 
 // 4.1. Đăng ký chính sách phân quyền Policy-Based Authorization (.NET 8)

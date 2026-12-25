@@ -208,6 +208,16 @@
 
         const khachCanTraHienTai = typeof window.layKhachCanTraPosHienTai === 'function' ? window.layKhachCanTraPosHienTai() : 0;
 
+        if (!tab.idempotencyKey) {
+            tab.idempotencyKey = (window.crypto && typeof window.crypto.randomUUID === 'function')
+                ? window.crypto.randomUUID()
+                : ('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                    const r = Math.random() * 16 | 0;
+                    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                }));
+        }
+
         const payload = {
             maNd: tab.khachHang ? tab.khachHang.maNd : null,
             hoTenKhach: tab.khachHang ? tab.khachHang.hoTen : 'Khách lẻ tại quầy',
@@ -219,6 +229,8 @@
             codeKm: tab.codeKm || null,
             phuongThucTt: tab.phuongThucTt || 'TIEN_MAT',
             tienKhachDua: Number(document.getElementById('inpPosTienKhachDua').value) || khachCanTraHienTai,
+            tongTienDuKienClient: khachCanTraHienTai,
+            idempotencyKey: tab.idempotencyKey,
             tenNguoiNhan: tab.giaoHang.tenNguoiNhan,
             sdtNguoiNhan: tab.giaoHang.sdtNguoiNhan,
             diaChiGiao: tab.giaoHang.diaChiGiao,
@@ -247,6 +259,9 @@
 
             if (!res.thanhCong) {
                 alert(res.thongBao || 'Thanh toán không thành công!');
+                if (res.loiLechGia === true) {
+                    window.location.reload();
+                }
                 return;
             }
 

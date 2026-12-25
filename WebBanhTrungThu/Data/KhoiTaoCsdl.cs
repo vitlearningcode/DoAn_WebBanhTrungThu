@@ -642,6 +642,21 @@ namespace WebBanhTrungThu.Data
                     IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_MauVoHop_SLTonKhoVo_KhongAm' AND parent_object_id = OBJECT_ID('dbo.MauVoHop'))
                         ALTER TABLE dbo.MauVoHop WITH CHECK ADD CONSTRAINT CK_MauVoHop_SLTonKhoVo_KhongAm CHECK (SLTonKhoVo >= 0);
                 END;
+
+                IF OBJECT_ID('dbo.NguoiDung', 'U') IS NOT NULL
+                BEGIN
+                    UPDATE dbo.NguoiDung SET DiemTichLuy = 0 WHERE DiemTichLuy < 0;
+                    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_NguoiDung_DiemTichLuy_KhongAm' AND parent_object_id = OBJECT_ID('dbo.NguoiDung'))
+                        ALTER TABLE dbo.NguoiDung WITH CHECK ADD CONSTRAINT CK_NguoiDung_DiemTichLuy_KhongAm CHECK (DiemTichLuy >= 0);
+                END;
+
+                IF OBJECT_ID('dbo.MaKhuyenMai', 'U') IS NOT NULL
+                BEGIN
+                    UPDATE dbo.MaKhuyenMai SET SLDaDung = 0 WHERE SLDaDung < 0;
+                    UPDATE dbo.MaKhuyenMai SET SLDaDung = SLToiDa WHERE SLToiDa >= 0 AND SLDaDung > SLToiDa;
+                    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_MaKhuyenMai_SoLuot_HopLe' AND parent_object_id = OBJECT_ID('dbo.MaKhuyenMai'))
+                        ALTER TABLE dbo.MaKhuyenMai WITH CHECK ADD CONSTRAINT CK_MaKhuyenMai_SoLuot_HopLe CHECK (SLDaDung >= 0 AND SLDaDung <= SLToiDa);
+                END;
             ");
         }
 

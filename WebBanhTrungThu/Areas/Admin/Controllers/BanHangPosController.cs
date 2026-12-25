@@ -65,10 +65,13 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
         }
 
         [HttpGet, AllowAnonymous]
-        public IActionResult DangNhap(string? maCuaHang = null)
+        public IActionResult DangNhap(string? maCuaHang = null, string? mobile = null)
         {
+            string m = (mobile ?? string.Empty).Trim();
+            bool laMobile = m == "1" || string.Equals(m, "true", StringComparison.OrdinalIgnoreCase) || string.Equals(m, "yes", StringComparison.OrdinalIgnoreCase);
             ViewBag.MaCuaHangGoiY = (maCuaHang ?? string.Empty).Trim().ToUpperInvariant();
             ViewBag.TaiKhoanDaNhap = string.Empty;
+            ViewBag.LaMobile = laMobile;
             return View("DangNhap");
         }
 
@@ -84,6 +87,7 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
 
             ViewBag.MaCuaHangGoiY = maNhap;
             ViewBag.TaiKhoanDaNhap = taiKhoanNhap;
+            ViewBag.LaMobile = laThietBiDiDong;
 
             var cauHinh = await _dichVuCaiDat.LayCauHinhCuaHangAsync();
             string maHeThong = string.IsNullOrWhiteSpace(cauHinh.MaCuaHang) ? "NGUYETCAT" : cauHinh.MaCuaHang.Trim();

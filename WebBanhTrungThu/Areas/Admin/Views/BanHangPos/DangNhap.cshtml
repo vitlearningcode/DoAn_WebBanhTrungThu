@@ -3,6 +3,7 @@
     string maCuaHangGoiY = (ViewBag.MaCuaHangGoiY as string) ?? "";
     string taiKhoanDaNhap = (ViewBag.TaiKhoanDaNhap as string) ?? "";
     string loiDangNhap = (ViewBag.LoiDangNhap as string) ?? "";
+    bool laMobile = ViewBag.LaMobile is bool b && b;
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -203,7 +204,7 @@
 
             <form id="frmPosLogin" method="post" action="/Admin/BanHangPos/DangNhap" novalidate>
                 @Html.AntiForgeryToken()
-                <input type="hidden" name="laThietBiDiDong" id="hidLaThietBiDiDong" value="false" />
+                <input type="hidden" name="laThietBiDiDong" id="hdnLaThietBiDiDong" value="@(laMobile ? "true" : "false")" />
 
                 <div class="pos-field">
                     <label class="pos-label" for="inpMaCuaHang">Mã cửa hàng</label>
@@ -266,17 +267,20 @@
             "use strict";
             const STORE_KEY = "nc_store_code";
             const inpStore = document.getElementById("inpMaCuaHang");
-            const hidMobile = document.getElementById("hidLaThietBiDiDong");
+            const hidMobile = document.getElementById("hdnLaThietBiDiDong");
+            const initialMobileFlag = @(laMobile ? "true" : "false");
             const inpPwd = document.getElementById("inpMatKhau");
             const btnToggle = document.getElementById("btnTogglePwd");
             const icoToggle = document.getElementById("icoTogglePwd");
             const frm = document.getElementById("frmPosLogin");
 
             function laDiDong() {
-                const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
-                    || window.navigator.standalone === true;
-                const w = Math.min(window.innerWidth || 9999, document.documentElement.clientWidth || 9999);
-                return w <= 900 || standalone;
+                return initialMobileFlag
+                    || window.innerWidth <= 900
+                    || (window.matchMedia && window.matchMedia("(max-width: 900px)").matches)
+                    || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+                    || window.navigator.standalone === true
+                    || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
             }
 
             if (hidMobile) hidMobile.value = laDiDong() ? "true" : "false";
