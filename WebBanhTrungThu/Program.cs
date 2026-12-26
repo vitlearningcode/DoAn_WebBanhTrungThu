@@ -166,13 +166,14 @@ var app = builder.Build();
 // 6. Khởi tạo & Chuẩn hóa dữ liệu CSDL khi khởi động (Tách riêng sang Data/KhoiTaoCsdl.cs)
 await KhoiTaoCsdl.KhoiTaoVaChuanHoaDuLieuAsync(app);
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
-app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 

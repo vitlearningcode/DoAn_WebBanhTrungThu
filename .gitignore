@@ -372,4 +372,7 @@ graphify-out/
 *.tmp
 *.bak
 NopDoAn_WebBanhTrungThu_Sach.zip
+release-win/
+db-export/
+*.bacpac
 
