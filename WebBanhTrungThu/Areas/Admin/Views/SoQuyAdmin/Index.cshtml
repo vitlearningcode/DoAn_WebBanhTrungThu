@@ -1,6 +1,20 @@
 @model WebBanhTrungThu.ViewModels.SoQuyAdminViewModel
 @{
     ViewData["Title"] = "Sổ quỹ - Nguyệt Cát";
+
+    static string LamSachGhiChuHienThi(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        return raw
+            .Replace("(DA_THANH_TOAN)", "(Đã thanh toán)", StringComparison.OrdinalIgnoreCase)
+            .Replace("DA_THANH_TOAN", "Đã thanh toán", StringComparison.OrdinalIgnoreCase)
+            .Replace("(THANH_TOAN_MOT_PHAN)", "(Thanh toán một phần)", StringComparison.OrdinalIgnoreCase)
+            .Replace("THANH_TOAN_MOT_PHAN", "Thanh toán một phần", StringComparison.OrdinalIgnoreCase)
+            .Replace("(CHUA_THANH_TOAN)", "(Chưa thanh toán)", StringComparison.OrdinalIgnoreCase)
+            .Replace("CHUA_THANH_TOAN", "Chưa thanh toán", StringComparison.OrdinalIgnoreCase)
+            .Replace("(DA_TT)", "(Đã thanh toán)", StringComparison.OrdinalIgnoreCase)
+            .Replace("(CHUA_TT)", "(Chưa thanh toán)", StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 <!-- THANH TÀI CHÍNH 52PX (4 CỘT) -->
@@ -167,7 +181,8 @@
                                 "THE_NGAN_HANG" => "Quẹt thẻ ngân hàng",
                                 _ => "Thanh toán đơn hàng"
                             };
-                            string searchKey = $"{item.MaPhieu} {item.MaTraCuuDh} {item.HangMuc} {item.DoiTuong} {item.SdtDoiTuong} {item.GhiChu} {tenPhuongThuc} {item.LoaiPhieu}".ToLowerInvariant();
+                            string ghiChuHienThi = LamSachGhiChuHienThi(item.GhiChu);
+                            string searchKey = $"{item.MaPhieu} {item.MaTraCuuDh} {item.HangMuc} {item.DoiTuong} {item.SdtDoiTuong} {ghiChuHienThi} {tenPhuongThuc} {item.LoaiPhieu}".ToLowerInvariant();
 
                             <tr data-loai="@item.LoaiPhieu"
                                 data-pt="@ptUpper"
@@ -187,9 +202,9 @@
                                             </span>
                                         }
                                     </div>
-                                    @if (!string.IsNullOrWhiteSpace(item.GhiChu))
+                                    @if (!string.IsNullOrWhiteSpace(ghiChuHienThi))
                                     {
-                                        <div class="small text-muted">@item.GhiChu</div>
+                                        <div class="small text-muted">@ghiChuHienThi</div>
                                     }
                                 </td>
                                 <td>
@@ -216,7 +231,7 @@
                                 <td class="text-center">
                                     @if (item.LaChungTuLienKet)
                                     {
-                                        <span class="text-muted" title="@item.LyDoKhoaBatBien (bất biến kiểm toán)">
+                                        <span class="text-muted" title="@item.LyDoKhoaBatBien (không thể chỉnh sửa hoặc xóa)">
                                             <i class="bi bi-lock-fill"></i>
                                         </span>
                                     }
