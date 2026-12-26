@@ -1,0 +1,821 @@
+@model WebBanhTrungThu.ViewModels.KiemKhoLoAdminViewModel
+@{
+    ViewData["Title"] = "Quản lý Lô & Hạn dùng FEFO";
+    ViewData["KvPageScrollable"] = true;
+    var homNayVn = Model.HomNayVn;
+}
+
+@section Styles {
+    <style>
+        body.kv-admin-body,
+        main.kv-app-main,
+        .kv-page-container {
+            background: #F5F6F8;
+        }
+
+        .fefo-shell {
+            width: 100%;
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding-bottom: 20px;
+        }
+
+        .fefo-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .fefo-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #182026;
+            margin: 0;
+            line-height: 1.3;
+        }
+
+        .fefo-subtitle {
+            font-size: 13px;
+            color: #64748B;
+            margin-top: 2px;
+        }
+
+        .fefo-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .fefo-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .fefo-kpi-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .fefo-kpi-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #64748B;
+            margin-bottom: 4px;
+        }
+
+        .fefo-kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .fefo-kpi-meta {
+            font-size: 12px;
+            color: #64748B;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .fefo-kpi-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .fefo-panel {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .fefo-filter-bar {
+            padding: 12px 16px;
+            border-bottom: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .fefo-pill-list {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .fefo-pill-btn {
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            color: #475569;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .fefo-pill-btn:hover {
+            background: #F8FAFC;
+            color: #0F172A;
+        }
+
+        .fefo-pill-btn.active {
+            background: #0070F4;
+            border-color: #0070F4;
+            color: #FFFFFF;
+        }
+
+        .fefo-search-wrap {
+            position: relative;
+            width: 280px;
+            max-width: 100%;
+        }
+
+        .fefo-search-wrap i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748B;
+            font-size: 13px;
+        }
+
+        .fefo-search-wrap input {
+            width: 100%;
+            height: 34px;
+            padding: 0 10px 0 30px;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            font-size: 13px;
+            background: #FFFFFF;
+            color: #0F172A;
+        }
+
+        .fefo-table {
+            width: 100%;
+            min-width: 980px;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        .fefo-table thead th {
+            background: #F8FAFC;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 10px 12px;
+            border-bottom: 1px solid #E2E8F0;
+            white-space: nowrap;
+        }
+
+        .fefo-table tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 13px;
+            color: #1E293B;
+            vertical-align: middle;
+        }
+
+        .fefo-table tbody tr:hover {
+            background: #F8FAFC;
+        }
+
+        .fefo-table tbody tr.is-expired-pending {
+            background: #FFF7F7;
+        }
+
+        .fefo-table tbody tr.is-expired-pending:hover {
+            background: #FEECEB;
+        }
+
+        .fefo-num {
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .btn-fefo-dispose {
+            background: #FFFFFF;
+            border: 1px solid #DC2626;
+            color: #DC2626;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .btn-fefo-dispose:hover {
+            background: #DC2626;
+            color: #FFFFFF;
+        }
+
+        .btn-fefo-dispose-solid {
+            background: #DC2626;
+            border: 1px solid #DC2626;
+            color: #FFFFFF;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .btn-fefo-dispose-solid:hover {
+            background: #B91C1C;
+            border-color: #B91C1C;
+            color: #FFFFFF;
+        }
+
+        .fefo-alert-expired {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #991B1B;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 13px;
+        }
+
+        .fefo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .fefo-badge.is-ok { background: #ECFDF5; color: #047857; }
+        .fefo-badge.is-warn { background: #FFFBEB; color: #B45309; }
+        .fefo-badge.is-danger { background: #FEF2F2; color: #C81E1E; }
+        .fefo-badge.is-muted { background: #F1F5F9; color: #475569; }
+
+        @@media (max-width: 1199.98px) {
+            .fefo-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            html, body.kv-admin-body {
+                overflow-x: hidden;
+                max-width: 100%;
+            }
+            .kv-navbar {
+                height: auto;
+                flex-wrap: wrap;
+                padding: 6px 10px;
+                gap: 6px;
+            }
+            .kv-nav-list {
+                flex-wrap: wrap;
+                height: auto;
+            }
+            .fefo-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .fefo-actions {
+                width: 100%;
+            }
+            .fefo-search-wrap {
+                width: 100%;
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .fefo-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            .fefo-kpi-value {
+                font-size: 20px;
+            }
+        }
+    </style>
+}
+
+<div class="fefo-shell">
+    <!-- HEADER -->
+    <div class="fefo-header">
+        <div>
+            <h1 class="fefo-title">Quản lý Lô &amp; Hạn dùng FEFO</h1>
+            <div class="fefo-subtitle">
+                Quy tắc khóa xuất bán thống nhất theo giờ Việt Nam (UTC+7): ngày <strong>@homNayVn.ToString("dd/MM/yyyy")</strong>.
+                Lô có HSD trước @homNayVn.ToString("dd/MM/yyyy") tự động bị loại khỏi tồn khả dụng POS &amp; đơn online.
+            </div>
+        </div>
+        <div class="fefo-actions">
+            <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon" class="btn-kv-outline text-decoration-none">
+                <i class="bi bi-clipboard-data"></i> Báo cáo Nhập - Xuất - Tồn &amp; DSS
+            </a>
+            <a href="/Admin/XuatKhoAdmin/Index" class="btn-kv-outline text-decoration-none">
+                <i class="bi bi-box-arrow-up"></i> Phiếu xuất kho
+            </a>
+            <button type="button" class="kv-btn-primary" data-bs-toggle="modal" data-bs-target="#modalNhapLoMoiFefo">
+                <i class="bi bi-plus-lg"></i> Nhập lô mới
+            </button>
+        </div>
+    </div>
+
+    <!-- 4 KPI CARDS -->
+    <div class="fefo-kpi-grid">
+        <div class="fefo-kpi-card">
+            <div class="min-w-0">
+                <div class="fefo-kpi-label">Tồn khả dụng (còn hạn)</div>
+                <div class="fefo-kpi-value" style="color: #047857;">@Model.TongTonKhaDungConHan.ToString("N0")</div>
+                <div class="fefo-kpi-meta">@Model.SoLoKhaDung lô đủ điều kiện bán</div>
+            </div>
+            <span class="fefo-kpi-icon" style="background: #ECFDF5; color: #047857;">
+                <i class="bi bi-shield-check"></i>
+            </span>
+        </div>
+
+        <div class="fefo-kpi-card">
+            <div class="min-w-0">
+                <div class="fefo-kpi-label">Cận hạn (&lt;= 7 ngày)</div>
+                <div class="fefo-kpi-value" style="color: #B45309;">@Model.TongTonCanHan7Ngay.ToString("N0")</div>
+                <div class="fefo-kpi-meta">@Model.SoLoCanHan7Ngay lô cần ưu tiên xuất FEFO</div>
+            </div>
+            <span class="fefo-kpi-icon" style="background: #FFFBEB; color: #B45309;">
+                <i class="bi bi-clock-history"></i>
+            </span>
+        </div>
+
+        <div class="fefo-kpi-card">
+            <div class="min-w-0">
+                <div class="fefo-kpi-label">Tồn quá hạn chờ hủy</div>
+                <div class="fefo-kpi-value" style="color: @(Model.TongTonQuaHanChoHuy > 0 ? "#C81E1E" : "#0F172A");">
+                    @Model.TongTonQuaHanChoHuy.ToString("N0")
+                </div>
+                <div class="fefo-kpi-meta">
+                    @Model.SoLoQuaHanChoHuy lô • Vốn: @Model.GiaTriVonQuaHanChoHuy.ToString("N0") đ
+                </div>
+            </div>
+            <span class="fefo-kpi-icon" style="background: #FEF2F2; color: #C81E1E;">
+                <i class="bi bi-exclamation-triangle"></i>
+            </span>
+        </div>
+
+        <div class="fefo-kpi-card">
+            <div class="min-w-0">
+                <div class="fefo-kpi-label">Lô quá hạn đã xử lý</div>
+                <div class="fefo-kpi-value">@Model.SoLoQuaHanDaHuy.ToString("N0")</div>
+                <div class="fefo-kpi-meta">Lô đã xuất hủy / tồn còn lại = 0</div>
+            </div>
+            <span class="fefo-kpi-icon" style="background: #F1F5F9; color: #475569;">
+                <i class="bi bi-archive"></i>
+            </span>
+        </div>
+    </div>
+
+    @if (Model.SoLoQuaHanChoHuy > 0)
+    {
+        <div class="fefo-alert-expired">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-shield-lock-fill fs-5"></i>
+                <div>
+                    Phát hiện <strong>@Model.SoLoQuaHanChoHuy lô quá hạn</strong> với tổng cộng
+                    <strong>@Model.TongTonQuaHanChoHuy.ToString("N0") bánh</strong> (giá trị vốn @Model.GiaTriVonQuaHanChoHuy.ToString("N0") đ).
+                    Các lô này đã bị khóa khỏi tồn khả dụng và cần lập phiếu xuất hủy.
+                </div>
+            </div>
+            <button type="button" class="btn-fefo-dispose-solid"
+                    onclick="moModalXuatHuyTatCa(@Model.SoLoQuaHanChoHuy, @Model.TongTonQuaHanChoHuy, @Math.Round(Model.GiaTriVonQuaHanChoHuy, 0))">
+                <i class="bi bi-trash3"></i> Xuất hủy tất cả lô quá hạn
+            </button>
+        </div>
+    }
+
+    <!-- BẢNG QUẢN LÝ LÔ FEFO -->
+    <div class="fefo-panel">
+        <div class="fefo-filter-bar">
+            <div class="fefo-pill-list" id="fefoStatusPills">
+                <button type="button" class="fefo-pill-btn active" data-filter="ALL" onclick="chonBoLocFefo(this)">
+                    Tất cả (@Model.DanhSachLoBanh.Count)
+                </button>
+                <button type="button" class="fefo-pill-btn" data-filter="KHA_DUNG" onclick="chonBoLocFefo(this)">
+                    Còn hạn khả dụng (@Model.SoLoKhaDung)
+                </button>
+                <button type="button" class="fefo-pill-btn" data-filter="CAN_HAN" onclick="chonBoLocFefo(this)">
+                    Cận hạn / Xả kho (@Model.SoLoCanHan7Ngay)
+                </button>
+                <button type="button" class="fefo-pill-btn" data-filter="QUA_HAN_CHO_HUY" onclick="chonBoLocFefo(this)">
+                    Quá hạn chờ hủy (@Model.SoLoQuaHanChoHuy)
+                </button>
+                <button type="button" class="fefo-pill-btn" data-filter="QUA_HAN_DA_HUY" onclick="chonBoLocFefo(this)">
+                    Quá hạn đã hủy (@Model.SoLoQuaHanDaHuy)
+                </button>
+            </div>
+
+            <div class="fefo-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" id="txtTimLoFefo" value="@Model.TuKhoa"
+                       placeholder="Tìm mã lô, mã SKU, tên bánh..."
+                       oninput="locBangLoFefo()" />
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="fefo-table" id="tblQuanLyLoFefo">
+                <thead>
+                    <tr>
+                        <th>Mã lô &amp; Trạng thái</th>
+                        <th>Sản phẩm bánh</th>
+                        <th class="text-center">Ngày SX</th>
+                        <th class="text-center">Hạn sử dụng</th>
+                        <th class="text-center">Tình trạng hạn</th>
+                        <th class="fefo-num">SL nhập</th>
+                        <th class="fefo-num">Tồn khả dụng<br /><span class="fw-normal text-muted" style="font-size: 11px;">(còn hạn)</span></th>
+                        <th class="fefo-num">Tồn quá hạn<br /><span class="fw-normal text-muted" style="font-size: 11px;">(chờ hủy)</span></th>
+                        <th class="text-center" style="width: 145px;">% Giảm cận Date</th>
+                        <th class="text-end" style="width: 190px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyLoFefo">
+                    @foreach (var lo in Model.DanhSachLoBanh)
+                    {
+                        var banh = lo.MaBanhNavigation;
+                        bool daQuaHan = lo.DaQuaHanSuDung(homNayVn);
+                        bool laQuaHanChoHuy = daQuaHan && lo.SlconLai > 0;
+                        bool laQuaHanDaHuy = (daQuaHan || string.Equals(lo.TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase)) && lo.SlconLai <= 0;
+                        bool laCanHan7 = lo.LaCanHan(homNayVn, 7);
+                        bool laDangBan = lo.ConKhaDungBan(homNayVn);
+                        int soNgayCon = lo.HanSuDung.DayNumber - homNayVn.DayNumber;
+                        int tonKhaDungLo = laDangBan ? lo.SlconLai : 0;
+                        int tonQuaHanLo = laQuaHanChoHuy ? lo.SlconLai : 0;
+                        decimal giaVonLo = Math.Round(banh?.GiaVon ?? 0m, 0);
+                        decimal ptGiam = Math.Round(lo.PhanTramGiamCanDate, 0);
+
+                        string nhomFilter = laQuaHanChoHuy ? "QUA_HAN_CHO_HUY"
+                            : (laQuaHanDaHuy ? "QUA_HAN_DA_HUY"
+                                : (laCanHan7 || ptGiam > 0 ? "CAN_HAN"
+                                    : (laDangBan ? "KHA_DUNG" : "QUA_HAN_DA_HUY")));
+                        string searchKey = $"{lo.MaLoCode} {banh?.MaSku} {banh?.TenBanh}".ToLowerInvariant();
+                        string formCapNhatId = $"frmLo_{lo.MaLo}";
+
+                        <tr class="fefo-row @(laQuaHanChoHuy ? "is-expired-pending" : "")"
+                            data-search="@searchKey"
+                            data-filter="@nhomFilter"
+                            data-malo="@lo.MaLo">
+                            <td>
+                                <div class="fw-semibold" style="color: #0070F4;">@lo.MaLoCode</div>
+                                <div class="mt-1">
+                                    @if (laQuaHanChoHuy)
+                                    {
+                                        <span class="fefo-badge is-danger">
+                                            <i class="bi bi-lock-fill"></i> Quá hạn - Khóa bán
+                                        </span>
+                                    }
+                                    else if (laQuaHanDaHuy)
+                                    {
+                                        <span class="fefo-badge is-muted">
+                                            <i class="bi bi-archive"></i> Đã xuất hủy
+                                        </span>
+                                    }
+                                    else if (laCanHan7 || ptGiam > 0 || lo.TrangThaiLo == "XA_CAN_DATE")
+                                    {
+                                        <span class="fefo-badge is-warn">
+                                            <i class="bi bi-clock"></i> Cận hạn @(ptGiam > 0 ? $"(-{ptGiam:0}%)" : "")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="fefo-badge is-ok">
+                                            <i class="bi bi-check-circle"></i> Đang bán
+                                        </span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@(banh?.TenBanh ?? $"Bánh #{lo.MaBanh}")</div>
+                                <div class="small text-muted" style="font-variant-numeric: tabular-nums;">
+                                    SKU: @(banh?.MaSku ?? "---") • Giá vốn: @giaVonLo.ToString("N0") đ
+                                </div>
+                            </td>
+                            <td class="text-center text-muted text-nowrap" style="font-variant-numeric: tabular-nums;">
+                                @lo.NgaySanXuat.ToString("dd/MM/yyyy")
+                            </td>
+                            <td class="text-center fw-semibold text-nowrap @(daQuaHan ? "text-danger" : (laCanHan7 ? "text-warning" : "text-dark"))"
+                                style="font-variant-numeric: tabular-nums;">
+                                @lo.HanSuDung.ToString("dd/MM/yyyy")
+                            </td>
+                            <td class="text-center" style="font-variant-numeric: tabular-nums;">
+                                @if (soNgayCon < 0)
+                                {
+                                    <span class="text-danger fw-semibold">Quá hạn @Math.Abs(soNgayCon) ngày</span>
+                                }
+                                else if (soNgayCon == 0)
+                                {
+                                    <span class="text-warning fw-semibold">Hết hạn cuối ngày</span>
+                                }
+                                else if (soNgayCon <= 7)
+                                {
+                                    <span class="text-warning fw-semibold">Còn @soNgayCon ngày</span>
+                                }
+                                else
+                                {
+                                    <span class="text-success fw-medium">Còn @soNgayCon ngày</span>
+                                }
+                            </td>
+                            <td class="fefo-num text-muted">@lo.SlnhapBanDau.ToString("N0")</td>
+                            <td class="fefo-num fw-bold" style="color: @(tonKhaDungLo > 0 ? "#047857" : "#94A3B8");">
+                                @tonKhaDungLo.ToString("N0")
+                            </td>
+                            <td class="fefo-num fw-bold" style="color: @(tonQuaHanLo > 0 ? "#C81E1E" : "#94A3B8");">
+                                @tonQuaHanLo.ToString("N0")
+                            </td>
+                            <td class="text-center">
+                                @if (daQuaHan || string.Equals(lo.TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="fefo-badge is-muted">Khóa giảm giá</span>
+                                }
+                                else
+                                {
+                                    <form id="@formCapNhatId" asp-area="Admin" asp-controller="SanPhamAdmin" asp-action="CapNhatGiamGiaCanDate" method="post"
+                                          class="d-inline-flex align-items-center gap-1 justify-content-center">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maLo" value="@lo.MaLo" />
+                                        <input type="hidden" name="returnUrl" value="/Admin/KhoFefoAdmin/Index" />
+                                        <div class="input-group input-group-sm" style="width: 82px;">
+                                            <input type="number" name="phanTramGiam" min="0" max="90" step="1"
+                                                   value="@ptGiam.ToString("0")"
+                                                   class="form-control text-end fw-semibold"
+                                                   style="font-variant-numeric: tabular-nums;" />
+                                            <span class="input-group-text px-1">%</span>
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary px-2 py-1" title="Lưu % giảm cận Date">
+                                            <i class="bi bi-check2"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (laQuaHanChoHuy)
+                                {
+                                    <button type="button"
+                                            class="btn-fefo-dispose"
+                                            data-malo="@lo.MaLo"
+                                            data-malocode="@lo.MaLoCode"
+                                            data-tenbanh="@(banh?.TenBanh ?? $"Bánh #{lo.MaBanh}")"
+                                            data-hsd="@lo.HanSuDung.ToString("dd/MM/yyyy")"
+                                            data-sl="@lo.SlconLai"
+                                            data-giavon="@giaVonLo"
+                                            onclick="moModalXuatHuyMotLo(this)">
+                                        <i class="bi bi-trash3"></i> Xuất hủy lô quá hạn
+                                    </button>
+                                }
+                                else if (laQuaHanDaHuy)
+                                {
+                                    <span class="small text-muted">Đã hoàn tất hủy</span>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">Đủ điều kiện bán</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+
+                    @if (!Model.DanhSachLoBanh.Any())
+                    {
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">Chưa có lô sản xuất nào trong kho.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL XÁC NHẬN XUẤT HỦY LÔ QUÁ HẠN -->
+<div class="modal fade" id="modalXacNhanXuatHuyQuaHan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 10px;">
+            <form asp-area="Admin" asp-controller="KhoFefoAdmin" asp-action="XuatHuyLoQuaHan" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="maLo" id="xh_MaLo" value="" />
+                <input type="hidden" name="huyTatCaQuaHan" id="xh_HuyTatCa" value="false" />
+                <input type="hidden" name="returnUrl" value="/Admin/KhoFefoAdmin/Index" />
+
+                <div class="modal-header py-3 px-4" style="border-bottom: 1px solid #E2E8F0;">
+                    <h6 class="modal-title fw-bold mb-0" style="color: #991B1B;">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xuất hủy lô quá hạn
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="p-3 rounded mb-3" style="background: #FEF2F2; border: 1px solid #FECACA; font-size: 13px;">
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Phạm vi xuất hủy:</span>
+                            <strong id="xh_LblMaLo" class="text-dark">---</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Sản phẩm:</span>
+                            <strong id="xh_LblTenBanh" class="text-dark text-end ms-2">---</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Hạn sử dụng:</span>
+                            <strong id="xh_LblHsd" class="text-danger" style="font-variant-numeric: tabular-nums;">---</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-top mt-1 pt-2">
+                            <span class="text-muted">Số lượng xuất hủy:</span>
+                            <strong id="xh_LblSoLuong" class="text-danger" style="font-variant-numeric: tabular-nums;">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Giá trị vốn ước tính:</span>
+                            <strong id="xh_LblGiaTriVon" class="text-danger" style="font-variant-numeric: tabular-nums;">0 đ</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-dark" for="xh_GhiChu">Ghi chú biên bản xuất hủy</label>
+                        <textarea name="ghiChu" id="xh_GhiChu" rows="2" maxlength="500"
+                                  class="form-control form-control-sm"
+                                  placeholder="Ví dụ: Niêm phong và tiêu hủy lô quá hạn sử dụng theo kiểm kê..."></textarea>
+                    </div>
+                    <div class="small text-muted">
+                        Hệ thống sẽ tự động lập <strong>Phiếu xuất kho (XUAT_HUY_QUA_HAN)</strong>, đưa tồn lô về 0,
+                        tính lại tổng tồn kho từ các lô còn hạn và phát tín hiệu cập nhật màn hình POS.
+                        Chứng từ xuất hủy lô quá hạn không thể hoàn kho để bán lại.
+                    </div>
+                </div>
+
+                <div class="modal-footer py-2 px-4" style="background: #F8FAFC; border-top: 1px solid #E2E8F0;">
+                    <button type="button" class="btn-kv-outline" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="submit" class="btn-fefo-dispose-solid">
+                        <i class="bi bi-check2-circle"></i> Xác nhận lập phiếu xuất hủy
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NHẬP LÔ MỚI -->
+<div class="modal fade" id="modalNhapLoMoiFefo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 10px;">
+            <form asp-area="Admin" asp-controller="SanPhamAdmin" asp-action="ThemLoBanhMoi" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="/Admin/KhoFefoAdmin/Index" />
+
+                <div class="modal-header py-3 px-4" style="border-bottom: 1px solid #E2E8F0;">
+                    <h6 class="modal-title fw-bold mb-0 text-dark">
+                        <i class="bi bi-box-arrow-in-down text-primary me-2"></i>Nhập lô bánh mới vào kho FEFO
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Sản phẩm bánh</label>
+                        <select name="maBanh" class="form-select form-select-sm" required>
+                            @foreach (var b in Model.DanhSachBanh)
+                            {
+                                <option value="@b.MaBanh">[@b.MaSku] @b.TenBanh (Tồn: @b.TongTonKho)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Mã lô</label>
+                            <input type="text" name="maLoCode" class="form-control form-control-sm" placeholder="Tự động tạo nếu để trống" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Số lượng nhập</label>
+                            <input type="number" name="slNhapBanDau" min="1" value="50" class="form-control form-control-sm text-end" style="font-variant-numeric: tabular-nums;" required />
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Ngày sản xuất</label>
+                            <input type="date" name="ngaySanXuat" value="@homNayVn.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Hạn sử dụng</label>
+                            <input type="date" name="hanSuDung" value="@homNayVn.AddDays(35).ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-2 px-4" style="background: #F8FAFC; border-top: 1px solid #E2E8F0;">
+                    <button type="button" class="btn-kv-outline" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="kv-btn-primary">
+                        <i class="bi bi-check2-circle"></i> Lưu lô mới
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let boLocTrangThaiFefo = '@(string.IsNullOrWhiteSpace(Model.LocTrangThai) ? "ALL" : Model.LocTrangThai.ToUpperInvariant())';
+
+        function chonBoLocFefo(btn) {
+            boLocTrangThaiFefo = btn.getAttribute('data-filter') || 'ALL';
+            document.querySelectorAll('#fefoStatusPills .fefo-pill-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            locBangLoFefo();
+        }
+
+        function locBangLoFefo() {
+            const kw = (document.getElementById('txtTimLoFefo')?.value || '').trim().toLowerCase();
+            document.querySelectorAll('#tbodyLoFefo tr.fefo-row').forEach(tr => {
+                let hien = true;
+                if (kw && !(tr.getAttribute('data-search') || '').includes(kw)) hien = false;
+                if (hien && boLocTrangThaiFefo !== 'ALL' && tr.getAttribute('data-filter') !== boLocTrangThaiFefo) hien = false;
+                tr.style.display = hien ? '' : 'none';
+            });
+        }
+
+        function dinhDangSo(v) {
+            return Math.round(Number(v) || 0).toLocaleString('vi-VN');
+        }
+
+        function moModalXuatHuyMotLo(btn) {
+            const maLo = btn.getAttribute('data-malo') || '';
+            const maLoCode = btn.getAttribute('data-malocode') || '';
+            const tenBanh = btn.getAttribute('data-tenbanh') || '';
+            const hsd = btn.getAttribute('data-hsd') || '';
+            const sl = Number(btn.getAttribute('data-sl') || '0');
+            const giaVon = Number(btn.getAttribute('data-giavon') || '0');
+
+            document.getElementById('xh_MaLo').value = maLo;
+            document.getElementById('xh_HuyTatCa').value = 'false';
+            document.getElementById('xh_LblMaLo').textContent = maLoCode;
+            document.getElementById('xh_LblTenBanh').textContent = tenBanh;
+            document.getElementById('xh_LblHsd').textContent = hsd;
+            document.getElementById('xh_LblSoLuong').textContent = dinhDangSo(sl) + ' bánh';
+            document.getElementById('xh_LblGiaTriVon').textContent = dinhDangSo(sl * giaVon) + ' đ';
+            document.getElementById('xh_GhiChu').value = 'Xuất hủy lô ' + maLoCode + ' quá hạn sử dụng (HSD: ' + hsd + ')';
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalXacNhanXuatHuyQuaHan')).show();
+        }
+
+        function moModalXuatHuyTatCa(soLo, tongSl, tongVon) {
+            document.getElementById('xh_MaLo').value = '';
+            document.getElementById('xh_HuyTatCa').value = 'true';
+            document.getElementById('xh_LblMaLo').textContent = 'Toàn bộ ' + dinhDangSo(soLo) + ' lô quá hạn';
+            document.getElementById('xh_LblTenBanh').textContent = 'Tất cả sản phẩm có lô quá hạn tồn > 0';
+            document.getElementById('xh_LblHsd').textContent = 'Trước @homNayVn.ToString("dd/MM/yyyy")';
+            document.getElementById('xh_LblSoLuong').textContent = dinhDangSo(tongSl) + ' bánh';
+            document.getElementById('xh_LblGiaTriVon').textContent = dinhDangSo(tongVon) + ' đ';
+            document.getElementById('xh_GhiChu').value = 'Xuất hủy đồng loạt ' + soLo + ' lô bánh quá hạn sử dụng';
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalXacNhanXuatHuyQuaHan')).show();
+        }
+
+        (function () {
+            if (boLocTrangThaiFefo !== 'ALL') {
+                const btnMatch = document.querySelector('#fefoStatusPills .fefo-pill-btn[data-filter="' + boLocTrangThaiFefo + '"]');
+                if (btnMatch) chonBoLocFefo(btnMatch);
+            } else {
+                locBangLoFefo();
+            }
+        })();
+    </script>
+}

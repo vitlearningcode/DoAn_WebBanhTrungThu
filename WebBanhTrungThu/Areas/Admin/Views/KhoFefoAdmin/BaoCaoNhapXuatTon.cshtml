@@ -1,0 +1,781 @@
+@model WebBanhTrungThu.ViewModels.BaoCaoKhoMisDssViewModel
+@{
+    ViewData["Title"] = "Báo cáo Nhập - Xuất - Tồn & Gợi ý nhập hàng";
+    ViewData["KvPageScrollable"] = true;
+    bool laTabDss = string.Equals(Model.TabDangChon, "DSS", StringComparison.OrdinalIgnoreCase);
+    bool laVoHop = string.Equals(Model.LoaiHang, "VO_HOP", StringComparison.OrdinalIgnoreCase);
+    string tenLoaiHienTai = laVoHop ? "Mẫu vỏ hộp" : "Bánh trung thu";
+
+    var misRows = Model.DanhSachMisHienThi;
+    var dssRows = Model.DanhSachDssHienThi;
+
+    int tongTonDau = misRows.Sum(x => x.TonDau);
+    int tongNhapBang = misRows.Sum(x => x.TongNhap);
+    int tongXuatBang = misRows.Sum(x => x.TongXuat);
+    int tongTonCuoi = misRows.Sum(x => x.TonCuoi);
+    int tongTonKhaDungBang = misRows.Sum(x => x.TonKhaDungConHan);
+    int tongTonCanHanBang = misRows.Sum(x => x.TonCanHan7Ngay);
+    int tongTonQuaHanBang = misRows.Sum(x => x.TonQuaHanChoHuy);
+
+    string baseQuery = $"loaiHang={Model.LoaiHang}&tuNgay={Model.TuNgay:yyyy-MM-dd}&denNgay={Model.DenNgay:yyyy-MM-dd}&soNgayDuTru={Model.SoNgayDuTru}";
+    string urlCsv = $"/Admin/KhoFefoAdmin/XuatCsvNhapXuatTon?loaiHang={Model.LoaiHang}&tuNgay={Model.TuNgay:yyyy-MM-dd}&denNgay={Model.DenNgay:yyyy-MM-dd}";
+}
+
+@section Styles {
+    <style>
+        body.kv-admin-body,
+        main.kv-app-main,
+        .kv-page-container {
+            background: #F5F6F8;
+        }
+
+        .rpt-shell {
+            width: 100%;
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding-bottom: 24px;
+        }
+
+        .rpt-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .rpt-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0F172A;
+            margin: 0;
+            line-height: 1.3;
+        }
+
+        .rpt-subtitle {
+            font-size: 13px;
+            color: #64748B;
+            margin-top: 2px;
+        }
+
+        .rpt-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rpt-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+        }
+
+        .rpt-filter-card {
+            padding: 12px 16px;
+        }
+
+        .rpt-filter-form {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .rpt-filter-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .rpt-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .rpt-field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .rpt-field input,
+        .rpt-field select {
+            height: 34px;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 0 10px;
+            font-size: 13px;
+            color: #0F172A;
+            background: #FFFFFF;
+        }
+
+        .rpt-seg {
+            display: inline-flex;
+            background: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            border-radius: 7px;
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .rpt-seg a {
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #475569;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .rpt-seg a.active {
+            background: #FFFFFF;
+            color: #0070F4;
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        }
+
+        .rpt-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .rpt-kpi-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .rpt-kpi-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #64748B;
+            margin-bottom: 4px;
+        }
+
+        .rpt-kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .rpt-kpi-sub {
+            font-size: 12px;
+            color: #64748B;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .rpt-kpi-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .rpt-tabs-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 16px;
+            border-bottom: 1px solid #E2E8F0;
+            flex-wrap: wrap;
+        }
+
+        .rpt-tabs {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            overflow-x: auto;
+        }
+
+        .rpt-tab-link {
+            padding: 12px 2px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #475569;
+            text-decoration: none;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rpt-tab-link:hover {
+            color: #0F172A;
+        }
+
+        .rpt-tab-link.active {
+            color: #0070F4;
+            font-weight: 600;
+            border-bottom-color: #0070F4;
+        }
+
+        .rpt-subbar {
+            padding: 10px 16px;
+            background: #F8FAFC;
+            border-bottom: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            color: #475569;
+        }
+
+        .rpt-table {
+            width: 100%;
+            min-width: 1020px;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        .rpt-table thead th {
+            background: #F8FAFC;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 10px 12px;
+            border-bottom: 1px solid #E2E8F0;
+            white-space: nowrap;
+        }
+
+        .rpt-table tbody td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 13px;
+            color: #1E293B;
+            vertical-align: middle;
+        }
+
+        .rpt-table tbody tr:hover {
+            background: #F8FAFC;
+        }
+
+        .rpt-table tfoot td {
+            background: #F8FAFC;
+            padding: 10px 12px;
+            border-top: 2px solid #CBD5E1;
+            font-weight: 700;
+            font-size: 13px;
+            color: #0F172A;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .rpt-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .rpt-subnum {
+            display: block;
+            font-size: 11px;
+            color: #64748B;
+            font-weight: 400;
+            font-variant-numeric: tabular-nums;
+            margin-top: 1px;
+        }
+
+        .rpt-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .rpt-badge.is-red { background: #FEECEB; color: #C81E1E; }
+        .rpt-badge.is-amber { background: #FFFBEB; color: #B45309; }
+        .rpt-badge.is-green { background: #ECFDF5; color: #047857; }
+        .rpt-badge.is-blue { background: #EBF4FF; color: #0070F4; }
+        .rpt-badge.is-gray { background: #F1F5F9; color: #475569; }
+
+        .rpt-preset-btn {
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #334155;
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-size: 12px;
+            font-weight: 500;
+            text-decoration: none;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .rpt-preset-btn.active {
+            background: #0070F4;
+            border-color: #0070F4;
+            color: #FFFFFF;
+        }
+
+        @@media (max-width: 1199.98px) {
+            .rpt-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 991.98px) {
+            html, body.kv-admin-body {
+                overflow-x: hidden;
+                max-width: 100%;
+            }
+            .kv-navbar {
+                height: auto;
+                flex-wrap: wrap;
+                padding: 6px 10px;
+                gap: 6px;
+            }
+            .kv-nav-list {
+                flex-wrap: wrap;
+                height: auto;
+            }
+            .rpt-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .rpt-filter-form,
+            .rpt-filter-group {
+                width: 100%;
+                align-items: stretch;
+            }
+            .rpt-field {
+                flex: 1 1 140px;
+            }
+            .rpt-tabs-bar {
+                padding: 0 12px;
+            }
+            .rpt-subbar {
+                padding: 10px 12px;
+            }
+        }
+
+        @@media (max-width: 575.98px) {
+            .rpt-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            .rpt-kpi-value {
+                font-size: 20px;
+            }
+            .rpt-field {
+                flex: 1 1 100%;
+            }
+            .rpt-tabs {
+                flex-wrap: wrap;
+                gap: 4px 14px;
+            }
+            .rpt-tab-link {
+                padding: 8px 2px;
+                font-size: 13px;
+            }
+        }
+    </style>
+}
+
+<div class="rpt-shell">
+    <!-- HEADER -->
+    <div class="rpt-header">
+        <div>
+            <h1 class="rpt-title">Báo cáo Nhập - Xuất - Tồn &amp; Gợi ý nhập hàng</h1>
+            <div class="rpt-subtitle">
+                Kỳ báo cáo: <strong>@Model.TuNgay.ToString("dd/MM/yyyy")</strong> đến <strong>@Model.DenNgay.ToString("dd/MM/yyyy")</strong>
+                • Đối tượng: <strong>@tenLoaiHienTai</strong> • Giờ hệ thống VN (UTC+7): @Model.HomNayVn.ToString("dd/MM/yyyy")
+            </div>
+        </div>
+        <div class="rpt-header-actions">
+            <a href="/Admin/KhoFefoAdmin/Index" class="btn-kv-outline text-decoration-none">
+                <i class="bi bi-calendar2-range"></i> Quản lý Lô FEFO
+            </a>
+            <a href="@urlCsv" class="kv-btn-primary text-decoration-none">
+                <i class="bi bi-download"></i> Xuất CSV (UTF-8)
+            </a>
+        </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="rpt-card rpt-filter-card">
+        <form method="get" action="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon" class="rpt-filter-form">
+            <input type="hidden" name="tab" value="@Model.TabDangChon" />
+            <input type="hidden" name="loaiHang" value="@Model.LoaiHang" />
+            <input type="hidden" name="locUuTien" value="@Model.LocUuTien" />
+
+            <div class="rpt-filter-group">
+                <div class="rpt-field">
+                    <label>Nhóm đối tượng</label>
+                    <div class="rpt-seg">
+                        <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=@Model.TabDangChon&loaiHang=BANH&tuNgay=@Model.TuNgay.ToString("yyyy-MM-dd")&denNgay=@Model.DenNgay.ToString("yyyy-MM-dd")&soNgayDuTru=@Model.SoNgayDuTru"
+                           class="@(!laVoHop ? "active" : "")">
+                            <i class="bi bi-box-seam me-1"></i>Bánh trung thu
+                        </a>
+                        <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=@Model.TabDangChon&loaiHang=VO_HOP&tuNgay=@Model.TuNgay.ToString("yyyy-MM-dd")&denNgay=@Model.DenNgay.ToString("yyyy-MM-dd")&soNgayDuTru=@Model.SoNgayDuTru"
+                           class="@(laVoHop ? "active" : "")">
+                            <i class="bi bi-gift me-1"></i>Mẫu vỏ hộp
+                        </a>
+                    </div>
+                </div>
+
+                <div class="rpt-field">
+                    <label for="inpTuNgay">Từ ngày</label>
+                    <input type="date" id="inpTuNgay" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" style="font-variant-numeric: tabular-nums;" />
+                </div>
+
+                <div class="rpt-field">
+                    <label for="inpDenNgay">Đến ngày</label>
+                    <input type="date" id="inpDenNgay" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" style="font-variant-numeric: tabular-nums;" />
+                </div>
+
+                <div class="rpt-field">
+                    <label for="inpSoNgayDuTru">Số ngày dự trữ (DSS)</label>
+                    <input type="number" id="inpSoNgayDuTru" name="soNgayDuTru" min="1" max="60" value="@Model.SoNgayDuTru"
+                           style="width: 110px; text-align: right; font-variant-numeric: tabular-nums;" />
+                </div>
+
+                <div class="rpt-field">
+                    <label for="inpTuKhoaRpt">Tìm kiếm</label>
+                    <input type="text" id="inpTuKhoaRpt" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã SKU, tên hàng, NCC..." />
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="submit" class="kv-btn-primary">
+                    <i class="bi bi-funnel"></i> Áp dụng
+                </button>
+                <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=@Model.TabDangChon&loaiHang=@Model.LoaiHang" class="btn-kv-outline text-decoration-none">
+                    Mặc định 30 ngày
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 4 KPI CARDS -->
+    <div class="rpt-kpi-grid">
+        <div class="rpt-kpi-card">
+            <div class="min-w-0">
+                <div class="rpt-kpi-label">Tổng nhập kỳ</div>
+                <div class="rpt-kpi-value" style="color: #0070F4;">@Model.KpiTongNhapKy.ToString("N0")</div>
+                <div class="rpt-kpi-sub">Phiếu nhập: @Model.KpiNhapPhieuKy.ToString("N0") • Hoàn/ĐC: @Model.KpiNhapHoanVaDieuChinhKy.ToString("N0")</div>
+            </div>
+            <span class="rpt-kpi-icon" style="background: #EBF4FF; color: #0070F4;">
+                <i class="bi bi-box-arrow-in-down"></i>
+            </span>
+        </div>
+
+        <div class="rpt-kpi-card">
+            <div class="min-w-0">
+                <div class="rpt-kpi-label">Tổng xuất kỳ</div>
+                <div class="rpt-kpi-value">@Model.KpiTongXuatKy.ToString("N0")</div>
+                <div class="rpt-kpi-sub">Bán hàng: @Model.KpiXuatBanKy.ToString("N0") • Kho/Hủy: @Model.KpiXuatKhoHuyKy.ToString("N0")</div>
+            </div>
+            <span class="rpt-kpi-icon" style="background: #F1F5F9; color: #334155;">
+                <i class="bi bi-box-arrow-up"></i>
+            </span>
+        </div>
+
+        <div class="rpt-kpi-card">
+            <div class="min-w-0">
+                <div class="rpt-kpi-label">Tồn khả dụng hiện tại</div>
+                <div class="rpt-kpi-value" style="color: #047857;">@Model.KpiTonKhaDungHienTai.ToString("N0")</div>
+                <div class="rpt-kpi-sub">Giá trị vốn: @Model.KpiGiaTriTonKhaDung.ToString("N0") đ</div>
+            </div>
+            <span class="rpt-kpi-icon" style="background: #ECFDF5; color: #047857;">
+                <i class="bi bi-shield-check"></i>
+            </span>
+        </div>
+
+        <div class="rpt-kpi-card">
+            <div class="min-w-0">
+                <div class="rpt-kpi-label">Số lô cận hạn / quá hạn</div>
+                <div class="rpt-kpi-value" style="color: @(Model.KpiSoLoQuaHanChoHuy > 0 ? "#C81E1E" : (Model.KpiSoLoCanHan7Ngay > 0 ? "#B45309" : "#0F172A"));">
+                    @Model.KpiSoLoCanHan7Ngay / @Model.KpiSoLoQuaHanChoHuy
+                </div>
+                <div class="rpt-kpi-sub">@Model.KpiSoLoCanHan7Ngay cận hạn (&lt;= 7 ngày) • @Model.KpiTonQuaHanChoHuy.ToString("N0") bánh quá hạn</div>
+            </div>
+            <span class="rpt-kpi-icon" style="background: #FEF2F2; color: #C81E1E;">
+                <i class="bi bi-exclamation-triangle"></i>
+            </span>
+        </div>
+    </div>
+
+    <!-- MAIN TABS CARD -->
+    <div class="rpt-card" style="overflow: hidden;">
+        <div class="rpt-tabs-bar">
+            <div class="rpt-tabs" role="tablist">
+                <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=MIS&@baseQuery"
+                   class="rpt-tab-link @(!laTabDss ? "active" : "")">
+                    <i class="bi bi-arrow-left-right"></i> Báo cáo Nhập – Xuất – Tồn theo kỳ (MIS)
+                </a>
+                <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=DSS&@baseQuery"
+                   class="rpt-tab-link @(laTabDss ? "active" : "")">
+                    <i class="bi bi-graph-up-arrow"></i> Gợi ý đặt nhập hàng tối thiểu (DSS)
+                    @if (Model.SoMatHangKhanCap > 0)
+                    {
+                        <span class="rpt-badge is-red">@Model.SoMatHangKhanCap</span>
+                    }
+                </a>
+            </div>
+            <div class="py-2 small text-muted" style="font-variant-numeric: tabular-nums;">
+                @if (!laTabDss)
+                {
+                    <span>Hiển thị <strong>@misRows.Count</strong> mặt hàng</span>
+                }
+                else
+                {
+                    <span>Hiển thị <strong>@dssRows.Count</strong> mặt hàng</span>
+                }
+            </div>
+        </div>
+
+        @if (!laTabDss)
+        {
+            <!-- TAB 1: MIS STOCK IN - OUT - BALANCE -->
+            <div class="rpt-subbar">
+                <div>
+                    <i class="bi bi-check2-all text-success me-1"></i>
+                    Công thức đối soát: <strong>Tồn đầu kỳ + Tổng nhập kỳ − Tổng xuất kỳ = Tồn cuối kỳ</strong>
+                    (tính ngược từ tồn thực tế hiện tại theo chứng từ phát sinh sau ngày @Model.DenNgay.ToString("dd/MM/yyyy")).
+                </div>
+                <div>
+                    @{
+                        int soDongKhop = misRows.Count(x => x.KhopCongThuc);
+                    }
+                    <span class="rpt-badge @(soDongKhop == misRows.Count ? "is-green" : "is-red")">
+                        Khớp đối soát: @soDongKhop / @misRows.Count
+                    </span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="rpt-table" id="tblBaoCaoMis">
+                    <thead>
+                        <tr>
+                            <th>Mã hàng</th>
+                            <th>Tên mặt hàng</th>
+                            <th>Nhóm / Thương hiệu</th>
+                            <th class="rpt-num">Tồn đầu kỳ</th>
+                            <th class="rpt-num">Nhập trong kỳ</th>
+                            <th class="rpt-num">Xuất trong kỳ</th>
+                            <th class="rpt-num">Tồn cuối kỳ</th>
+                            <th class="rpt-num">Khả dụng<br /><span class="fw-normal text-muted" style="font-size: 11px;">(còn hạn)</span></th>
+                            <th class="rpt-num">Cận hạn<br /><span class="fw-normal text-muted" style="font-size: 11px;">(&lt;= 7 ngày)</span></th>
+                            <th class="rpt-num">Quá hạn<br /><span class="fw-normal text-muted" style="font-size: 11px;">(chờ hủy)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in misRows)
+                        {
+                            int nhapKhac = item.NhapHoanDonHuy + item.NhapDieuChinhTang;
+                            int xuatKhoKhac = item.XuatKhoHuy + item.XuatDieuChinhGiam;
+                            <tr data-code="@item.MaCode"
+                                data-ton-dau="@item.TonDau"
+                                data-tong-nhap="@item.TongNhap"
+                                data-tong-xuat="@item.TongXuat"
+                                data-ton-cuoi="@item.TonCuoi">
+                                <td class="fw-semibold" style="color: #0070F4;">@item.MaCode</td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@item.TenHang</div>
+                                    <div class="small text-muted">ĐVT: @item.DonViTinh</div>
+                                </td>
+                                <td>
+                                    <div>@item.NhomHang</div>
+                                    <div class="small text-muted">@item.ThuongHieu</div>
+                                </td>
+                                <td class="rpt-num fw-medium">@item.TonDau.ToString("N0")</td>
+                                <td class="rpt-num fw-semibold" style="color: #0070F4;"
+                                    title="Phiếu nhập: @item.NhapTuPhieu | Hoàn trả: @item.NhapHoanDonHuy | Kiểm kho tăng: @item.NhapDieuChinhTang">
+                                    @item.TongNhap.ToString("N0")
+                                    <span class="rpt-subnum">PN: @item.NhapTuPhieu • Hoàn/ĐC: @nhapKhac</span>
+                                </td>
+                                <td class="rpt-num fw-semibold" style="color: #334155;"
+                                    title="Xuất bán đơn hàng: @item.XuatBanDonHang | Xuất kho/hủy: @item.XuatKhoHuy | ĐC giảm kiểm kho: @item.XuatDieuChinhGiam">
+                                    @item.TongXuat.ToString("N0")
+                                    <span class="rpt-subnum">Bán: @item.XuatBanDonHang • Kho/Hủy: @xuatKhoKhac</span>
+                                </td>
+                                <td class="rpt-num fw-bold text-dark">@item.TonCuoi.ToString("N0")</td>
+                                <td class="rpt-num fw-semibold" style="color: @(item.TonKhaDungConHan > 0 ? "#047857" : "#94A3B8");">
+                                    @item.TonKhaDungConHan.ToString("N0")
+                                </td>
+                                <td class="rpt-num fw-semibold" style="color: @(item.TonCanHan7Ngay > 0 ? "#B45309" : "#94A3B8");">
+                                    @item.TonCanHan7Ngay.ToString("N0")
+                                </td>
+                                <td class="rpt-num fw-semibold" style="color: @(item.TonQuaHanChoHuy > 0 ? "#C81E1E" : "#94A3B8");">
+                                    @item.TonQuaHanChoHuy.ToString("N0")
+                                </td>
+                            </tr>
+                        }
+                        @if (misRows.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="10" class="text-center text-muted py-4">Không có dữ liệu phù hợp với bộ lọc hiện tại.</td>
+                            </tr>
+                        }
+                    </tbody>
+                    @if (misRows.Count > 0)
+                    {
+                        <tfoot>
+                            <tr>
+                                <td colspan="3">Tổng cộng (@misRows.Count mặt hàng)</td>
+                                <td class="rpt-num">@tongTonDau.ToString("N0")</td>
+                                <td class="rpt-num" style="color: #0070F4;">@tongNhapBang.ToString("N0")</td>
+                                <td class="rpt-num">@tongXuatBang.ToString("N0")</td>
+                                <td class="rpt-num">@tongTonCuoi.ToString("N0")</td>
+                                <td class="rpt-num" style="color: #047857;">@tongTonKhaDungBang.ToString("N0")</td>
+                                <td class="rpt-num" style="color: #B45309;">@tongTonCanHanBang.ToString("N0")</td>
+                                <td class="rpt-num" style="color: #C81E1E;">@tongTonQuaHanBang.ToString("N0")</td>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </div>
+        }
+        else
+        {
+            <!-- TAB 2: DSS REORDER RECOMMENDATIONS -->
+            <div class="rpt-subbar">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="fw-semibold text-dark">Mức độ ưu tiên:</span>
+                    <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=DSS&@baseQuery&locUuTien=ALL"
+                       class="rpt-preset-btn @(Model.LocUuTien == "ALL" ? "active" : "")">
+                        Tất cả (@(Model.SoMatHangKhanCap + Model.SoMatHangCanNhapSom + Model.SoMatHangAnToan))
+                    </a>
+                    <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=DSS&@baseQuery&locUuTien=KHAN_CAP"
+                       class="rpt-preset-btn @(Model.LocUuTien == "KHAN_CAP" ? "active" : "")">
+                        Khẩn cấp (@Model.SoMatHangKhanCap)
+                    </a>
+                    <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=DSS&@baseQuery&locUuTien=CAN_NHAP_SOM"
+                       class="rpt-preset-btn @(Model.LocUuTien == "CAN_NHAP_SOM" ? "active" : "")">
+                        Cần nhập sớm (@Model.SoMatHangCanNhapSom)
+                    </a>
+                    <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=DSS&@baseQuery&locUuTien=AN_TOAN"
+                       class="rpt-preset-btn @(Model.LocUuTien == "AN_TOAN" ? "active" : "")">
+                        An toàn (@Model.SoMatHangAnToan)
+                    </a>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span>Dự trữ nhanh:</span>
+                    @foreach (var ngayPreset in new[] { 5, 7, 10, 14 })
+                    {
+                        <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon?tab=DSS&loaiHang=@Model.LoaiHang&tuNgay=@Model.TuNgay.ToString("yyyy-MM-dd")&denNgay=@Model.DenNgay.ToString("yyyy-MM-dd")&soNgayDuTru=@ngayPreset&locUuTien=@Model.LocUuTien"
+                           class="rpt-preset-btn @(Model.SoNgayDuTru == ngayPreset ? "active" : "")">
+                            @ngayPreset ngày
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="px-3 py-2 border-bottom small text-muted" style="background: #FFFFFF;">
+                Công thức DSS: <strong>Tồn tối thiểu = Làm tròn lên(max(10, max(@(laVoHop ? 4 : 5), Tốc độ bán 7 ngày) × @Model.SoNgayDuTru ngày))</strong>
+                • <strong>SL cần đặt = max(0, (Tồn tối thiểu + Đang chờ giao) − Tồn khả dụng)</strong>.
+                Tổng đề xuất đặt: <strong class="text-dark" style="font-variant-numeric: tabular-nums;">@Model.TongSoLuongDeXuatDat.ToString("N0")</strong>
+                • Dự kiến vốn: <strong class="text-dark" style="font-variant-numeric: tabular-nums;">@Model.TongChiPhiDuKienDat.ToString("N0") đ</strong>.
+            </div>
+
+            <div class="table-responsive">
+                <table class="rpt-table" id="tblBaoCaoDss">
+                    <thead>
+                        <tr>
+                            <th>Mã hàng</th>
+                            <th>Tên mặt hàng</th>
+                            <th>Nhà cung cấp chính</th>
+                            <th class="rpt-num">Tồn khả dụng</th>
+                            <th class="rpt-num">Bán TB 7 ngày</th>
+                            <th class="rpt-num">Đang chờ giao</th>
+                            <th class="rpt-num">Định mức tối thiểu</th>
+                            <th class="rpt-num">SL cần đặt</th>
+                            <th class="text-center">Mức độ ưu tiên</th>
+                            <th class="text-end" style="width: 145px;">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in dssRows)
+                        {
+                            string badgeClass = item.MaMucDoUuTien switch
+                            {
+                                "KHAN_CAP" => "is-red",
+                                "CAN_NHAP_SOM" => "is-amber",
+                                _ => "is-green"
+                            };
+                            <tr data-code="@item.MaCode"
+                                data-uu-tien="@item.MaMucDoUuTien"
+                                data-ton-toi-thieu="@item.TonToiThieuDeXuat"
+                                data-can-dat="@item.SoLuongCanDat">
+                                <td class="fw-semibold" style="color: #0070F4;">@item.MaCode</td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@item.TenHang</div>
+                                    <div class="small text-muted">@item.ThuongHieu</div>
+                                </td>
+                                <td>
+                                    <div class="text-dark">@item.TenNccChinh</div>
+                                    <div class="small text-muted" style="font-variant-numeric: tabular-nums;">
+                                        Giá vốn TK: @item.GiaVonThamChieu.ToString("N0") đ
+                                    </div>
+                                </td>
+                                <td class="rpt-num fw-bold" style="color: @(item.TonKhaDung <= 0 ? "#C81E1E" : "#0F172A");">
+                                    @item.TonKhaDung.ToString("N0")
+                                    @if (item.TonQuaHanChoHuy > 0)
+                                    {
+                                        <span class="rpt-subnum" style="color: #C81E1E;">Khóa @item.TonQuaHanChoHuy quá hạn</span>
+                                    }
+                                    else if (item.SoNgayDuDoanConDu.HasValue)
+                                    {
+                                        <span class="rpt-subnum">Đủ ~@item.SoNgayDuDoanConDu.Value.ToString("0.#") ngày</span>
+                                    }
+                                </td>
+                                <td class="rpt-num">
+                                    @item.TocDoBan7Ngay.ToString("0.##") / ngày
+                                    <span class="rpt-subnum">Tổng 7 ngày: @item.TongBan7Ngay</span>
+                                </td>
+                                <td class="rpt-num fw-medium" style="color: @(item.DangChoGiao > 0 ? "#B45309" : "#64748B");">
+                                    @item.DangChoGiao.ToString("N0")
+                                </td>
+                                <td class="rpt-num fw-semibold">@item.TonToiThieuDeXuat.ToString("N0")</td>
+                                <td class="rpt-num fw-bold" style="color: @(item.SoLuongCanDat > 0 ? "#0070F4" : "#94A3B8");">
+                                    @item.SoLuongCanDat.ToString("N0")
+                                </td>
+                                <td class="text-center">
+                                    <span class="rpt-badge @badgeClass" title="@item.LyDoUuTien">@item.NhanMucDoUuTien</span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="@item.UrlTaoPhieuNhap" class="btn-kv-outline py-1 px-2 text-decoration-none" style="font-size: 12px;">
+                                        <i class="bi bi-plus-circle text-primary"></i> Tạo phiếu nhập
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                        @if (dssRows.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="10" class="text-center text-muted py-4">Không có mặt hàng nào khớp bộ lọc ưu tiên.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

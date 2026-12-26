@@ -35,4 +35,39 @@
         window.NGUYETCAT_DS_NCC_NHAP = @Html.Raw(jsonNcc);
     </script>
     <script src="~/js/admin-nhap-kho.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('taoPhieu') !== '1' || typeof window.moModalTaoPhieuNhap !== 'function') return;
+            window.moModalTaoPhieuNhap();
+
+            const maNcc = params.get('maNcc');
+            if (maNcc && Number(maNcc) > 0) {
+                const selNcc = document.getElementById('pn_MaNcc');
+                if (selNcc && Array.from(selNcc.options).some(o => o.value === maNcc)) {
+                    selNcc.value = maNcc;
+                    if (typeof window.khiDoiNhaCungCapNhap === 'function') window.khiDoiNhaCungCapNhap();
+                }
+            }
+
+            const maSp = Number(params.get('maSp') || '0');
+            const soLuong = Math.max(1, Number(params.get('soLuong') || '20'));
+            if (maSp > 0) {
+                const selTh = document.getElementById('pn_LocThuongHieu');
+                if (selTh) selTh.value = 'ALL';
+                if (typeof window.locSanPhamTheoThuongHieuNhap === 'function') window.locSanPhamTheoThuongHieuNhap(String(maSp));
+                const selSp = document.getElementById('pn_ChonSpSelect');
+                if (selSp) {
+                    selSp.value = String(maSp);
+                    if (typeof window.themDongTuSelectNhap === 'function') {
+                        window.themDongTuSelectNhap();
+                        if (typeof window.capNhatDongNhap === 'function') {
+                            window.capNhatDongNhap(0, 'soLuong', soLuong);
+                            if (typeof window.renderBangDongNhap === 'function') window.renderBangDongNhap();
+                        }
+                    }
+                }
+            }
+        });
+    </script>
 }

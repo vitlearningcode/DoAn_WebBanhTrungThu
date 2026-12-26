@@ -212,10 +212,10 @@
             </li>
 
             <li class="kv-nav-item">
-                <a href="/Admin/SanPhamAdmin/Index" class="kv-nav-link @(ctrl == "SanPhamAdmin" || ctrl == "VoHopAdmin" || ctrl == "KhoAnhAdmin" || ctrl == "NhapKhoAdmin" || ctrl == "XuatKhoAdmin" || ctrl == "KiemKhoAdmin" ? "active" : "")">
+                <a href="/Admin/SanPhamAdmin/Index" class="kv-nav-link @(ctrl == "SanPhamAdmin" || ctrl == "VoHopAdmin" || ctrl == "KhoAnhAdmin" || ctrl == "NhapKhoAdmin" || ctrl == "XuatKhoAdmin" || ctrl == "KiemKhoAdmin" || ctrl == "KhoFefoAdmin" ? "active" : "")">
                     Hàng hóa <i class="bi bi-chevron-down" style="font-size: 11px;"></i>
                 </a>
-                <div class="kv-dropdown-menu" style="min-width: 225px;">
+                <div class="kv-dropdown-menu" style="min-width: 245px;">
                     <a href="/Admin/SanPhamAdmin/Index" class="kv-dropdown-item">
                         <i class="bi bi-grid"></i> Danh mục hàng hóa
                     </a>
@@ -233,6 +233,12 @@
                     </a>
                     <a href="/Admin/KiemKhoAdmin/Index" class="kv-dropdown-item">
                         <i class="bi bi-clipboard-check"></i> Kiểm kho
+                    </a>
+                    <a href="/Admin/KhoFefoAdmin/Index" class="kv-dropdown-item">
+                        <i class="bi bi-calendar2-range"></i> Quản lý Lô &amp; Hạn dùng FEFO
+                    </a>
+                    <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon" class="kv-dropdown-item">
+                        <i class="bi bi-clipboard-data"></i> Báo cáo Nhập - Xuất - Tồn &amp; DSS
                     </a>
                 </div>
             </li>

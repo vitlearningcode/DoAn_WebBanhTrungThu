@@ -9,4 +9,26 @@
 
 @section Scripts {
     <script src="~/js/admin-vo-hop.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('taoPhieu') !== '1' || typeof window.moModalNhapXuatVoHop !== 'function') return;
+            const maVh = Number(params.get('maVh') || '0');
+            const maNcc = params.get('maNcc');
+            const soLuong = Math.max(1, Number(params.get('soLuong') || '20'));
+            const btnMatch = document.querySelector('#tbodyVoHop button[onclick*="moModalNhapXuatVoHop(' + maVh + ',"]');
+            if (btnMatch) {
+                btnMatch.click();
+                setTimeout(function () {
+                    const inpSl = document.getElementById('nx_SoLuong');
+                    if (inpSl) { inpSl.value = String(soLuong); }
+                    if (maNcc && Number(maNcc) > 0) {
+                        const selNcc = document.getElementById('nx_MaNcc');
+                        if (selNcc && Array.from(selNcc.options).some(o => o.value === maNcc)) selNcc.value = maNcc;
+                    }
+                    if (typeof window.capNhatThanhTienVoHop === 'function') window.capNhatThanhTienVoHop();
+                }, 100);
+            }
+        });
+    </script>
 }

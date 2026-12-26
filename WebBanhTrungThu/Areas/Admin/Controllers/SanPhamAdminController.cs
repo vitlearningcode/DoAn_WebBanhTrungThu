@@ -153,7 +153,7 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
         [HttpGet]
         public IActionResult KiemKho()
         {
-            return RedirectToAction("Index", "KiemKhoAdmin", new { area = "Admin" });
+            return RedirectToAction("Index", "KhoFefoAdmin", new { area = "Admin" });
         }
 
         [HttpGet]
