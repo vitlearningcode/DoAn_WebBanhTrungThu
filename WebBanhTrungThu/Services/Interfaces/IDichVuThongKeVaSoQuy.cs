@@ -20,6 +20,14 @@ namespace WebBanhTrungThu.Services.Interfaces
             string doiTuong,
             string? maTraCuuDh,
             string? ghiChu);
+        Task<(bool ThanhCong, string ThongBao)> CapNhatPhieuThuChiAsync(
+            int maPhieu,
+            string hangMuc,
+            decimal soTien,
+            string phuongThuc,
+            string doiTuong,
+            string? ghiChu);
+        Task<(bool ThanhCong, string ThongBao)> XoaPhieuThuChiAsync(int maPhieu);
         string CapNhatCauHinhQrMoMo(
             string soTaiKhoanMoMo,
             string tenChuTaiKhoan,

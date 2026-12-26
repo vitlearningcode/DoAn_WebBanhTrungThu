@@ -64,6 +64,7 @@ builder.Services.AddScoped<IDichVuBanHangPos, DichVuBanHangPos>();
 builder.Services.AddScoped<IDichVuTrangChu, DichVuTrangChu>();
 builder.Services.AddScoped<IDichVuChiTietSanPham, DichVuChiTietSanPham>();
 builder.Services.AddScoped<IDichVuThongKeVaSoQuy, DichVuThongKeVaSoQuy>();
+builder.Services.AddScoped<IDichVuCongNo, DichVuCongNo>();
 builder.Services.AddScoped<IDichVuCauHinhHeThong, DichVuCauHinhHeThong>();
 builder.Services.AddScoped<IDichVuCaiDatHeThong, DichVuCaiDatHeThong>();
 builder.Services.AddScoped<IDichVuNhapKho, DichVuNhapKho>();

@@ -85,12 +85,13 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (locThoiGian == "HOM_NAY")
             {
-                DateTime homNay = DateTime.Today;
+                DateTime homNay = LayThoiGianHeThong().Date;
                 query = query.Where(d => d.NgayDat >= homNay);
             }
             else if (locThoiGian == "THANG_NAY")
             {
-                DateTime dauThang = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+                DateTime nowVn = LayThoiGianHeThong();
+                DateTime dauThang = new DateTime(nowVn.Year, nowVn.Month, 1);
                 query = query.Where(d => d.NgayDat >= dauThang);
             }
 
@@ -184,10 +185,31 @@ namespace WebBanhTrungThu.Services.QuanTri
             string.Equals(trangThaiDh, "DA_HUY", StringComparison.OrdinalIgnoreCase)
             || string.Equals(trangThaiDh, "HOAN_TIEN_TRA_HANG", StringComparison.OrdinalIgnoreCase);
 
-        private static string ChuanHoaTrangThaiDon(string? trangThaiDh) =>
-            string.Equals(trangThaiDh, "DANG_DONG_GOI_HOP", StringComparison.OrdinalIgnoreCase)
-                ? "CHO_LAY_HANG"
-                : (trangThaiDh ?? string.Empty).Trim().ToUpperInvariant();
+        private static bool LaTrangThaiHoanThanhDon(string? trangThaiDh)
+        {
+            string s = (trangThaiDh ?? string.Empty).Trim().ToUpperInvariant();
+            return s is "HOAN_TAT" or "HOAN_THANH" or "DA_GIAO";
+        }
+
+        private static bool LaTrangThaiDotDaGiao(string? trangThaiGiao)
+        {
+            string s = (trangThaiGiao ?? string.Empty).Trim().ToUpperInvariant();
+            return s is "DA_GIAO" or "DA_GIAO_THANH_CONG" or "HOAN_TAT";
+        }
+
+        private static bool LaTrangThaiDaThanhToan(string? trangThaiTt)
+        {
+            string s = (trangThaiTt ?? string.Empty).Trim().ToUpperInvariant();
+            return s is "DA_TT" or "DA_THANH_TOAN";
+        }
+
+        private static string ChuanHoaTrangThaiDon(string? trangThaiDh)
+        {
+            string s = (trangThaiDh ?? string.Empty).Trim().ToUpperInvariant();
+            if (s == "DANG_DONG_GOI_HOP") return "CHO_LAY_HANG";
+            if (s == "HOAN_THANH") return "HOAN_TAT";
+            return s;
+        }
 
         private static bool KiemTraChuyenTrangThaiHopLe(string trangThaiHienTai, string trangThaiMoi, bool laAdminOverride)
         {
@@ -229,61 +251,94 @@ namespace WebBanhTrungThu.Services.QuanTri
 
         public async Task<string?> XacNhanChuyenKhoanQrAsync(int maDh, string nguoiCapNhat)
         {
-            var donHang = await _db.DonHangs
-                .Include(d => d.DotGiaoHangDaDiems)
-                .FirstOrDefaultAsync(d => d.MaDh == maDh);
-
-            if (donHang == null) return null;
-            if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
+            return await ThucThiTrongGiaoDichAsync<string?>(async () =>
             {
-                return $"Đơn hàng #{donHang.MaTraCuuDh} đang ở trạng thái khóa cứng ({donHang.TrangThaiDh}), không thể xác nhận thanh toán!";
-            }
+                var donHang = await _db.DonHangs
+                    .FromSqlRaw("SELECT * FROM dbo.DonHang WITH (UPDLOCK, ROWLOCK) WHERE MaDH = {0}", maDh)
+                    .FirstOrDefaultAsync();
 
-            string pt = (donHang.PhuongThucTt ?? string.Empty).Trim().ToUpperInvariant();
-            bool laDonQrChuyenKhoan = (pt.Contains("QR") || pt.Contains("MOMO") || pt.Contains("CHUYEN_KHOAN"))
-                                      && pt != "COD" && pt != "TIEN_MAT";
-            if (!laDonQrChuyenKhoan)
-            {
-                return $"Đơn hàng COD/Tiền mặt (#{donHang.MaTraCuuDh}) không sử dụng thao tác xác nhận chuyển khoản QR.";
-            }
-
-            donHang.TrangThaiTt = "DA_TT";
-            donHang.SoTienKhachDaTra ??= donHang.TongThanhToanCuoi;
-            donHang.ThoiGianCapNhatCuoi = LayThoiGianHeThong();
-            donHang.NguoiCapNhatCuoi = nguoiCapNhat;
-            if (donHang.TrangThaiDh == "CHO_XAC_NHAN" || donHang.TrangThaiDh == "DANG_DONG_GOI_HOP" || donHang.TrangThaiDh == "DA_XAC_NHAN")
-            {
-                donHang.TrangThaiDh = "CHO_LAY_HANG";
-            }
-
-            foreach (var dot in donHang.DotGiaoHangDaDiems)
-            {
-                if (dot.TrangThaiGiao != "HOAN_TAT" && dot.TrangThaiGiao != "DA_HUY")
+                if (donHang == null) return null;
+                if (_db.Entry(donHang).State == EntityState.Unchanged)
                 {
-                    dot.TrangThaiGiao = "CHO_LAY_HANG";
+                    await _db.Entry(donHang).ReloadAsync();
                 }
-            }
 
-            await _db.SaveChangesAsync();
+                if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
+                {
+                    return $"Đơn hàng #{donHang.MaTraCuuDh} đang ở trạng thái khóa cứng ({donHang.TrangThaiDh}), không thể xác nhận thanh toán!";
+                }
 
-            await DichVuHoiVien.CongDiemThuongDonHangAsync(_db, donHang);
+                string pt = (donHang.PhuongThucTt ?? string.Empty).Trim().ToUpperInvariant();
+                bool laDonQrChuyenKhoan = (pt.Contains("QR") || pt.Contains("MOMO") || pt.Contains("CHUYEN_KHOAN"))
+                                          && pt != "COD" && pt != "TIEN_MAT";
+                if (!laDonQrChuyenKhoan)
+                {
+                    return $"Đơn hàng COD/Tiền mặt (#{donHang.MaTraCuuDh}) không sử dụng thao tác xác nhận chuyển khoản QR.";
+                }
 
-            _cauHinhHeThong.GhiNhanPhieuThuChi(new PhieuThuChiMoRong
-            {
-                MaDonHang = donHang.MaDh,
-                MaTraCuuDh = donHang.MaTraCuuDh,
-                LoaiPhieu = "THU",
-                PhuongThuc = donHang.PhuongThucTt ?? "CHUYEN_KHOAN",
-                SoTien = donHang.TongThanhToanCuoi,
-                NguoiNopNhan = donHang.HoTenNguoiMua,
-                NoiDung = $"Thu xác nhận chuyển khoản QR đơn #{donHang.MaTraCuuDh}",
-                ThoiGian = LayThoiGianHeThong()
+                var dsPhieu = await _db.PhieuThuChis
+                    .Where(p => p.MaDonHangLienKet == donHang.MaDh)
+                    .Select(p => new { p.LoaiPhieu, p.SoTien })
+                    .ToListAsync();
+                decimal daThu = Math.Max(0m, Math.Round(
+                    dsPhieu.Where(p => string.Equals(p.LoaiPhieu?.Trim(), "THU", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SoTien)
+                    - dsPhieu.Where(p => string.Equals(p.LoaiPhieu?.Trim(), "CHI", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SoTien), 0));
+                decimal tongPhaiThu = Math.Round(donHang.TongThanhToanCuoi, 0);
+                decimal conPhaiThu = Math.Max(0m, tongPhaiThu - daThu);
+
+                DateTime bayGioVn = LayThoiGianHeThong();
+                donHang.TrangThaiTt = "DA_TT";
+                donHang.SoTienKhachDaTra = Math.Max(tongPhaiThu, daThu + conPhaiThu);
+                donHang.ThoiGianCapNhatCuoi = bayGioVn;
+                donHang.NguoiCapNhatCuoi = nguoiCapNhat;
+                if (donHang.TrangThaiDh == "CHO_XAC_NHAN" || donHang.TrangThaiDh == "DANG_DONG_GOI_HOP" || donHang.TrangThaiDh == "DA_XAC_NHAN")
+                {
+                    donHang.TrangThaiDh = "CHO_LAY_HANG";
+                }
+
+                var cacDotGiao = await _db.DotGiaoHangDaDiems
+                    .Where(g => g.MaDh == donHang.MaDh)
+                    .ToListAsync();
+                foreach (var dot in cacDotGiao)
+                {
+                    if (!LaTrangThaiDotDaGiao(dot.TrangThaiGiao) && dot.TrangThaiGiao != "DA_HUY")
+                    {
+                        dot.TrangThaiGiao = "CHO_LAY_HANG";
+                    }
+                }
+
+                if (conPhaiThu > 0m)
+                {
+                    string maPhieuHienThi = $"PTH-QR-{donHang.MaDh}-{bayGioVn:yyMMddHHmmss}";
+                    if (maPhieuHienThi.Length > 46) maPhieuHienThi = maPhieuHienThi[..46];
+                    while (await _db.PhieuThuChis.AsNoTracking().AnyAsync(p => p.MaPhieuHienThi == maPhieuHienThi))
+                    {
+                        maPhieuHienThi = $"PTH-QR-{donHang.MaDh}-{bayGioVn:yyMMddHHmmss}-{Random.Shared.Next(10, 99)}";
+                        if (maPhieuHienThi.Length > 50) maPhieuHienThi = maPhieuHienThi[..50];
+                    }
+
+                    _db.PhieuThuChis.Add(new PhieuThuChi
+                    {
+                        MaPhieuHienThi = maPhieuHienThi,
+                        LoaiPhieu = "THU",
+                        HangMuc = "Thu tiền bán hàng",
+                        SoTien = conPhaiThu,
+                        PhuongThuc = string.IsNullOrWhiteSpace(donHang.PhuongThucTt) ? "CHUYEN_KHOAN" : donHang.PhuongThucTt.Trim().ToUpperInvariant(),
+                        MaDonHangLienKet = donHang.MaDh,
+                        NguoiNopNhan = donHang.HoTenNguoiMua,
+                        GhiChu = $"Thu xác nhận chuyển khoản QR đơn #{donHang.MaTraCuuDh}",
+                        NgayLap = bayGioVn
+                    });
+                }
+
+                await _db.SaveChangesAsync();
+                await DichVuHoiVien.CongDiemThuongDonHangAsync(_db, donHang);
+
+                return $"Đã xác nhận nhận chuyển khoản QR cho đơn #{donHang.MaTraCuuDh} ({conPhaiThu:N0} đ) và chuyển đơn sang trạng thái Chờ lấy hàng.";
             });
-
-            return $"Đã xác nhận nhận chuyển khoản QR cho đơn #{donHang.MaTraCuuDh} ({donHang.TongThanhToanCuoi:N0} đ) và chuyển đơn sang trạng thái Chờ lấy hàng.";
         }
 
-        public async Task<string?> CapNhatTrangThaiDonHangAsync(
+        public async Task<(bool ThanhCong, string ThongBao)> CapNhatTrangThaiDonHangAsync(
             int maDh,
             string? trangThaiDh,
             string? trangThaiTt,
@@ -291,103 +346,190 @@ namespace WebBanhTrungThu.Services.QuanTri
             string? ghiChuDieuChinh,
             string nguoiCapNhat)
         {
-            var donHang = await _db.DonHangs
-                .Include(d => d.DotGiaoHangDaDiems)
-                .FirstOrDefaultAsync(d => d.MaDh == maDh);
-
-            if (donHang == null) return null;
-
-            if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
+            return await ThucThiTrongGiaoDichAsync<(bool, string)>(async () =>
             {
-                return $"Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái khóa hoàn tất ({donHang.TenTrangThaiDhHienThi}), không thể chuyển ngược trạng thái!";
-            }
+                var donHang = await _db.DonHangs
+                    .FromSqlRaw("SELECT * FROM dbo.DonHang WITH (UPDLOCK, ROWLOCK) WHERE MaDH = {0}", maDh)
+                    .FirstOrDefaultAsync();
 
-            if (!string.IsNullOrWhiteSpace(trangThaiDh))
-            {
-                string trangThaiMoiChuan = trangThaiDh.Trim().ToUpperInvariant();
-                if (!KiemTraChuyenTrangThaiHopLe(donHang.TrangThaiDh, trangThaiMoiChuan, laAdminOverride))
+                if (donHang == null)
                 {
-                    return $"Chuyển trạng thái không hợp lệ cho đơn #{donHang.MaTraCuuDh}: không thể chuyển từ \"{donHang.TenTrangThaiDhHienThi}\" sang trạng thái mới đã chọn!";
+                    return (false, "Không tìm thấy đơn hàng cần cập nhật.");
                 }
 
-                donHang.TrangThaiDh = trangThaiMoiChuan;
-                var cacDotGiaoCapNhat = donHang.DotGiaoHangDaDiems.Any()
-                    ? donHang.DotGiaoHangDaDiems.ToList()
-                    : await _db.DotGiaoHangDaDiems.Where(g => g.MaDh == donHang.MaDh).ToListAsync();
-                foreach (var dot in cacDotGiaoCapNhat)
+                if (_db.Entry(donHang).State == EntityState.Unchanged)
                 {
-                    dot.TrangThaiGiao = trangThaiMoiChuan == "DA_HUY" ? "DA_HUY" : trangThaiMoiChuan;
+                    await _db.Entry(donHang).ReloadAsync();
                 }
 
-                bool daGiaoHoacHoanTat = trangThaiMoiChuan == "DA_GIAO" || trangThaiMoiChuan == "HOAN_TAT";
-                if (daGiaoHoacHoanTat)
+                if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
                 {
-                    if (string.Equals(donHang.PhuongThucTt, "COD", StringComparison.OrdinalIgnoreCase))
+                    return (false, $"Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái khóa hoàn tất ({donHang.TenTrangThaiDhHienThi}), không thể chuyển ngược trạng thái!");
+                }
+
+                var dsPhieu = await _db.PhieuThuChis
+                    .Where(p => p.MaDonHangLienKet == donHang.MaDh)
+                    .Select(p => new { p.LoaiPhieu, p.SoTien })
+                    .ToListAsync();
+                decimal daThu = Math.Max(0m, Math.Round(
+                    dsPhieu.Where(p => string.Equals(p.LoaiPhieu?.Trim(), "THU", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SoTien)
+                    - dsPhieu.Where(p => string.Equals(p.LoaiPhieu?.Trim(), "CHI", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SoTien), 0));
+                decimal tongPhaiThu = Math.Round(donHang.TongThanhToanCuoi, 0);
+                decimal conPhaiThu = Math.Max(0m, tongPhaiThu - daThu);
+
+                var cacDotGiao = await _db.DotGiaoHangDaDiems
+                    .Where(g => g.MaDh == donHang.MaDh)
+                    .ToListAsync();
+
+                if (!string.IsNullOrWhiteSpace(trangThaiDh))
+                {
+                    string trangThaiMoiChuan = ChuanHoaTrangThaiDon(trangThaiDh);
+                    if (!KiemTraChuyenTrangThaiHopLe(donHang.TrangThaiDh, trangThaiMoiChuan, laAdminOverride))
                     {
-                        donHang.TrangThaiTt = "DA_TT";
-                        donHang.SoTienKhachDaTra = donHang.TongThanhToanCuoi;
-                        bool daCoPhieuThu = await _db.PhieuThuChis.AnyAsync(p =>
-                            p.MaDonHangLienKet == donHang.MaDh && p.LoaiPhieu == "THU");
+                        return (false, $"Chuyển trạng thái không hợp lệ cho đơn #{donHang.MaTraCuuDh}: không thể chuyển từ \"{donHang.TenTrangThaiDhHienThi}\" sang trạng thái mới đã chọn!");
+                    }
 
-                        if (!daCoPhieuThu)
+                    // CHỐT CHẶN ĐÓNG ĐƠN (Order-Closure Guard) - áp dụng bắt buộc kể cả khi Admin override
+                    if (LaTrangThaiHoanThanhDon(trangThaiMoiChuan))
+                    {
+                        if (!LaTrangThaiDaThanhToan(donHang.TrangThaiTt) || conPhaiThu > 0m)
                         {
-                            var bayGio = LayThoiGianHeThong();
-                            _db.PhieuThuChis.Add(new PhieuThuChi
+                            return (false, $"Không thể hoàn tất đơn hàng #{donHang.MaTraCuuDh} vì chưa thanh toán đủ công nợ (còn phải thu {conPhaiThu:N0} đ). Vui lòng ghi nhận thu đủ nợ tại Báo cáo Công nợ trước khi đóng đơn.");
+                        }
+
+                        if (cacDotGiao.Count > 0)
+                        {
+                            int soDotChuaGiao = cacDotGiao.Count(g => !LaTrangThaiDotDaGiao(g.TrangThaiGiao));
+                            if (soDotChuaGiao > 0)
                             {
-                                MaPhieuHienThi = $"PTH-{bayGio:yyMMddHHmmss}",
-                                LoaiPhieu = "THU",
-                                HangMuc = "Thu tiền đơn hàng COD",
-                                SoTien = donHang.TongThanhToanCuoi,
-                                PhuongThuc = "COD",
-                                MaDonHangLienKet = donHang.MaDh,
-                                NguoiNopNhan = donHang.HoTenNguoiMua,
-                                GhiChu = $"Thu tiền đơn hàng COD #{donHang.MaTraCuuDh}",
-                                NgayLap = bayGio
-                            });
+                                return (false, $"Không thể hoàn tất đơn hàng #{donHang.MaTraCuuDh} vì còn {soDotChuaGiao}/{cacDotGiao.Count} đợt giao hàng chưa giao thành công. Vui lòng xác nhận giao đủ tất cả các đợt trước khi đóng đơn.");
+                            }
                         }
                     }
-                    else if (string.IsNullOrWhiteSpace(trangThaiTt) && donHang.TrangThaiTt == "CHUA_TT")
+
+                    donHang.TrangThaiDh = trangThaiMoiChuan;
+
+                    if (trangThaiMoiChuan == "DA_HUY")
                     {
-                        donHang.TrangThaiTt = "DA_TT";
-                        donHang.SoTienKhachDaTra ??= donHang.TongThanhToanCuoi;
+                        foreach (var dot in cacDotGiao)
+                        {
+                            dot.TrangThaiGiao = "DA_HUY";
+                        }
+                    }
+                    else if (!LaTrangThaiHoanThanhDon(trangThaiMoiChuan))
+                    {
+                        foreach (var dot in cacDotGiao)
+                        {
+                            if (!LaTrangThaiDotDaGiao(dot.TrangThaiGiao) && dot.TrangThaiGiao != "DA_HUY")
+                            {
+                                dot.TrangThaiGiao = trangThaiMoiChuan;
+                            }
+                        }
                     }
                 }
-            }
 
-            if (!string.IsNullOrWhiteSpace(trangThaiTt)
-                && !(string.Equals(donHang.PhuongThucTt, "COD", StringComparison.OrdinalIgnoreCase)
-                     && (donHang.TrangThaiDh == "DA_GIAO" || donHang.TrangThaiDh == "HOAN_TAT")))
+                if (!string.IsNullOrWhiteSpace(trangThaiTt))
+                {
+                    string trangThaiTtMoi = trangThaiTt.Trim().ToUpperInvariant();
+                    if (LaTrangThaiDaThanhToan(trangThaiTtMoi) && conPhaiThu > 0m)
+                    {
+                        return (false, $"Không thể chuyển đơn hàng #{donHang.MaTraCuuDh} sang Đã thanh toán thủ công vì Sổ quỹ mới ghi nhận {daThu:N0} đ / {tongPhaiThu:N0} đ (còn thiếu {conPhaiThu:N0} đ). Vui lòng lập phiếu thu tại Báo cáo Công nợ.");
+                    }
+                    donHang.TrangThaiTt = trangThaiTtMoi;
+                }
+
+                if (LaTrangThaiKhoaCung(donHang.TrangThaiDh) && !string.IsNullOrWhiteSpace(ghiChuDieuChinh) && string.IsNullOrWhiteSpace(donHang.LyDoHuy))
+                {
+                    donHang.LyDoHuy = ghiChuDieuChinh.Trim();
+                }
+
+                donHang.ThoiGianCapNhatCuoi = LayThoiGianHeThong();
+                donHang.NguoiCapNhatCuoi = nguoiCapNhat;
+                if (!string.IsNullOrWhiteSpace(ghiChuDieuChinh))
+                {
+                    donHang.GhiChuDieuChinhAdmin = ghiChuDieuChinh.Trim();
+                }
+
+                await _db.SaveChangesAsync();
+
+                if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
+                {
+                    await DichVuHoiVien.HoanDiemKhiHuyDonAsync(_db, donHang);
+                }
+                else if (LaTrangThaiHoanThanhDon(donHang.TrangThaiDh) || LaTrangThaiDaThanhToan(donHang.TrangThaiTt))
+                {
+                    await DichVuHoiVien.CongDiemThuongDonHangAsync(_db, donHang);
+                }
+
+                return (true, $"Đã cập nhật đơn hàng #{donHang.MaTraCuuDh} sang trạng thái \"{donHang.TenTrangThaiDhHienThi}\" ({donHang.TenTrangThaiTtHienThi}).");
+            });
+        }
+
+        public async Task<(bool ThanhCong, string ThongBao, int MaDh)> CapNhatTrangThaiDotGiaoAsync(
+            int maDotGh,
+            string trangThaiGiaoMoi,
+            string nguoiCapNhat)
+        {
+            if (maDotGh <= 0)
             {
-                donHang.TrangThaiTt = trangThaiTt.Trim().ToUpperInvariant();
+                return (false, "Mã đợt giao hàng không hợp lệ.", 0);
             }
 
-            if (LaTrangThaiKhoaCung(donHang.TrangThaiDh) && !string.IsNullOrWhiteSpace(ghiChuDieuChinh) && string.IsNullOrWhiteSpace(donHang.LyDoHuy))
+            string ttMoi = (trangThaiGiaoMoi ?? string.Empty).Trim().ToUpperInvariant();
+            var trangThaiHopLe = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                donHang.LyDoHuy = ghiChuDieuChinh.Trim();
-            }
-
-            donHang.ThoiGianCapNhatCuoi = LayThoiGianHeThong();
-            donHang.NguoiCapNhatCuoi = nguoiCapNhat;
-            if (!string.IsNullOrWhiteSpace(ghiChuDieuChinh))
+                "CHO_DONG_GOI", "CHO_LAY_HANG", "DANG_GIAO", "DANG_VAN_CHUYEN",
+                "DA_GIAO", "DA_GIAO_THANH_CONG", "HOAN_TAT"
+            };
+            if (!trangThaiHopLe.Contains(ttMoi))
             {
-                donHang.GhiChuDieuChinhAdmin = ghiChuDieuChinh.Trim();
+                return (false, "Trạng thái đợt giao hàng không hợp lệ.", 0);
             }
 
-            await _db.SaveChangesAsync();
-
-            if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
+            return await ThucThiTrongGiaoDichAsync<(bool, string, int)>(async () =>
             {
-                await DichVuHoiVien.HoanDiemKhiHuyDonAsync(_db, donHang);
-            }
-            else if (string.Equals(donHang.TrangThaiDh, "DA_GIAO", StringComparison.OrdinalIgnoreCase)
-                  || string.Equals(donHang.TrangThaiDh, "HOAN_TAT", StringComparison.OrdinalIgnoreCase)
-                  || string.Equals(donHang.TrangThaiTt, "DA_TT", StringComparison.OrdinalIgnoreCase)
-                  || string.Equals(donHang.TrangThaiTt, "DA_THANH_TOAN", StringComparison.OrdinalIgnoreCase))
-            {
-                await DichVuHoiVien.CongDiemThuongDonHangAsync(_db, donHang);
-            }
+                var dot = await _db.DotGiaoHangDaDiems
+                    .FromSqlRaw("SELECT * FROM dbo.DotGiaoHang_DaDiem WITH (UPDLOCK, ROWLOCK) WHERE MaDotGH = {0}", maDotGh)
+                    .FirstOrDefaultAsync();
 
-            return $"Đã cập nhật đơn hàng #{donHang.MaTraCuuDh} sang trạng thái \"{donHang.TenTrangThaiDhHienThi}\" ({donHang.TenTrangThaiTtHienThi}).";
+                if (dot == null)
+                {
+                    return (false, "Không tìm thấy đợt giao hàng cần cập nhật.", 0);
+                }
+
+                if (_db.Entry(dot).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(dot).ReloadAsync();
+                }
+
+                var donHang = await _db.DonHangs
+                    .FromSqlRaw("SELECT * FROM dbo.DonHang WITH (UPDLOCK, ROWLOCK) WHERE MaDH = {0}", dot.MaDh)
+                    .FirstOrDefaultAsync();
+
+                if (donHang == null)
+                {
+                    return (false, "Không tìm thấy đơn hàng liên kết với đợt giao hàng này.", 0);
+                }
+
+                if (_db.Entry(donHang).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(donHang).ReloadAsync();
+                }
+
+                if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
+                {
+                    return (false, $"Đơn hàng #{donHang.MaTraCuuDh} đã hủy hoặc hoàn trả, không thể cập nhật đợt giao hàng.", donHang.MaDh);
+                }
+
+                dot.TrangThaiGiao = ttMoi;
+                donHang.ThoiGianCapNhatCuoi = LayThoiGianHeThong();
+                donHang.NguoiCapNhatCuoi = nguoiCapNhat;
+
+                await _db.SaveChangesAsync();
+
+                string nhanDot = LaTrangThaiDotDaGiao(ttMoi) ? "Đã giao thành công" : ttMoi;
+                return (true, $"Đã cập nhật đợt giao hàng cho người nhận \"{dot.TenNguoiNhan}\" (đơn #{donHang.MaTraCuuDh}) sang trạng thái {nhanDot}.", donHang.MaDh);
+            });
         }
 
         private async Task HoanNhapLoSanXuatAsync(int maBanh, int soLuongHoan, int? maLoUuTien = null)
@@ -441,6 +583,8 @@ namespace WebBanhTrungThu.Services.QuanTri
             string nguoiThucHien,
             bool? hoanNhapKho = null)
         {
+            return await ThucThiTrongGiaoDichAsync<string?>(async () =>
+            {
             var donHang = await _db.DonHangs
                 .Include(d => d.DotGiaoHangDaDiems)
                 .Include(d => d.ChiTietDonHangs)
@@ -452,6 +596,14 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 return $"Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái khóa cứng ({donHang.TrangThaiDh}) trước đó.";
             }
+
+            var dsPhieuDon = await _db.PhieuThuChis
+                .Where(p => p.MaDonHangLienKet == donHang.MaDh)
+                .Select(p => new { p.LoaiPhieu, p.SoTien })
+                .ToListAsync();
+            decimal tongThuThuc = Math.Round(dsPhieuDon.Where(p => string.Equals(p.LoaiPhieu?.Trim(), "THU", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SoTien), 0);
+            decimal tongChiThuc = Math.Round(dsPhieuDon.Where(p => string.Equals(p.LoaiPhieu?.Trim(), "CHI", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SoTien), 0);
+            decimal daThuThucTe = Math.Max(0m, tongThuThuc - tongChiThuc);
 
             bool laXuatHuyHangLoi = (hoanNhapKho == false)
                 || (!string.IsNullOrWhiteSpace(lyDoHuy) && lyDoHuy.Contains("[XUAT_HUY_LOI]", StringComparison.OrdinalIgnoreCase));
@@ -475,12 +627,13 @@ namespace WebBanhTrungThu.Services.QuanTri
             bool laTraHangSauGiao = string.Equals(donHang.TrangThaiDh, "HOAN_TAT", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(donHang.TrangThaiDh, "DA_GIAO", StringComparison.OrdinalIgnoreCase);
 
-            bool canHoanTien = donHang.TrangThaiTt == "DA_TT" || donHang.TrangThaiTt == "DA_THANH_TOAN";
+            bool canHoanTien = LaTrangThaiDaThanhToan(donHang.TrangThaiTt) || daThuThucTe > 0m;
+            decimal soTienHoan = daThuThucTe > 0m ? daThuThucTe : Math.Round(donHang.TongThanhToanCuoi, 0);
             if (canHoanTien)
             {
                 if (string.IsNullOrWhiteSpace(maNganHangHoan) || string.IsNullOrWhiteSpace(soTaiKhoanHoan) || string.IsNullOrWhiteSpace(tenChuTkHoan))
                 {
-                    return $"Đơn hàng #{donHang.MaTraCuuDh} đã thanh toán ({donHang.TongThanhToanCuoi:N0} đ). Bắt buộc phải nhập Ngân hàng, Số tài khoản và Tên chủ tài khoản để hoàn tiền trước khi xác nhận!";
+                    return $"Đơn hàng #{donHang.MaTraCuuDh} đã thanh toán ({soTienHoan:N0} đ). Bắt buộc phải nhập Ngân hàng, Số tài khoản và Tên chủ tài khoản để hoàn tiền trước khi xác nhận!";
                 }
 
                 donHang.TrangThaiTt = "DA_HOAN_TIEN";
@@ -616,7 +769,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 donHang.DaRollbackKho = true;
             }
 
-            if (canHoanTien)
+            if (canHoanTien && soTienHoan > 0m)
             {
                 bool daCoPhieuChi = await _db.PhieuThuChis.AnyAsync(p =>
                     p.MaDonHangLienKet == donHang.MaDh && p.LoaiPhieu == "CHI");
@@ -629,7 +782,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                         MaPhieuHienThi = $"PCH-{bayGio:yyMMddHHmmss}",
                         LoaiPhieu = "CHI",
                         HangMuc = "Chi hoàn tiền trả hàng",
-                        SoTien = donHang.TongThanhToanCuoi,
+                        SoTien = soTienHoan,
                         PhuongThuc = "CHUYEN_KHOAN",
                         MaDonHangLienKet = donHang.MaDh,
                         NguoiNopNhan = donHang.HoTenNguoiMua,
@@ -659,10 +812,11 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (canHoanTien)
             {
-                return $"Đã xử lý {donHang.TenTrangThaiDhHienThi} đơn #{donHang.MaTraCuuDh}, {moTaKho}, thu hồi/hoàn điểm VIP và ghi nhận Phiếu Chi 'Chi hoàn tiền trả hàng' {donHang.TongThanhToanCuoi:N0} đ tới {maNganHangHoan} - STK: {soTaiKhoanHoan} ({tenChuTkHoan}) vào Sổ Quỹ!";
+                return $"Đã xử lý {donHang.TenTrangThaiDhHienThi} đơn #{donHang.MaTraCuuDh}, {moTaKho}, thu hồi/hoàn điểm VIP và ghi nhận Phiếu Chi 'Chi hoàn tiền trả hàng' {soTienHoan:N0} đ tới {maNganHangHoan} - STK: {soTaiKhoanHoan} ({tenChuTkHoan}) vào Sổ Quỹ!";
             }
 
             return $"Đã chuyển đơn #{donHang.MaTraCuuDh} sang {donHang.TenTrangThaiDhHienThi} ({donHang.DotGiaoHangDaDiems.Count} phiếu giao, {moTaKho}) và hoàn lại điểm VIP (nếu có) thành công!";
+            });
         }
     }
 }

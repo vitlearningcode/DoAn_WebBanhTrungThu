@@ -429,44 +429,91 @@ namespace WebBanhTrungThu.Services.QuanTri
             return await ThucThiTrongGiaoDichAsync<(bool, string)>(async () =>
             {
                 var phieu = await _db.PhieuNhapKhos
-                    .Include(p => p.ChiTietPhieuNhaps)
-                        .ThenInclude(ct => ct.MaSpNavigation)
-                    .Include(p => p.ChiTietPhieuNhaps)
-                        .ThenInclude(ct => ct.MaLoNavigation)
-                    .FirstOrDefaultAsync(p => p.MaPn == maPn);
+                    .FromSqlRaw("SELECT * FROM dbo.PhieuNhapKho WITH (UPDLOCK, ROWLOCK) WHERE MaPn = {0}", maPn)
+                    .FirstOrDefaultAsync();
 
                 if (phieu == null) return (false, "Không tìm thấy phiếu nhập kho.");
+                if (_db.Entry(phieu).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(phieu).ReloadAsync();
+                }
+
                 if (phieu.TrangThai == "DA_HUY")
                 {
                     return (false, $"Phiếu {phieu.SoPhieuNhap} đã bị hủy trước đó.");
                 }
 
+                bool coPhieuChi = await _db.PhieuThuChis
+                    .AnyAsync(p => p.MaPhieuNhapLienKet == phieu.MaPn);
+                if (coPhieuChi || phieu.DaThanhToan > 0m)
+                {
+                    return (false, $"Không thể hủy/xóa phiếu nhập {phieu.SoPhieuNhap} vì đã có chứng từ chi thanh toán trên Sổ quỹ.");
+                }
+
                 if (phieu.TrangThai == "PHIEU_TAM")
                 {
+                    var ctTam = await _db.ChiTietPhieuNhaps
+                        .Where(ct => ct.MaPn == phieu.MaPn)
+                        .ToListAsync();
+                    if (ctTam.Count > 0) _db.ChiTietPhieuNhaps.RemoveRange(ctTam);
+
                     string soPhieu = phieu.SoPhieuNhap;
                     _db.PhieuNhapKhos.Remove(phieu);
                     await _db.SaveChangesAsync();
                     return (true, $"Đã xóa phiếu nhập tạm {soPhieu}.");
                 }
 
-                // Kiểm tra các lô thuộc phiếu chưa bị bán/xuất hụt
-                foreach (var ct in phieu.ChiTietPhieuNhaps)
+                var chiTiets = await _db.ChiTietPhieuNhaps
+                    .Include(ct => ct.MaSpNavigation)
+                    .Where(ct => ct.MaPn == phieu.MaPn)
+                    .ToListAsync();
+
+                var dsMaLo = chiTiets
+                    .Where(ct => ct.MaLo.HasValue)
+                    .Select(ct => ct.MaLo!.Value)
+                    .Distinct()
+                    .OrderBy(x => x)
+                    .ToList();
+
+                var mapLoLocked = new Dictionary<int, LoSanXuatBanh>();
+                foreach (int maLo in dsMaLo)
                 {
-                    if (ct.MaLoNavigation != null && ct.MaLoNavigation.SlconLai < ct.SoLuong)
+                    var lo = await _db.LoSanXuatBanhs
+                        .FromSqlRaw("SELECT * FROM dbo.LoSanXuatBanh WITH (UPDLOCK, ROWLOCK) WHERE MaLo = {0}", maLo)
+                        .FirstOrDefaultAsync();
+                    if (lo != null)
                     {
-                        string tenSp = ct.MaSpNavigation?.TenBanh ?? $"SP #{ct.MaSp}";
-                        return (false, $"Không thể hủy phiếu {phieu.SoPhieuNhap} vì lô [{ct.MaLoNavigation.MaLoCode}] của '{tenSp}' đã bán/xuất bớt (còn {ct.MaLoNavigation.SlconLai}/{ct.SoLuong}).");
+                        if (_db.Entry(lo).State == EntityState.Unchanged)
+                        {
+                            await _db.Entry(lo).ReloadAsync();
+                        }
+                        mapLoLocked[maLo] = lo;
                     }
                 }
 
-                var dsMaSp = phieu.ChiTietPhieuNhaps.Select(x => x.MaSp).Distinct().ToList();
-
-                foreach (var ct in phieu.ChiTietPhieuNhaps)
+                // Kiểm tra bất biến: không cho hủy nếu bất kỳ lô nào đã phát sinh xuất bán / trừ kho
+                foreach (var ct in chiTiets)
                 {
-                    if (ct.MaLoNavigation != null)
+                    if (ct.MaLo.HasValue && mapLoLocked.TryGetValue(ct.MaLo.Value, out var lo))
                     {
-                        ct.MaLoNavigation.SlconLai = Math.Max(0, ct.MaLoNavigation.SlconLai - ct.SoLuong);
-                        ct.MaLoNavigation.TrangThaiLo = "DA_HUY";
+                        bool coNhatKyTru = await _db.NhatKyTruKhoDonHangs
+                            .AnyAsync(n => n.MaLo == lo.MaLo && !n.DaHoanKho);
+                        if (lo.SlconLai < lo.SlnhapBanDau || lo.SlconLai < ct.SoLuong || coNhatKyTru)
+                        {
+                            string tenSp = ct.MaSpNavigation?.TenBanh ?? $"SP #{ct.MaSp}";
+                            return (false, $"Không thể hủy/xóa phiếu nhập {phieu.SoPhieuNhap} vì lô [{lo.MaLoCode}] của '{tenSp}' đã phát sinh xuất bán/trừ kho (còn {lo.SlconLai}/{lo.SlnhapBanDau}).");
+                        }
+                    }
+                }
+
+                var dsMaSp = chiTiets.Select(x => x.MaSp).Distinct().ToList();
+
+                foreach (var ct in chiTiets)
+                {
+                    if (ct.MaLo.HasValue && mapLoLocked.TryGetValue(ct.MaLo.Value, out var lo))
+                    {
+                        lo.SlconLai = Math.Max(0, lo.SlconLai - ct.SoLuong);
+                        lo.TrangThaiLo = "DA_HUY";
                     }
                 }
 
@@ -486,14 +533,26 @@ namespace WebBanhTrungThu.Services.QuanTri
         {
             return await ThucThiTrongGiaoDichAsync<(bool, string)>(async () =>
             {
-                var phieu = await _db.PhieuNhapKhos.FirstOrDefaultAsync(p => p.MaPn == req.MaPn);
+                var phieu = await _db.PhieuNhapKhos
+                    .FromSqlRaw("SELECT * FROM dbo.PhieuNhapKho WITH (UPDLOCK, ROWLOCK) WHERE MaPn = {0}", req.MaPn)
+                    .FirstOrDefaultAsync();
                 if (phieu == null) return (false, "Không tìm thấy phiếu nhập kho.");
+                if (_db.Entry(phieu).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(phieu).ReloadAsync();
+                }
+
                 if (phieu.TrangThai != "DA_NHAP_KHO")
                 {
                     return (false, "Chỉ thanh toán được cho phiếu đã hoàn thành nhập kho.");
                 }
 
-                decimal conNo = Math.Max(0m, phieu.TongPhaiTra - phieu.DaThanhToan);
+                decimal daChiThucTe = Math.Max(0m, Math.Round(
+                    await _db.PhieuThuChis
+                        .Where(p => p.MaPhieuNhapLienKet == phieu.MaPn && p.LoaiPhieu == "CHI")
+                        .SumAsync(p => (decimal?)p.SoTien) ?? 0m, 0));
+
+                decimal conNo = Math.Max(0m, Math.Round(phieu.TongPhaiTra, 0) - daChiThucTe);
                 if (conNo <= 0m)
                 {
                     return (false, $"Phiếu {phieu.SoPhieuNhap} đã thanh toán đủ 100%.");
@@ -509,7 +568,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     return (false, $"Số tiền thanh toán ({soTienTra:N0} đ) không được vượt quá phần còn nợ ({conNo:N0} đ).");
                 }
 
-                phieu.DaThanhToan += soTienTra;
+                phieu.DaThanhToan = daChiThucTe + soTienTra;
                 phieu.TrangThaiThanhToan = XacDinhTrangThaiThanhToan(phieu.TongPhaiTra, phieu.DaThanhToan);
 
                 string dienGiai = string.IsNullOrWhiteSpace(req.GhiChu)

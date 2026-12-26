@@ -304,7 +304,17 @@
             </li>
 
             <li class="kv-nav-item">
-                <a href="/Admin/SoQuyAdmin/Index" class="kv-nav-link @(ctrl == "SoQuyAdmin" ? "active" : "")">Sổ quỹ</a>
+                <a href="/Admin/SoQuyAdmin/Index" class="kv-nav-link @(ctrl == "SoQuyAdmin" ? "active" : "")">
+                    Sổ quỹ <i class="bi bi-chevron-down" style="font-size: 11px;"></i>
+                </a>
+                <div class="kv-dropdown-menu" style="min-width: 210px;">
+                    <a href="/Admin/SoQuyAdmin/Index" class="kv-dropdown-item">
+                        <i class="bi bi-cash-coin"></i> Sổ quỹ Thu / Chi
+                    </a>
+                    <a href="/Admin/SoQuyAdmin/CongNo" class="kv-dropdown-item">
+                        <i class="bi bi-journal-check"></i> Báo cáo Công nợ
+                    </a>
+                </div>
             </li>
         }
     </ul>

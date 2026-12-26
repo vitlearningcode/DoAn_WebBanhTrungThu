@@ -115,6 +115,9 @@
                 <button type="button" class="btn-kv-danger-outline" onclick="moModalLapPhieu('CHI')">
                     <i class="bi bi-dash-lg"></i> Lập phiếu chi
                 </button>
+                <a href="/Admin/SoQuyAdmin/CongNo" class="btn-kv-outline text-decoration-none">
+                    <i class="bi bi-journal-check"></i> Báo cáo Công nợ
+                </a>
                 <a href="/Admin/CaiDatAdmin/Index?muc=momo" class="btn-kv-outline text-decoration-none">
                     <i class="bi bi-gear"></i> QR / MoMo
                 </a>
@@ -136,6 +139,7 @@
                             <th>Phương thức</th>
                             <th>Loại phiếu</th>
                             <th class="text-end">Giá trị</th>
+                            <th class="text-center" style="width: 72px;">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody id="tbodySoQuy">
@@ -206,13 +210,32 @@
                                         <span class="kv-pill-green">Phiếu thu</span>
                                     }
                                 </td>
-                                <td class="kv-money fw-semibold">
+                                <td class="kv-money fw-semibold" style="font-variant-numeric: tabular-nums;">
                                     @(laChi ? "-" : "+")@item.SoTien.ToString("N0")
+                                </td>
+                                <td class="text-center">
+                                    @if (item.LaChungTuLienKet)
+                                    {
+                                        <span class="text-muted" title="@item.LyDoKhoaBatBien (bất biến kiểm toán)">
+                                            <i class="bi bi-lock-fill"></i>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <form asp-area="Admin" asp-controller="SoQuyAdmin" asp-action="XoaPhieuThuChi" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xác nhận xóa phiếu thủ công @item.MaPhieu?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maPhieu" value="@item.MaPhieuId" />
+                                            <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Xóa phiếu thủ công">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    }
                                 </td>
                             </tr>
                         }
                         <tr id="rowTrongSoQuy" style="@(Model.DanhSachPhieuThuChi.Count == 0 ? "" : "display: none;")">
-                            <td colspan="7" class="text-center text-muted py-4">
+                            <td colspan="8" class="text-center text-muted py-4">
                                 Không có chứng từ thu/chi nào khớp điều kiện lọc hiện tại.
                             </td>
                         </tr>

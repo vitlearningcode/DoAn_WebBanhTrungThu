@@ -1273,16 +1273,26 @@ namespace WebBanhTrungThu.Services.QuanTri
             return await ThucThiTrongGiaoDichAsync(async () =>
             {
                 var bl = await _db.BangLuongs
-                    .Include(b => b.ChiTietBangLuongs)
-                    .FirstOrDefaultAsync(b => b.MaBl == req.MaBl);
+                    .FromSqlRaw("SELECT * FROM dbo.BangLuong WITH (UPDLOCK, ROWLOCK) WHERE MaBl = {0}", req.MaBl)
+                    .FirstOrDefaultAsync();
                 if (bl == null)
                 {
                     return (false, "Không tìm thấy bảng lương.");
+                }
+                if (_db.Entry(bl).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(bl).ReloadAsync();
+                }
+                if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
+                {
+                    return (false, $"Bảng lương {bl.MaCodeBl} đã chi trả, không thể chỉnh sửa (bất biến kế toán).");
                 }
                 if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
                 {
                     return (false, "Chỉ được chỉnh sửa thưởng/khấu trừ khi bảng lương ở trạng thái Tạm tính.");
                 }
+
+                await _db.Entry(bl).Collection(b => b.ChiTietBangLuongs).LoadAsync();
 
                 var ct = bl.ChiTietBangLuongs.FirstOrDefault(x => x.MaCtbl == req.MaCtbl);
                 if (ct == null)
@@ -1309,16 +1319,26 @@ namespace WebBanhTrungThu.Services.QuanTri
             return await ThucThiTrongGiaoDichAsync(async () =>
             {
                 var bl = await _db.BangLuongs
-                    .Include(b => b.ChiTietBangLuongs)
-                    .FirstOrDefaultAsync(b => b.MaBl == maBl);
+                    .FromSqlRaw("SELECT * FROM dbo.BangLuong WITH (UPDLOCK, ROWLOCK) WHERE MaBl = {0}", maBl)
+                    .FirstOrDefaultAsync();
                 if (bl == null)
                 {
                     return (false, "Không tìm thấy bảng lương.");
+                }
+                if (_db.Entry(bl).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(bl).ReloadAsync();
+                }
+                if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
+                {
+                    return (false, $"Bảng lương {bl.MaCodeBl} đã chi trả, không thể tính lại (bất biến kế toán).");
                 }
                 if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
                 {
                     return (false, "Chỉ được tính lại bảng lương ở trạng thái Tạm tính.");
                 }
+
+                await _db.Entry(bl).Collection(b => b.ChiTietBangLuongs).LoadAsync();
 
                 var dsMoi = await TinhChiTietLuongNhanVienAsync(bl.TuNgay, bl.DenNgay);
                 var mapCu = bl.ChiTietBangLuongs.ToDictionary(x => x.MaNv);
@@ -1401,11 +1421,15 @@ namespace WebBanhTrungThu.Services.QuanTri
             return await ThucThiTrongGiaoDichAsync(async () =>
             {
                 var bl = await _db.BangLuongs
-                    .Include(b => b.ChiTietBangLuongs)
-                    .FirstOrDefaultAsync(b => b.MaBl == maBl);
+                    .FromSqlRaw("SELECT * FROM dbo.BangLuong WITH (UPDLOCK, ROWLOCK) WHERE MaBl = {0}", maBl)
+                    .FirstOrDefaultAsync();
                 if (bl == null)
                 {
                     return (false, "Không tìm thấy bảng lương.");
+                }
+                if (_db.Entry(bl).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(bl).ReloadAsync();
                 }
                 if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
                 {
@@ -1415,6 +1439,8 @@ namespace WebBanhTrungThu.Services.QuanTri
                 {
                     return (false, "Vui lòng chốt bảng lương (Đã chốt) trước khi thực hiện thanh toán.");
                 }
+
+                await _db.Entry(bl).Collection(b => b.ChiTietBangLuongs).LoadAsync();
 
                 string maPhieuHienThi = $"PCH-LUONG-{bl.MaCodeBl}";
                 bool daCoPhieu = await _db.PhieuThuChis.AnyAsync(p => p.MaPhieuHienThi == maPhieuHienThi);
@@ -1455,10 +1481,20 @@ namespace WebBanhTrungThu.Services.QuanTri
         {
             return await ThucThiTrongGiaoDichAsync(async () =>
             {
-                var bl = await _db.BangLuongs.FirstOrDefaultAsync(b => b.MaBl == maBl);
+                var bl = await _db.BangLuongs
+                    .FromSqlRaw("SELECT * FROM dbo.BangLuong WITH (UPDLOCK, ROWLOCK) WHERE MaBl = {0}", maBl)
+                    .FirstOrDefaultAsync();
                 if (bl == null)
                 {
                     return (false, "Không tìm thấy bảng lương cần xóa.");
+                }
+                if (_db.Entry(bl).State == EntityState.Unchanged)
+                {
+                    await _db.Entry(bl).ReloadAsync();
+                }
+                if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
+                {
+                    return (false, $"Không thể xóa bảng lương {bl.MaCodeBl} đã chi trả (bất biến kế toán).");
                 }
                 if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
                 {

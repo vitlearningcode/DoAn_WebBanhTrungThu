@@ -143,6 +143,22 @@
                                 <i class="bi bi-stars me-1"></i>Mở Xem Thiệp 3D (@dot.SoLanMoThiep lượt mở)
                             </a>
                         }
+                        @{
+                            bool donKhoaCung = dh.TrangThaiDh == "DA_HUY" || dh.TrangThaiDh == "HOAN_TIEN_TRA_HANG";
+                            bool dotDaGiaoXong = dot.TrangThaiGiao == "DA_GIAO" || dot.TrangThaiGiao == "DA_GIAO_THANH_CONG" || dot.TrangThaiGiao == "HOAN_TAT";
+                        }
+                        @if (!donKhoaCung && !dotDaGiaoXong && dot.TrangThaiGiao != "DA_HUY")
+                        {
+                            <form asp-area="Admin" asp-controller="DonHangAdmin" asp-action="CapNhatTrangThaiDotGiao" method="post" class="mt-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="maDotGh" value="@dot.MaDotGh" />
+                                <input type="hidden" name="trangThaiGiao" value="DA_GIAO_THANH_CONG" />
+                                <input type="hidden" name="returnUrl" value="/Admin/DonHangAdmin/ChiTiet/@dh.MaDh" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-check2-circle me-1"></i>Xác nhận đã giao đợt này
+                                </button>
+                            </form>
+                        }
                     </div>
 
                     @if (dot.CoKemThiepQr && !string.IsNullOrEmpty(item.AnhQrBase64))

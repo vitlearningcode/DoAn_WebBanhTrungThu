@@ -87,18 +87,52 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
             string? ghiChuDieuChinh = null,
             string? returnUrl = null)
         {
+            bool yeuCauJson = Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+
             if (laAdminOverride && !(User.IsInRole("QUAN_TRI") || User.IsInRole("ADMIN")))
             {
-                TempData["ThongBaoAdmin"] = "Chỉ Quản trị viên (Chủ cửa hàng) mới có quyền điều chỉnh trạng thái thủ công!";
+                const string msgQuyen = "Chỉ Quản trị viên (Chủ cửa hàng) mới có quyền điều chỉnh trạng thái thủ công!";
+                if (yeuCauJson) return Json(new { thanhCong = false, thongBao = msgQuyen });
+                TempData["LoiAdmin"] = msgQuyen;
                 return RedirectToAction(nameof(Index));
             }
 
-            string? thongBao = await _dichVuQuanTriDonHang.CapNhatTrangThaiDonHangAsync(
+            var (ok, thongBao) = await _dichVuQuanTriDonHang.CapNhatTrangThaiDonHangAsync(
                 maDh, trangThaiDh, trangThaiTt, laAdminOverride, ghiChuDieuChinh, LayTenQuanTriVienDangNhap());
 
-            if (!string.IsNullOrWhiteSpace(thongBao)) TempData["ThongBaoAdmin"] = thongBao;
+            if (yeuCauJson)
+            {
+                return Json(new { thanhCong = ok, thongBao });
+            }
 
-            if (!string.IsNullOrWhiteSpace(returnUrl)) return Redirect(returnUrl);
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CapNhatTrangThaiDotGiao(
+            int maDotGh,
+            string trangThaiGiao = "DA_GIAO_THANH_CONG",
+            string? returnUrl = null)
+        {
+            var (ok, thongBao, maDh) = await _dichVuQuanTriDonHang.CapNhatTrangThaiDotGiaoAsync(
+                maDotGh, trangThaiGiao, LayTenQuanTriVienDangNhap());
+
+            bool yeuCauJson = Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+            if (yeuCauJson)
+            {
+                return Json(new { thanhCong = ok, thongBao, maDh });
+            }
+
+            TempData[ok ? "ThongBaoAdmin" : "LoiAdmin"] = thongBao;
+
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
+            if (maDh > 0) return RedirectToAction(nameof(ChiTiet), new { id = maDh });
             return RedirectToAction(nameof(Index));
         }
 

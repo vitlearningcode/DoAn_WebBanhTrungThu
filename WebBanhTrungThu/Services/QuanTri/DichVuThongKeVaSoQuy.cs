@@ -432,6 +432,20 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .ThenByDescending(p => p.MaPhieu)
                 .ToListAsync();
 
+            var dsMaPhieuChiBangLuong = (await _context.BangLuongs
+                .AsNoTracking()
+                .Where(b => b.MaPhieuChi.HasValue)
+                .Select(b => b.MaPhieuChi!.Value)
+                .ToListAsync())
+                .ToHashSet();
+
+            var dsMaPhieuChiVoHop = (await _context.PhieuKhoVoHops
+                .AsNoTracking()
+                .Where(v => v.MaPhieuChi.HasValue)
+                .Select(v => v.MaPhieuChi!.Value)
+                .ToListAsync())
+                .ToHashSet();
+
             var dsMaDhLienKet = dsPhieuDb
                 .Where(p => p.MaDonHangLienKet.HasValue)
                 .Select(p => p.MaDonHangLienKet!.Value)
@@ -479,6 +493,24 @@ namespace WebBanhTrungThu.Services.QuanTri
                     }
                 }
 
+                string? lyDoKhoa = null;
+                if (p.MaDonHangLienKet.HasValue)
+                {
+                    lyDoKhoa = "Chứng từ liên kết Đơn hàng";
+                }
+                else if (p.MaPhieuNhapLienKet.HasValue)
+                {
+                    lyDoKhoa = "Chứng từ liên kết Phiếu nhập kho";
+                }
+                else if (dsMaPhieuChiBangLuong.Contains(p.MaPhieu))
+                {
+                    lyDoKhoa = "Chứng từ liên kết Bảng lương đã chi";
+                }
+                else if (dsMaPhieuChiVoHop.Contains(p.MaPhieu))
+                {
+                    lyDoKhoa = "Chứng từ liên kết Phiếu kho vỏ hộp";
+                }
+
                 return new PhieuThuChiSoQuyItem
                 {
                     MaPhieuId = p.MaPhieu,
@@ -493,8 +525,11 @@ namespace WebBanhTrungThu.Services.QuanTri
                     SdtDoiTuong = sdtDoiTuong,
                     MaDh = p.MaDonHangLienKet,
                     MaTraCuuDh = maTraCuuDh,
+                    MaPn = p.MaPhieuNhapLienKet,
                     GhiChu = p.GhiChu,
-                    NgayLap = p.NgayLap
+                    NgayLap = p.NgayLap,
+                    LaChungTuLienKet = lyDoKhoa != null,
+                    LyDoKhoaBatBien = lyDoKhoa
                 };
             }).ToList();
 
@@ -648,6 +683,127 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             string nhanLoai = loai == "CHI" ? "Phiếu chi" : "Phiếu thu";
             return (true, $"Đã lập {nhanLoai} {maPhieuHienThi} ({soTienLamTron:N0} đ) vào Sổ quỹ thành công!");
+        }
+
+        public async Task<(bool ThanhCong, string ThongBao)> CapNhatPhieuThuChiAsync(
+            int maPhieu,
+            string hangMuc,
+            decimal soTien,
+            string phuongThuc,
+            string doiTuong,
+            string? ghiChu)
+        {
+            if (maPhieu <= 0)
+            {
+                return (false, "Mã phiếu thu/chi không hợp lệ.");
+            }
+
+            decimal soTienLamTron = Math.Round(soTien, 0);
+            if (soTienLamTron <= 0m)
+            {
+                return (false, "Số tiền phải lớn hơn 0 đ.");
+            }
+
+            return await ThucThiTrongGiaoDichAsync<(bool, string)>(async () =>
+            {
+                var phieu = await _context.PhieuThuChis
+                    .FromSqlRaw("SELECT * FROM dbo.PhieuThuChi WITH (UPDLOCK, ROWLOCK) WHERE MaPhieu = {0}", maPhieu)
+                    .FirstOrDefaultAsync();
+
+                if (phieu == null)
+                {
+                    return (false, "Không tìm thấy phiếu thu/chi cần chỉnh sửa.");
+                }
+
+                if (_context.Entry(phieu).State == EntityState.Unchanged)
+                {
+                    await _context.Entry(phieu).ReloadAsync();
+                }
+
+                string? lyDoKhoa = await KiemTraLienKetBatBienPhieuThuChiAsync(phieu);
+                if (lyDoKhoa != null)
+                {
+                    return (false, $"Không thể chỉnh sửa phiếu {phieu.MaPhieuHienThi} vì đây là {lyDoKhoa} (đảm bảo tính bất biến kiểm toán).");
+                }
+
+                string hangMucChuan = ChuanHoaChuoi(hangMuc, phieu.LoaiPhieu == "CHI" ? "Chi khác" : "Thu khác");
+                if (hangMucChuan.Length > 100) hangMucChuan = hangMucChuan[..100];
+
+                string doiTuongChuan = ChuanHoaChuoi(doiTuong, phieu.LoaiPhieu == "CHI" ? "Đối tác / Nhà cung cấp" : "Khách lẻ");
+                if (doiTuongChuan.Length > 150) doiTuongChuan = doiTuongChuan[..150];
+
+                string phuongThucChuan = ChuanHoaChuoi(phuongThuc, "TIEN_MAT").ToUpperInvariant();
+                if (phuongThucChuan.Length > 30) phuongThucChuan = phuongThucChuan[..30];
+
+                string? ghiChuChuan = string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim();
+                if (ghiChuChuan != null && ghiChuChuan.Length > 500) ghiChuChuan = ghiChuChuan[..500];
+
+                phieu.HangMuc = hangMucChuan;
+                phieu.SoTien = soTienLamTron;
+                phieu.PhuongThuc = phuongThucChuan;
+                phieu.NguoiNopNhan = doiTuongChuan;
+                phieu.GhiChu = ghiChuChuan;
+
+                await _context.SaveChangesAsync();
+                return (true, $"Đã cập nhật phiếu thủ công {phieu.MaPhieuHienThi}.");
+            });
+        }
+
+        public async Task<(bool ThanhCong, string ThongBao)> XoaPhieuThuChiAsync(int maPhieu)
+        {
+            if (maPhieu <= 0)
+            {
+                return (false, "Mã phiếu thu/chi không hợp lệ.");
+            }
+
+            return await ThucThiTrongGiaoDichAsync<(bool, string)>(async () =>
+            {
+                var phieu = await _context.PhieuThuChis
+                    .FromSqlRaw("SELECT * FROM dbo.PhieuThuChi WITH (UPDLOCK, ROWLOCK) WHERE MaPhieu = {0}", maPhieu)
+                    .FirstOrDefaultAsync();
+
+                if (phieu == null)
+                {
+                    return (false, "Không tìm thấy phiếu thu/chi cần xóa.");
+                }
+
+                if (_context.Entry(phieu).State == EntityState.Unchanged)
+                {
+                    await _context.Entry(phieu).ReloadAsync();
+                }
+
+                string? lyDoKhoa = await KiemTraLienKetBatBienPhieuThuChiAsync(phieu);
+                if (lyDoKhoa != null)
+                {
+                    return (false, $"Không thể xóa phiếu {phieu.MaPhieuHienThi} vì đây là {lyDoKhoa} (đảm bảo tính bất biến kiểm toán).");
+                }
+
+                string maHienThi = phieu.MaPhieuHienThi;
+                _context.PhieuThuChis.Remove(phieu);
+                await _context.SaveChangesAsync();
+                return (true, $"Đã xóa phiếu thu/chi thủ công {maHienThi}.");
+            });
+        }
+
+        private async Task<string?> KiemTraLienKetBatBienPhieuThuChiAsync(PhieuThuChi phieu)
+        {
+            if (phieu.MaDonHangLienKet.HasValue)
+            {
+                return "chứng từ liên kết Đơn hàng";
+            }
+            if (phieu.MaPhieuNhapLienKet.HasValue)
+            {
+                return "chứng từ liên kết Phiếu nhập kho";
+            }
+            if (await _context.BangLuongs.AsNoTracking().AnyAsync(b => b.MaPhieuChi == phieu.MaPhieu))
+            {
+                return "chứng từ liên kết Bảng lương đã chi trả";
+            }
+            if (await _context.PhieuKhoVoHops.AsNoTracking().AnyAsync(v => v.MaPhieuChi == phieu.MaPhieu))
+            {
+                return "chứng từ liên kết Phiếu kho vỏ hộp";
+            }
+            return null;
         }
 
         private static string LayNhomPhuongThuc(string? phuongThuc)

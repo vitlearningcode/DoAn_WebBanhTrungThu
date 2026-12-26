@@ -354,6 +354,21 @@
                                                                 </a>
                                                             </div>
                                                         }
+                                                        @{
+                                                            bool dotDaGiao = dot.TrangThaiGiao == "DA_GIAO" || dot.TrangThaiGiao == "DA_GIAO_THANH_CONG" || dot.TrangThaiGiao == "HOAN_TAT";
+                                                        }
+                                                        @if (!laTrangThaiKhoa && !dotDaGiao && dot.TrangThaiGiao != "DA_HUY")
+                                                        {
+                                                            <form asp-area="Admin" asp-controller="DonHangAdmin" asp-action="CapNhatTrangThaiDotGiao" method="post" class="mt-2 pt-2 border-top">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="maDotGh" value="@dot.MaDotGh" />
+                                                                <input type="hidden" name="trangThaiGiao" value="DA_GIAO_THANH_CONG" />
+                                                                <input type="hidden" name="returnUrl" value="/Admin/DonHangAdmin/Index?maDon=@dh.MaTraCuuDh" />
+                                                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                                                    <i class="bi bi-check2-circle me-1"></i>Xác nhận đã giao đợt này
+                                                                </button>
+                                                            </form>
+                                                        }
                                                     </div>
                                                 </div>
                                             }

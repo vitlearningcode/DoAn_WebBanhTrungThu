@@ -356,8 +356,11 @@ namespace WebBanhTrungThu.ViewModels
         public string? SdtDoiTuong { get; set; }
         public int? MaDh { get; set; }
         public string? MaTraCuuDh { get; set; }
+        public int? MaPn { get; set; }
         public string? GhiChu { get; set; }
         public DateTime NgayLap { get; set; }
+        public bool LaChungTuLienKet { get; set; }
+        public string? LyDoKhoaBatBien { get; set; }
     }
 
     public class SoQuyAdminViewModel
