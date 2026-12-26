@@ -404,8 +404,9 @@ namespace WebBanhTrungThu.Services.GioHang
             var tonKhoLoTheoBanh = await _db.LoSanXuatBanhs
                 .AsNoTracking()
                 .Where(l => danhSachMaBanhCanKiemTra.Contains(l.MaBanh) &&
-                            l.HanSuDung > homNay &&
-                            (l.TrangThaiLo == "DANG_BAN" || l.TrangThaiLo == "XA_CAN_DATE") &&
+                            l.HanSuDung >= homNay &&
+                            l.TrangThaiLo != "DA_HUY" &&
+                            l.TrangThaiLo != "HET_HAN" &&
                             l.SlconLai > 0)
                 .GroupBy(l => l.MaBanh)
                 .Select(g => new { MaBanh = g.Key, TongTonConHan = g.Sum(x => x.SlconLai) })

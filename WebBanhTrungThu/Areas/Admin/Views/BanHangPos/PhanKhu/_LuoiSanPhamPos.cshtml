@@ -11,11 +11,11 @@
         donViTinh = string.IsNullOrWhiteSpace(b.DonViTinh) ? "Cái" : b.DonViTinh,
         giaGoc = Math.Round(b.DonGiaLe, 0), giaBan = Math.Round(b.DonGiaThucTe, 0),
         phanTramCanDate = Math.Round(b.PhanTramGiamCanDateHieuLuc, 0), dangXaCanDate = b.DangXaCanDate,
-        tonKho = b.TongTonKho, mucDoNgot = b.MucDoNgot, laBanhThuongHang = b.LaBanhThuongHang, laBanhChay = b.LaBanhChay,
+        tonKho = b.TonKhaDung, mucDoNgot = b.MucDoNgot, laBanhThuongHang = b.LaBanhThuongHang, laBanhChay = b.LaBanhChay,
         calo = b.ThongSoDinhDuong?.NangLuongCalo ?? 380, anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "BANH", b.MaBanh, "ANH_CHINH")
     }), jsonOptions);
 
-    var banhStockPosMap = Model.DanhSachBanh.ToDictionary(b => b.MaBanh, b => b.TongTonKho);
+    var banhStockPosMap = Model.DanhSachBanh.ToDictionary(b => b.MaBanh, b => b.TonKhaDung);
     var dsComboPosJson = JsonSerializer.Serialize(Model.DanhSachCombo.Select(c =>
     {
         var thanhPhan = c.ChiTietComboMaus
@@ -124,6 +124,6 @@ window.POS_CATALOG = {
     bangB2B: @Html.Raw(bangB2BJson),
     dsVoucher: @Html.Raw(dsVoucherJson),
     cauHinhQr: @Html.Raw(cauHinhQrJson),
-    ngayHenMacDinh: '@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")'
+    ngayHenMacDinh: '@WebBanhTrungThu.Services.CoSo.DichVuCoSo.LayNgayVietNamHienTai().AddDays(1).ToString("yyyy-MM-dd")'
 };
 </script>

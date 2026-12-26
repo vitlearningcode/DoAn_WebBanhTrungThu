@@ -52,10 +52,11 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .OrderBy(b => b.TenBanh)
                 .ToListAsync();
 
+            var homNayVn = LayNgayHienTai();
             var dsSanPhamOption = dsBanh.Select(b =>
             {
                 var cacLoKhaDung = b.LoSanXuatBanhs
-                    .Where(l => l.SlconLai > 0 && l.TrangThaiLo != "DA_HUY")
+                    .Where(l => l.ConKhaDungBan(homNayVn))
                     .OrderBy(l => l.HanSuDung)
                     .ThenBy(l => l.MaLo)
                     .Select(l => new LoXuatOptionViewModel
@@ -111,7 +112,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 LocLoaiXuat = lxChuan,
                 LocTrangThai = ttChuan,
                 TongSoPhieu = dsPhieu.Count,
-                SoPhieuHuyLoi = hieuLuc.Count(p => p.LoaiXuat == "XUAT_HUY_LOI"),
+                SoPhieuHuyLoi = hieuLuc.Count(p => p.LoaiXuat == "XUAT_HUY_LOI" || p.LoaiXuat == "XUAT_HUY_QUA_HAN" || p.LoaiXuat == "XUAT_HUY_HONG"),
                 SoPhieuTraNcc = hieuLuc.Count(p => p.LoaiXuat == "TRA_NHA_SAN_XUAT"),
                 SoPhieuNoiBo = hieuLuc.Count(p => p.LoaiXuat == "TIEU_DUNG_NOI_BO"),
                 SoPhieuKiemKho = hieuLuc.Count(p => p.LoaiXuat == "CHINH_LECH_KIEM_KHO"),
@@ -216,8 +217,9 @@ namespace WebBanhTrungThu.Services.QuanTri
                     }
                     else
                     {
+                        DateOnly homNayVn = LayNgayHienTai();
                         var cacLoKhaDung = banh.LoSanXuatBanhs
-                            .Where(l => l.SlconLai > 0 && l.TrangThaiLo != "DA_HUY")
+                            .Where(l => l.ConKhaDungBan(homNayVn))
                             .OrderBy(l => l.HanSuDung)
                             .ThenBy(l => l.MaLo)
                             .ToList();
@@ -277,6 +279,11 @@ namespace WebBanhTrungThu.Services.QuanTri
                 if (phieu.TrangThai == "DA_HUY")
                 {
                     return (false, $"Phiếu xuất {phieu.SoPhieuXuat} đã được hủy trước đó.");
+                }
+
+                if (phieu.LoaiXuat == "XUAT_HUY_QUA_HAN")
+                {
+                    return (false, $"Phiếu {phieu.SoPhieuXuat} là chứng từ xuất hủy lô quá hạn sử dụng, không thể hủy hoàn kho để bán lại.");
                 }
 
                 bool ganVoiKiemKho = phieu.LoaiXuat == "CHINH_LECH_KIEM_KHO"

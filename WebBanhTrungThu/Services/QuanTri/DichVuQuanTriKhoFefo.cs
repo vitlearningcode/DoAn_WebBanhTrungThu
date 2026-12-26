@@ -22,10 +22,14 @@ namespace WebBanhTrungThu.Services.QuanTri
             string locTrangThai = "ALL",
             string locGiamGia = "ALL")
         {
+            DateOnly homNayVn = LayNgayHienTai();
+            DateOnly mocCanHan7Ngay = homNayVn.AddDays(7);
+
             var dsLo = await _db.LoSanXuatBanhs
                 .AsNoTracking()
                 .Include(l => l.MaBanhNavigation)
                 .OrderBy(l => l.HanSuDung)
+                .ThenBy(l => l.MaLo)
                 .ToListAsync();
 
             var dsBanh = await _db.SanPhamBanhs
@@ -33,13 +37,35 @@ namespace WebBanhTrungThu.Services.QuanTri
                 .OrderBy(b => b.TenBanh)
                 .ToListAsync();
 
+            var dsLoSapXep = dsLo
+                .OrderBy(l => (l.SlconLai > 0 && l.DaQuaHanSuDung(homNayVn)) ? 0
+                    : (l.LaCanHan(homNayVn, 7) ? 1
+                        : (l.ConKhaDungBan(homNayVn) ? 2 : 3)))
+                .ThenBy(l => l.HanSuDung)
+                .ThenBy(l => l.MaLo)
+                .ToList();
+
+            var loKhaDung = dsLo.Where(l => l.ConKhaDungBan(homNayVn)).ToList();
+            var loCanHan7 = loKhaDung.Where(l => l.HanSuDung <= mocCanHan7Ngay).ToList();
+            var loQuaHanChoHuy = dsLo.Where(l => l.SlconLai > 0 && l.DaQuaHanSuDung(homNayVn)).ToList();
+            int soLoQuaHanDaHuy = dsLo.Count(l => l.SlconLai <= 0 && (l.DaQuaHanSuDung(homNayVn) || string.Equals(l.TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase)));
+
             return new KiemKhoLoAdminViewModel
             {
-                DanhSachLoBanh = dsLo,
+                DanhSachLoBanh = dsLoSapXep,
                 DanhSachBanh = dsBanh,
                 TuKhoa = tuKhoa,
                 LocTrangThai = locTrangThai,
-                LocGiamGia = locGiamGia
+                LocGiamGia = locGiamGia,
+                HomNayVn = homNayVn,
+                TongTonKhaDungConHan = loKhaDung.Sum(l => l.SlconLai),
+                TongTonCanHan7Ngay = loCanHan7.Sum(l => l.SlconLai),
+                TongTonQuaHanChoHuy = loQuaHanChoHuy.Sum(l => l.SlconLai),
+                SoLoKhaDung = loKhaDung.Count,
+                SoLoCanHan7Ngay = loCanHan7.Count,
+                SoLoQuaHanChoHuy = loQuaHanChoHuy.Count,
+                SoLoQuaHanDaHuy = soLoQuaHanDaHuy,
+                GiaTriVonQuaHanChoHuy = loQuaHanChoHuy.Sum(l => l.SlconLai * Math.Round(l.MaBanhNavigation?.GiaVon ?? 0m, 0))
             };
         }
 
@@ -159,6 +185,18 @@ namespace WebBanhTrungThu.Services.QuanTri
                 }
             }
 
+            DateOnly homNayVn = LayNgayHienTai();
+            if (lo.DaQuaHanSuDung(homNayVn))
+            {
+                lo.PhanTramGiamCanDate = 0m;
+                if (!string.Equals(lo.TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase))
+                {
+                    lo.TrangThaiLo = "HET_HAN";
+                }
+                await _db.SaveChangesAsync();
+                return $"Lô {lo.MaLoCode} ({lo.MaBanhNavigation?.TenBanh}) đã quá hạn sử dụng (HSD: {lo.HanSuDung:dd/MM/yyyy}), hệ thống đã khóa giảm giá xả kho. Vui lòng sử dụng nút Xuất hủy lô quá hạn.";
+            }
+
             if (!string.IsNullOrWhiteSpace(trangThaiLo))
             {
                 lo.TrangThaiLo = trangThaiLo;
@@ -167,7 +205,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 lo.TrangThaiLo = "XA_CAN_DATE";
             }
-            else if (lo.HanSuDung < LayNgayHienTai())
+            else if (lo.HanSuDung < homNayVn)
             {
                 lo.TrangThaiLo = "HET_HAN";
             }
@@ -220,6 +258,16 @@ namespace WebBanhTrungThu.Services.QuanTri
                 return new { thanhCong = false, thongBao = "Không tìm thấy lô sản xuất cần kích hoạt xả kho!" };
             }
 
+            DateOnly homNayVn = LayNgayHienTai();
+            if (lo.DaQuaHanSuDung(homNayVn))
+            {
+                return new
+                {
+                    thanhCong = false,
+                    thongBao = $"Lô bánh [{lo.MaLoCode}] đã quá hạn sử dụng (HSD: {lo.HanSuDung:dd/MM/yyyy}), không thể kích hoạt xả kho. Vui lòng lập phiếu xuất hủy!"
+                };
+            }
+
             int phanTram = Math.Clamp(mucGiam, 1, 90);
             lo.PhanTramGiamCanDate = phanTram;
             lo.TrangThaiLo = "XA_CAN_DATE";
@@ -231,7 +279,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             return new
             {
                 thanhCong = true,
-                thongBao = "Đã kích hoạt ưu đãi xả kho -30% cho lô cận date!",
+                thongBao = $"Đã kích hoạt ưu đãi xả kho -{phanTram}% cho lô cận date!",
                 maLo = lo.MaLo,
                 maLoCode = lo.MaLoCode,
                 maBanh = lo.MaBanh,
@@ -240,6 +288,211 @@ namespace WebBanhTrungThu.Services.QuanTri
                 giaGoc = Math.Round(giaGoc, 0),
                 giaMoi
             };
+        }
+
+        public async Task<KetQuaXuatHuyLoQuaHan> XuatHuyLoQuaHanAsync(
+            IEnumerable<int> danhSachMaLo,
+            string nguoiLap,
+            int? maNdLap,
+            string? ghiChu = null)
+        {
+            var dsId = (danhSachMaLo ?? Enumerable.Empty<int>())
+                .Where(x => x > 0)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToList();
+
+            if (dsId.Count == 0)
+            {
+                return new KetQuaXuatHuyLoQuaHan
+                {
+                    ThanhCong = false,
+                    ThongBao = "Chưa chọn lô bánh quá hạn nào để xuất hủy."
+                };
+            }
+
+            return await ThucThiTrongGiaoDichAsync<KetQuaXuatHuyLoQuaHan>(async () =>
+            {
+                DateTime bayGioVn = LayThoiGianHeThong();
+                DateOnly homNayVn = LayNgayHienTai();
+
+                var dsLoLocked = new List<LoSanXuatBanh>(dsId.Count);
+                foreach (int maLo in dsId)
+                {
+                    var lo = await _db.LoSanXuatBanhs
+                        .FromSqlRaw("SELECT * FROM dbo.LoSanXuatBanh WITH (UPDLOCK, ROWLOCK) WHERE MaLo = {0}", maLo)
+                        .FirstOrDefaultAsync();
+
+                    if (lo == null)
+                    {
+                        return new KetQuaXuatHuyLoQuaHan
+                        {
+                            ThanhCong = false,
+                            ThongBao = $"Không tìm thấy lô sản xuất mã #{maLo}."
+                        };
+                    }
+
+                    if (_db.Entry(lo).State == EntityState.Unchanged)
+                    {
+                        await _db.Entry(lo).ReloadAsync();
+                    }
+
+                    if (string.Equals(lo.TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new KetQuaXuatHuyLoQuaHan
+                        {
+                            ThanhCong = false,
+                            ThongBao = $"Lô [{lo.MaLoCode}] đã ở trạng thái hủy trước đó."
+                        };
+                    }
+
+                    if (lo.SlconLai <= 0)
+                    {
+                        return new KetQuaXuatHuyLoQuaHan
+                        {
+                            ThanhCong = false,
+                            ThongBao = $"Lô [{lo.MaLoCode}] hiện có tồn bằng 0, không cần xuất hủy."
+                        };
+                    }
+
+                    if (!lo.DaQuaHanSuDung(homNayVn))
+                    {
+                        return new KetQuaXuatHuyLoQuaHan
+                        {
+                            ThanhCong = false,
+                            ThongBao = $"Lô [{lo.MaLoCode}] vẫn còn hạn sử dụng (HSD: {lo.HanSuDung:dd/MM/yyyy}), không được xuất hủy theo diện quá hạn."
+                        };
+                    }
+
+                    dsLoLocked.Add(lo);
+                }
+
+                var dsMaBanh = dsLoLocked.Select(l => l.MaBanh).Distinct().OrderBy(x => x).ToList();
+                var mapBanh = new Dictionary<int, SanPhamBanh>();
+                foreach (int maBanh in dsMaBanh)
+                {
+                    var banh = await _db.SanPhamBanhs
+                        .FromSqlRaw("SELECT * FROM dbo.SanPhamBanh WITH (UPDLOCK, ROWLOCK) WHERE MaBanh = {0}", maBanh)
+                        .FirstOrDefaultAsync();
+                    if (banh != null)
+                    {
+                        if (_db.Entry(banh).State == EntityState.Unchanged)
+                        {
+                            await _db.Entry(banh).ReloadAsync();
+                        }
+                        mapBanh[maBanh] = banh;
+                    }
+                }
+
+                int? maNdHopLe = null;
+                if (maNdLap.HasValue && maNdLap.Value > 0
+                    && await _db.NguoiDungs.AsNoTracking().AnyAsync(u => u.MaNd == maNdLap.Value))
+                {
+                    maNdHopLe = maNdLap.Value;
+                }
+
+                string soPhieuXuat = await SinhSoPhieuXuatHuyAsync(bayGioVn);
+                string ghiChuChuan = string.IsNullOrWhiteSpace(ghiChu)
+                    ? $"Xuất hủy nhanh {dsLoLocked.Count} lô bánh quá hạn sử dụng (ngày {homNayVn:dd/MM/yyyy})"
+                    : ghiChu.Trim();
+                if (ghiChuChuan.Length > 500) ghiChuChuan = ghiChuChuan[..500];
+
+                var phieuXuat = new PhieuXuatKho
+                {
+                    SoPhieuXuat = soPhieuXuat,
+                    LoaiXuat = "XUAT_HUY_QUA_HAN",
+                    DoiTuongLienQuan = "Xuất hủy lô quá hạn sử dụng",
+                    NgayXuat = bayGioVn,
+                    TrangThai = "HOAN_THANH",
+                    GhiChu = ghiChuChuan,
+                    NguoiLap = ChuanHoaChuoi(nguoiLap, "Quản trị viên Nguyệt Cát"),
+                    MaNdLap = maNdHopLe
+                };
+
+                int tongSoLuongHuy = 0;
+                decimal tongGiaTriVonHuy = 0m;
+
+                foreach (var lo in dsLoLocked)
+                {
+                    int slHuy = lo.SlconLai;
+                    mapBanh.TryGetValue(lo.MaBanh, out var banh);
+                    decimal giaVon = Math.Round(banh?.GiaVon ?? 0m, 0);
+                    decimal thanhTienVon = slHuy * giaVon;
+
+                    tongSoLuongHuy += slHuy;
+                    tongGiaTriVonHuy += thanhTienVon;
+
+                    string ghiChuDong = $"Xuất hủy lô [{lo.MaLoCode}] quá hạn sử dụng (HSD: {lo.HanSuDung:dd/MM/yyyy})";
+                    if (ghiChuDong.Length > 300) ghiChuDong = ghiChuDong[..300];
+
+                    phieuXuat.ChiTietPhieuXuats.Add(new ChiTietPhieuXuat
+                    {
+                        MaSp = lo.MaBanh,
+                        MaLo = lo.MaLo,
+                        SoLuongXuat = slHuy,
+                        GiaVonLucXuat = giaVon,
+                        ThanhTienVon = thanhTienVon,
+                        GhiChuDong = ghiChuDong
+                    });
+
+                    lo.SlconLai = 0;
+                    lo.TrangThaiLo = "HET_HAN";
+                }
+
+                phieuXuat.TongGiaTriVon = tongGiaTriVonHuy;
+                _db.PhieuXuatKhos.Add(phieuXuat);
+                await _db.SaveChangesAsync();
+
+                var dsTonMoi = new List<(int MaBanh, int TonKhaDungMoi)>();
+                foreach (var kvp in mapBanh.OrderBy(x => x.Key))
+                {
+                    var banh = kvp.Value;
+                    int tonHopLeConLai = await _db.LoSanXuatBanhs
+                        .Where(l => l.MaBanh == banh.MaBanh
+                            && l.SlconLai > 0
+                            && l.HanSuDung >= homNayVn
+                            && l.TrangThaiLo != "DA_HUY"
+                            && l.TrangThaiLo != "HET_HAN")
+                        .SumAsync(l => (int?)l.SlconLai) ?? 0;
+
+                    banh.TongTonKho = Math.Max(0, tonHopLeConLai);
+                    dsTonMoi.Add((banh.MaBanh, banh.TongTonKho));
+                }
+
+                await _db.SaveChangesAsync();
+
+                return new KetQuaXuatHuyLoQuaHan
+                {
+                    ThanhCong = true,
+                    ThongBao = $"Đã lập phiếu {soPhieuXuat} xuất hủy {dsLoLocked.Count} lô quá hạn ({tongSoLuongHuy:N0} bánh, giá trị vốn {tongGiaTriVonHuy:N0} đ) và đồng bộ tồn kho!",
+                    MaPx = phieuXuat.MaPx,
+                    SoPhieuXuat = soPhieuXuat,
+                    SoLoDaHuy = dsLoLocked.Count,
+                    TongSoLuongHuy = tongSoLuongHuy,
+                    TongGiaTriVonHuy = tongGiaTriVonHuy,
+                    DanhSachTonKhoMoi = dsTonMoi
+                };
+            });
+        }
+
+        private async Task<string> SinhSoPhieuXuatHuyAsync(DateTime ngayVn)
+        {
+            string tienTo = $"PX-{ngayVn:yyyyMMdd}-";
+            var dsCungNgay = await _db.PhieuXuatKhos
+                .AsNoTracking()
+                .Where(p => p.SoPhieuXuat.StartsWith(tienTo))
+                .Select(p => p.SoPhieuXuat)
+                .ToListAsync();
+
+            int maxStt = 0;
+            foreach (var ma in dsCungNgay)
+            {
+                if (int.TryParse(ma.Substring(tienTo.Length), out int so) && so > maxStt)
+                {
+                    maxStt = so;
+                }
+            }
+            return $"{tienTo}{(maxStt + 1):D3}";
         }
     }
 }

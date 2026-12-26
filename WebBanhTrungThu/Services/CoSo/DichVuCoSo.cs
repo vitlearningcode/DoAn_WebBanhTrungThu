@@ -58,6 +58,11 @@ namespace WebBanhTrungThu.Services.CoSo
         public static DateTime LayGioVietNamHienTai() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _vnTimeZone);
 
         /// <summary>
+        /// Lấy ngày hiện tại (DateOnly) theo múi giờ Việt Nam (UTC+7).
+        /// </summary>
+        public static DateOnly LayNgayVietNamHienTai() => DateOnly.FromDateTime(LayGioVietNamHienTai());
+
+        /// <summary>
         /// Lấy thời gian hệ thống hiện tại theo múi giờ Việt Nam (UTC+7).
         /// </summary>
         public virtual DateTime LayThoiGianHeThong() => LayGioVietNamHienTai();
@@ -65,7 +70,7 @@ namespace WebBanhTrungThu.Services.CoSo
         /// <summary>
         /// Lấy ngày hiện tại kiểu DateOnly theo múi giờ Việt Nam (UTC+7) phục vụ đối chiếu hạn sử dụng lô bánh FEFO.
         /// </summary>
-        public virtual DateOnly LayNgayHienTai() => DateOnly.FromDateTime(LayGioVietNamHienTai());
+        public virtual DateOnly LayNgayHienTai() => LayNgayVietNamHienTai();
 
         /// <summary>
         /// Chuẩn hóa chuỗi đầu vào (Trim khoảng trắng thừa, trả về giá trị mặc định nếu rỗng).

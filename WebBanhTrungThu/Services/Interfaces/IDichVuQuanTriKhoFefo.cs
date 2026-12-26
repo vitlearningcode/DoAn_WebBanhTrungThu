@@ -26,5 +26,10 @@ namespace WebBanhTrungThu.Services.Interfaces
             int? slConLai);
         Task<string?> XoaLoBanhAsync(int maLo);
         Task<object> KichHoatXaKhoNhanhAsync(int maLo, int mucGiam = 30);
+        Task<KetQuaXuatHuyLoQuaHan> XuatHuyLoQuaHanAsync(
+            IEnumerable<int> danhSachMaLo,
+            string nguoiLap,
+            int? maNdLap,
+            string? ghiChu = null);
     }
 }

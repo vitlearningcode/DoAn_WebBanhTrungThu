@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using WebBanhTrungThu.Services.CoSo;
 
 namespace WebBanhTrungThu.Models.Entities
 {
@@ -31,13 +32,51 @@ namespace WebBanhTrungThu.Models.Entities
             get
             {
                 if (LoSanXuatBanhs == null || !LoSanXuatBanhs.Any()) return 0m;
+                DateOnly homNayVn = DichVuCoSo.LayNgayVietNamHienTai();
                 var lo = LoSanXuatBanhs
-                    .Where(l => (l.TrangThaiLo == "XA_CAN_DATE" || l.TrangThaiLo == "CAN_DATE" || l.PhanTramGiamCanDate > 0) && l.PhanTramGiamCanDate > 0)
+                    .Where(l => l.ConKhaDungBan(homNayVn)
+                        && (l.TrangThaiLo == "XA_CAN_DATE" || l.TrangThaiLo == "CAN_DATE" || l.PhanTramGiamCanDate > 0)
+                        && l.PhanTramGiamCanDate > 0)
                     .OrderByDescending(l => l.PhanTramGiamCanDate)
                     .FirstOrDefault();
                 return lo != null ? Math.Round(lo.PhanTramGiamCanDate, 0) : 0m;
             }
         }
+
+        public int TinhTonKhaDung(DateOnly homNayVn)
+        {
+            if (LoSanXuatBanhs != null && LoSanXuatBanhs.Count > 0)
+            {
+                int tonLoConHan = LoSanXuatBanhs
+                    .Where(l => l.ConKhaDungBan(homNayVn))
+                    .Sum(l => l.SlconLai);
+                return Math.Max(0, Math.Min(Math.Max(0, TongTonKho), tonLoConHan));
+            }
+            return Math.Max(0, TongTonKho);
+        }
+
+        public int TinhTonQuaHanChoHuy(DateOnly homNayVn)
+        {
+            if (LoSanXuatBanhs == null || LoSanXuatBanhs.Count == 0) return 0;
+            return LoSanXuatBanhs
+                .Where(l => l.SlconLai > 0 && l.DaQuaHanSuDung(homNayVn))
+                .Sum(l => l.SlconLai);
+        }
+
+        public int TinhTonCanHan(DateOnly homNayVn, int soNgayCanhBao = 7)
+        {
+            if (LoSanXuatBanhs == null || LoSanXuatBanhs.Count == 0) return 0;
+            DateOnly mocCanHan = homNayVn.AddDays(soNgayCanhBao);
+            return LoSanXuatBanhs
+                .Where(l => l.ConKhaDungBan(homNayVn) && l.HanSuDung <= mocCanHan)
+                .Sum(l => l.SlconLai);
+        }
+
+        [NotMapped]
+        public int TonKhaDung => TinhTonKhaDung(DichVuCoSo.LayNgayVietNamHienTai());
+
+        [NotMapped]
+        public int TonQuaHanChoHuy => TinhTonQuaHanChoHuy(DichVuCoSo.LayNgayVietNamHienTai());
 
         [NotMapped]
         public bool DangXaCanDate => PhanTramGiamCanDateHieuLuc > 0m;
@@ -98,6 +137,19 @@ namespace WebBanhTrungThu.Models.Entities
     {
         [NotMapped]
         public DateTime NgayHetHan => HanSuDung.ToDateTime(TimeOnly.MinValue);
+
+        public bool DaQuaHanSuDung(DateOnly homNayVn) =>
+            !string.Equals(TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase)
+            && (HanSuDung < homNayVn || string.Equals(TrangThaiLo, "HET_HAN", StringComparison.OrdinalIgnoreCase));
+
+        public bool ConKhaDungBan(DateOnly homNayVn) =>
+            SlconLai > 0
+            && HanSuDung >= homNayVn
+            && !string.Equals(TrangThaiLo, "DA_HUY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(TrangThaiLo, "HET_HAN", StringComparison.OrdinalIgnoreCase);
+
+        public bool LaCanHan(DateOnly homNayVn, int soNgayCanhBao = 7) =>
+            ConKhaDungBan(homNayVn) && HanSuDung <= homNayVn.AddDays(soNgayCanhBao);
     }
 
     public partial class DotGiaoHangDaDiem

@@ -490,11 +490,15 @@ namespace WebBanhTrungThu.Areas.Admin.Controllers
 
             try
             {
-                var updates = await _db.SanPhamBanhs
+                var homNayVn = DichVuCoSo.LayNgayVietNamHienTai();
+                var dsBanh = await _db.SanPhamBanhs
                     .AsNoTracking()
+                    .Include(b => b.LoSanXuatBanhs)
                     .Where(b => ids.Contains(b.MaBanh))
-                    .Select(b => new { maBanh = b.MaBanh, tonKhoMoi = b.TongTonKho })
                     .ToListAsync();
+                var updates = dsBanh
+                    .Select(b => new { maBanh = b.MaBanh, tonKhoMoi = b.TinhTonKhaDung(homNayVn) })
+                    .ToList();
 
                 if (updates.Count > 0)
                 {

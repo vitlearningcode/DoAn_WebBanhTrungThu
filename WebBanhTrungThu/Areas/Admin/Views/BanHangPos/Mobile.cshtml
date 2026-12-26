@@ -24,11 +24,11 @@
             maVach = b.MaVach ?? "",
             thuongHieu = b.MaThuongHieuNavigation?.TenThuongHieu ?? "",
             gia = Math.Round(b.DonGiaThucTe, 0),
-            tonKho = b.TongTonKho,
+            tonKho = b.TonKhaDung,
             anh
         });
     }
-    var banhStockMap = Model.DanhSachBanh.ToDictionary(b => b.MaBanh, b => b.TongTonKho);
+    var banhStockMap = Model.DanhSachBanh.ToDictionary(b => b.MaBanh, b => b.TonKhaDung);
     foreach (var cb in Model.DanhSachCombo)
     {
         string anh = DichVuHinhAnh.LayUrl(Model.TuDienAnh, "COMBO", cb.MaCb, "ANH_CHINH");

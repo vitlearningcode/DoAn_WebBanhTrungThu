@@ -228,6 +228,27 @@ namespace WebBanhTrungThu.ViewModels
         public string? TuKhoa { get; set; }
         public string LocTrangThai { get; set; } = "ALL";
         public string LocGiamGia { get; set; } = "ALL";
+        public DateOnly HomNayVn { get; set; }
+        public int TongTonKhaDungConHan { get; set; }
+        public int TongTonCanHan7Ngay { get; set; }
+        public int TongTonQuaHanChoHuy { get; set; }
+        public int SoLoKhaDung { get; set; }
+        public int SoLoCanHan7Ngay { get; set; }
+        public int SoLoQuaHanChoHuy { get; set; }
+        public int SoLoQuaHanDaHuy { get; set; }
+        public decimal GiaTriVonQuaHanChoHuy { get; set; }
+    }
+
+    public class KetQuaXuatHuyLoQuaHan
+    {
+        public bool ThanhCong { get; set; }
+        public string ThongBao { get; set; } = string.Empty;
+        public int? MaPx { get; set; }
+        public string? SoPhieuXuat { get; set; }
+        public int SoLoDaHuy { get; set; }
+        public int TongSoLuongHuy { get; set; }
+        public decimal TongGiaTriVonHuy { get; set; }
+        public List<(int MaBanh, int TonKhaDungMoi)> DanhSachTonKhoMoi { get; set; } = new();
     }
 
     public class CapNhatBanhNhanhRequest

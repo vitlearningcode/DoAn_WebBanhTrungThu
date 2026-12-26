@@ -30,6 +30,12 @@
                         <td>
                             @switch (p.LoaiXuat)
                             {
+                                case "XUAT_HUY_QUA_HAN":
+                                    <span class="kv-pill-red">Xuất hủy lô quá hạn</span>
+                                    break;
+                                case "XUAT_HUY_HONG":
+                                    <span class="kv-pill-red">Xuất hủy hư hỏng</span>
+                                    break;
                                 case "XUAT_HUY_LOI":
                                     <span class="kv-pill-red">Xuất hủy lỗi / hư bể</span>
                                     break;
@@ -124,7 +130,7 @@
                                     </table>
                                 </div>
 
-                                @if (p.TrangThai == "HOAN_THANH" && p.LoaiXuat != "CHINH_LECH_KIEM_KHO")
+                                @if (p.TrangThai == "HOAN_THANH" && p.LoaiXuat != "CHINH_LECH_KIEM_KHO" && p.LoaiXuat != "XUAT_HUY_QUA_HAN")
                                 {
                                     <div class="d-flex justify-content-end pt-2 border-top">
                                         <form asp-area="Admin" asp-controller="XuatKhoAdmin" asp-action="HuyPhieuXuat" method="post" class="d-inline"

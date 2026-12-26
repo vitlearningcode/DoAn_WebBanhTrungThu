@@ -76,7 +76,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 DanhSachVoHop = await _db.MauVoHops.AsNoTracking().Where(v => v.TrangThai).OrderBy(v => v.MaVh).ToListAsync(),
                 DanhSachDanhMuc = await _db.DanhMucBanhs.AsNoTracking().Where(d => d.TrangThai).OrderBy(d => d.ThuTuSx).ToListAsync(),
                 BangChietKhauB2B = await _db.BangChietKhauSiB2bs.AsNoTracking().OrderBy(b => b.SlhopToiThieu).ToListAsync(),
-                DanhSachKhuyenMai = await _db.MaKhuyenMais.AsNoTracking().Where(k => k.TrangThaiKichHoat && k.NgayKetThuc >= DateTime.Now && k.SldaDung < k.SltoiDa).OrderBy(k => k.CodeKm).ToListAsync(),
+                DanhSachKhuyenMai = await _db.MaKhuyenMais.AsNoTracking().Where(k => k.TrangThaiKichHoat && k.NgayKetThuc >= LayThoiGianHeThong() && k.SldaDung < k.SltoiDa).OrderBy(k => k.CodeKm).ToListAsync(),
                 TuDienAnh = tuDienAnh,
                 TenThuNgan = tenThuNgan,
                 VaiTroThuNgan = vaiTro,
@@ -397,7 +397,8 @@ namespace WebBanhTrungThu.Services.QuanTri
                         .FromSqlRaw("SELECT * FROM dbo.MaKhuyenMai WITH (UPDLOCK, ROWLOCK) WHERE UPPER(CodeKM) = {0}", code)
                         .FirstOrDefaultAsync();
 
-                    if (km == null || !km.TrangThaiKichHoat || km.NgayKetThuc < DateTime.Now || km.NgayBatDau > DateTime.Now)
+                    DateTime bayGioVn = LayThoiGianHeThong();
+                    if (km == null || !km.TrangThaiKichHoat || km.NgayKetThuc < bayGioVn || km.NgayBatDau > bayGioVn)
                     {
                         if (transaction != null) await transaction.RollbackAsync();
                         return new { thanhCong = false, thongBao = "Mã khuyến mãi không hợp lệ hoặc đã hết hạn." };
@@ -847,11 +848,13 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 var maBanhIds = nhuCauBanh.Keys.ToList();
                 var tonKhoCapNhat = maBanhIds.Count > 0
-                    ? await _db.SanPhamBanhs
+                    ? (await _db.SanPhamBanhs
                         .AsNoTracking()
+                        .Include(b => b.LoSanXuatBanhs)
                         .Where(b => maBanhIds.Contains(b.MaBanh))
-                        .Select(b => new { maBanh = b.MaBanh, tonKhoMoi = b.TongTonKho })
-                        .ToListAsync()
+                        .ToListAsync())
+                        .Select(b => new { maBanh = b.MaBanh, tonKhoMoi = b.TinhTonKhaDung(homNay) })
+                        .ToList()
                     : new();
                 return new
                 {

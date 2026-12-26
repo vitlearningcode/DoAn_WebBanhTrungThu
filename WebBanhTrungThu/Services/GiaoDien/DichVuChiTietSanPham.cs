@@ -42,16 +42,15 @@ namespace WebBanhTrungThu.Services.GiaoDien
 
             DateOnly homNay = LayNgayHienTai();
             var cacLoConHan = (banh.LoSanXuatBanhs ?? Enumerable.Empty<LoSanXuatBanh>())
-                .Where(l => l.HanSuDung > homNay
-                    && (l.TrangThaiLo == "DANG_BAN" || l.TrangThaiLo == "XA_CAN_DATE" || l.TrangThaiLo == "CAN_DATE")
-                    && l.SlconLai > 0)
+                .Where(l => l.ConKhaDungBan(homNay))
                 .OrderBy(l => l.HanSuDung)
                 .ThenBy(l => l.MaLo)
                 .ToList();
 
             var loGanNhat = cacLoConHan.FirstOrDefault();
-            int tonKhoKhaDung = cacLoConHan.Any()
-                ? Math.Min(Math.Max(0, banh.TongTonKho), cacLoConHan.Sum(l => l.SlconLai))
+            bool coLoTrongDb = banh.LoSanXuatBanhs != null && banh.LoSanXuatBanhs.Any();
+            int tonKhoKhaDung = coLoTrongDb
+                ? Math.Max(0, Math.Min(Math.Max(0, banh.TongTonKho), cacLoConHan.Sum(l => l.SlconLai)))
                 : Math.Max(0, banh.TongTonKho);
 
             int? soNgayConLai = loGanNhat != null

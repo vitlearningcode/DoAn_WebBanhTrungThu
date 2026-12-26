@@ -20,7 +20,7 @@ namespace WebBanhTrungThu.Services.ThanhToan
 
         /// <summary>
         /// Kiểm tra chi tiết từng loại bánh lẻ, combo và bánh trong hộp tự phối đối chiếu với tổng tồn kho khả dụng
-        /// (SlconLai > 0 && HanSuDung > DateTime.Today && TrangThaiLo == "DANG_BAN" / "XA_CAN_DATE") trong bảng LoSanXuatBanh.
+        /// (SlconLai > 0 &amp;&amp; HanSuDung &gt;= homNayVn &amp;&amp; TrangThaiLo != "DA_HUY" / "HET_HAN") trong bảng LoSanXuatBanh.
         /// Trả về danh sách tên các bánh bị thiếu (nếu có).
         /// </summary>
         public async Task<KetQuaKiemTraTonKhoGioHang> KiemTraTonKhoGioHangAsync(Models.Entities.GioHang gioHang)
@@ -45,9 +45,9 @@ namespace WebBanhTrungThu.Services.ThanhToan
                 if (cacLo.Any())
                 {
                     int tonLo = cacLo
-                        .Where(l => l.HanSuDung > homNay && (l.TrangThaiLo == "DANG_BAN" || l.TrangThaiLo == "XA_CAN_DATE") && l.SlconLai > 0)
+                        .Where(l => l.ConKhaDungBan(homNay))
                         .Sum(l => l.SlconLai);
-                    return Math.Min(banh.TongTonKho, tonLo);
+                    return Math.Max(0, Math.Min(Math.Max(0, banh.TongTonKho), tonLo));
                 }
                 return Math.Max(0, banh.TongTonKho);
             }
@@ -150,7 +150,7 @@ namespace WebBanhTrungThu.Services.ThanhToan
 
             var cacLoLocked = await _context.LoSanXuatBanhs
                 .FromSqlRaw(
-                    "SELECT * FROM dbo.LoSanXuatBanh WITH (UPDLOCK, ROWLOCK) WHERE MaBanh = {0} AND SLConLai > 0 AND TrangThaiLo IN ('DANG_BAN', 'XA_CAN_DATE') ORDER BY MaBanh ASC, HanSuDung ASC, MaLo ASC",
+                    "SELECT * FROM dbo.LoSanXuatBanh WITH (UPDLOCK, ROWLOCK) WHERE MaBanh = {0} AND SLConLai > 0 AND TrangThaiLo NOT IN ('DA_HUY', 'HET_HAN') ORDER BY MaBanh ASC, HanSuDung ASC, MaLo ASC",
                     maBanh)
                 .ToListAsync();
 
@@ -167,20 +167,34 @@ namespace WebBanhTrungThu.Services.ThanhToan
                 || await _context.LoSanXuatBanhs.AsNoTracking().AnyAsync(l => l.MaBanh == maBanh);
 
             var cacLoHopLe = cacLoLocked
-                .Where(l => l.HanSuDung >= homNay && l.SlconLai > 0)
+                .Where(l => l.ConKhaDungBan(homNay))
                 .OrderBy(l => l.HanSuDung)
                 .ThenBy(l => l.MaLo)
                 .ToList();
 
+            int tonQuaHanBiKhoa = cacLoLocked
+                .Where(l => l.SlconLai > 0 && l.DaQuaHanSuDung(homNay))
+                .Sum(l => l.SlconLai);
+
             int tonLoKhaDung = cacLoHopLe.Sum(l => l.SlconLai);
-            int tonKhaDung = coLoBatKy ? Math.Min(banh.TongTonKho, tonLoKhaDung) : banh.TongTonKho;
+            int tonKhaDung = coLoBatKy
+                ? Math.Max(0, Math.Min(Math.Max(0, banh.TongTonKho), tonLoKhaDung))
+                : Math.Max(0, banh.TongTonKho);
 
             if (tonKhaDung < soLuongCanTru)
             {
                 int tonConLai = Math.Max(0, tonKhaDung);
-                string msg = tonConLai == 0
-                    ? $"Sản phẩm {banh.TenBanh} chỉ còn 0 cái (vừa được máy POS khác bán hết)."
-                    : $"Sản phẩm {banh.TenBanh} chỉ còn {tonConLai} cái (cần {soLuongCanTru}, vừa được máy POS khác cập nhật).";
+                string msg;
+                if (tonQuaHanBiKhoa > 0)
+                {
+                    msg = $"Sản phẩm {banh.TenBanh} chỉ còn {tonConLai} bánh khả dụng còn hạn (cần {soLuongCanTru}; {tonQuaHanBiKhoa} bánh quá hạn đã bị khóa xuất bán).";
+                }
+                else
+                {
+                    msg = tonConLai == 0
+                        ? $"Sản phẩm {banh.TenBanh} chỉ còn 0 cái (vừa được máy POS khác bán hết)."
+                        : $"Sản phẩm {banh.TenBanh} chỉ còn {tonConLai} cái (cần {soLuongCanTru}, vừa được máy POS khác cập nhật).";
+                }
                 throw new TonKhoKhongDuException(msg, banh.TenBanh, tonConLai, soLuongCanTru, maBanh: banh.MaBanh);
             }
 
@@ -274,18 +288,21 @@ namespace WebBanhTrungThu.Services.ThanhToan
                 banh.TongTonKho += soLuongHoan;
             }
 
+            DateOnly homNayVn = LayNgayHienTai();
             LoSanXuatBanh? lo = null;
             if (maLoUuTien.HasValue)
             {
                 lo = await _context.LoSanXuatBanhs.FirstOrDefaultAsync(l =>
                     l.MaLo == maLoUuTien.Value
                     && l.MaBanh == maBanh
+                    && l.HanSuDung >= homNayVn
                     && l.TrangThaiLo != "DA_HUY"
                     && l.TrangThaiLo != "HET_HAN");
             }
 
             lo ??= await _context.LoSanXuatBanhs
                 .Where(l => l.MaBanh == maBanh
+                         && l.HanSuDung >= homNayVn
                          && l.TrangThaiLo != "DA_HUY"
                          && l.TrangThaiLo != "HET_HAN"
                          && (l.TrangThaiLo == "DANG_BAN" || l.TrangThaiLo == "SAP_HET_HAN"))
@@ -295,6 +312,7 @@ namespace WebBanhTrungThu.Services.ThanhToan
 
             lo ??= await _context.LoSanXuatBanhs
                 .Where(l => l.MaBanh == maBanh
+                         && l.HanSuDung >= homNayVn
                          && l.TrangThaiLo != "DA_HUY"
                          && l.TrangThaiLo != "HET_HAN")
                 .OrderByDescending(l => l.HanSuDung)
