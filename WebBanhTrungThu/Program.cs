@@ -28,13 +28,22 @@ builder.Services.AddControllersWithViews()
         options.JsonSerializerOptions.WriteIndented = true;
     });
 
-// 2. Đăng ký DbContext kết nối tới SQL Server (37 bảng SQL-First)
+// 2. Đăng ký DbContext kết nối tới SQL Server (42 bảng nghiệp vụ SQL-First, hỗ trợ Azure SQL Serverless Retry)
 builder.Services.AddDbContext<CSDLBanhTrungThuContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("ChuoiKetNoiCSDL"),
-        sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        sql =>
+        {
+            sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+            sql.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(15),
+                errorNumbersToAdd: null);
+            sql.CommandTimeout(60);
+        }));
 
 // 3. Đăng ký các Service nghiệp vụ theo chuẩn Dependency Inversion (Interface -> Implementation)
+builder.Services.AddSingleton<ITrangThaiHoatDongNen, TrangThaiHoatDongNen>();
 builder.Services.AddScoped<IDichVuHinhAnh, DichVuHinhAnh>();
 builder.Services.AddScoped<IDichVuHoiVien, DichVuHoiVien>();
 builder.Services.AddScoped<IDichVuHopQuaTuChon, DichVuHopQuaTuChon>();
@@ -230,6 +239,24 @@ if (!string.IsNullOrEmpty(thuMucODia))
     }
 }
 
+var trangThaiHoatDongNen = app.Services.GetRequiredService<ITrangThaiHoatDongNen>();
+app.Use((context, next) =>
+{
+    var path = context.Request.Path;
+    if (!path.StartsWithSegments("/healthz")
+        && !path.StartsWithSegments("/css")
+        && !path.StartsWithSegments("/js")
+        && !path.StartsWithSegments("/images")
+        && !path.StartsWithSegments("/lib")
+        && !path.StartsWithSegments("/kho-anh-may")
+        && !path.StartsWithSegments("/favicon"))
+    {
+        trangThaiHoatDongNen.GhiNhanHoatDongNguoiDung();
+    }
+
+    return next(context);
+});
+
 app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
@@ -238,7 +265,8 @@ app.UseAuthorization();
 // 8. Kích hoạt Middleware tự động cấp mã Phiên Khách Vãng Lai (Guest Cart)
 app.UseMiddleware<PhienKhachVangLaiMiddleware>();
 
-// 9. Cấu hình Route cho phân khu Admin (Areas), SignalR Hub và trang khách hàng
+// 9. Cấu hình Route cho phân khu Admin (Areas), SignalR Hub, Health Check (zero-DB) và trang khách hàng
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok", utc = DateTime.UtcNow }));
 app.MapHub<PosRealtimeHub>("/hubs/pos-realtime");
 
 app.MapControllerRoute(

@@ -275,9 +275,15 @@ namespace WebBanhTrungThu.Services.QuanTri
             };
 
             var nhuCauBanh = new Dictionary<int, int>();
-            using var transaction = await _db.Database.BeginTransactionAsync();
-            try
+
+            async Task<object> ThucHienThanhToanPosAsync(bool tuQuanLyGiaoDich)
             {
+                nhuCauBanh.Clear();
+                await using var transaction = tuQuanLyGiaoDich
+                    ? await _db.Database.BeginTransactionAsync()
+                    : null;
+                try
+                {
                 var dictBanh = await _db.SanPhamBanhs
                     .AsNoTracking()
                     .Include(b => b.LoSanXuatBanhs)
@@ -305,7 +311,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     {
                         if (!item.MaBanh.HasValue || !dictBanh.TryGetValue(item.MaBanh.Value, out var banh))
                         {
-                            await transaction.RollbackAsync();
+                            if (transaction != null) await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = "Có sản phẩm bánh lẻ không tồn tại trong hệ thống!" };
                         }
                         nhuCauBanh[banh.MaBanh] = nhuCauBanh.GetValueOrDefault(banh.MaBanh) + sl;
@@ -315,7 +321,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     {
                         if (!item.MaCb.HasValue || !dictCombo.TryGetValue(item.MaCb.Value, out var combo))
                         {
-                            await transaction.RollbackAsync();
+                            if (transaction != null) await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = "Có bộ Combo không tồn tại trong hệ thống!" };
                         }
                         nhuCauVoHop[combo.MaVh] = nhuCauVoHop.GetValueOrDefault(combo.MaVh) + sl;
@@ -331,12 +337,12 @@ namespace WebBanhTrungThu.Services.QuanTri
                         int maVh = item.MaVh ?? dictVoHop.Keys.FirstOrDefault();
                         if (!dictVoHop.TryGetValue(maVh, out var voHop))
                         {
-                            await transaction.RollbackAsync();
+                            if (transaction != null) await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = "Mẫu vỏ hộp tự chọn không hợp lệ!" };
                         }
                         if (item.DanhSachMaBanhTrongHop == null || item.DanhSachMaBanhTrongHop.Count == 0)
                         {
-                            await transaction.RollbackAsync();
+                            if (transaction != null) await transaction.RollbackAsync();
                             return new { thanhCong = false, thongBao = $"Hộp tự chọn '{voHop.TenVoHop}' chưa có bánh thành phần bên trong!" };
                         }
 
@@ -346,7 +352,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                         {
                             if (!dictBanh.TryGetValue(mb, out var bHop))
                             {
-                                await transaction.RollbackAsync();
+                                if (transaction != null) await transaction.RollbackAsync();
                                 return new { thanhCong = false, thongBao = "Bánh trong hộp tự chọn không tồn tại!" };
                             }
                             nhuCauBanh[bHop.MaBanh] = nhuCauBanh.GetValueOrDefault(bHop.MaBanh) + sl;
@@ -393,12 +399,12 @@ namespace WebBanhTrungThu.Services.QuanTri
 
                     if (km == null || !km.TrangThaiKichHoat || km.NgayKetThuc < DateTime.Now || km.NgayBatDau > DateTime.Now)
                     {
-                        await transaction.RollbackAsync();
+                        if (transaction != null) await transaction.RollbackAsync();
                         return new { thanhCong = false, thongBao = "Mã khuyến mãi không hợp lệ hoặc đã hết hạn." };
                     }
                     if (km.SldaDung >= km.SltoiDa)
                     {
-                        await transaction.RollbackAsync();
+                        if (transaction != null) await transaction.RollbackAsync();
                         return new { thanhCong = false, thongBao = "Mã khuyến mãi vừa hết lượt sử dụng." };
                     }
 
@@ -461,14 +467,14 @@ namespace WebBanhTrungThu.Services.QuanTri
                 {
                     if (khachMember.DiemTichLuy <= 0)
                     {
-                        await transaction.RollbackAsync();
+                        if (transaction != null) await transaction.RollbackAsync();
                         return new { thanhCong = false, thongBao = "Điểm tích lũy của khách hàng vừa thay đổi và không đủ để áp dụng." };
                     }
                     int diemToiDaTheoDon = (int)(tienHangSauVip / 1000m);
                     diemDaDung = Math.Min(khachMember.DiemTichLuy, diemToiDaTheoDon);
                     if (khachMember.DiemTichLuy < diemDaDung)
                     {
-                        await transaction.RollbackAsync();
+                        if (transaction != null) await transaction.RollbackAsync();
                         return new { thanhCong = false, thongBao = "Điểm tích lũy của khách hàng vừa thay đổi và không đủ để áp dụng." };
                     }
                     tienGiamDiem = diemDaDung * 1000m;
@@ -481,7 +487,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
                 if (req.TongTienDuKienClient.HasValue && Math.Abs(tongThanhToanCuoi - req.TongTienDuKienClient.Value) >= 1m)
                 {
-                    await transaction.RollbackAsync();
+                    if (transaction != null) await transaction.RollbackAsync();
                     return new
                     {
                         thanhCong = false,
@@ -494,7 +500,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 string phuongThucChuan = ChuanHoaChuoi(req.PhuongThucTt, "TIEN_MAT").ToUpperInvariant();
                 if (phuongThucChuan == "TIEN_MAT" && tongThanhToanCuoi > 0m && req.TienKhachDua < tongThanhToanCuoi)
                 {
-                    await transaction.RollbackAsync();
+                    if (transaction != null) await transaction.RollbackAsync();
                     return new
                     {
                         thanhCong = false,
@@ -787,7 +793,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 }
 
                 await _db.SaveChangesAsync();
-                await transaction.CommitAsync();
+                if (transaction != null) await transaction.CommitAsync();
 
                 return new
                 {
@@ -815,10 +821,30 @@ namespace WebBanhTrungThu.Services.QuanTri
                     diemHienTaiMoi = khachMember?.DiemTichLuy ?? 0,
                     danhSachMaBanhAnhHuong = nhuCauBanh.Keys.OrderBy(x => x).ToList()
                 };
+                }
+                catch
+                {
+                    if (transaction != null) await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
+            try
+            {
+                if (_db.Database.CurrentTransaction != null)
+                {
+                    return await ThucHienThanhToanPosAsync(tuQuanLyGiaoDich: false);
+                }
+
+                var strategy = _db.Database.CreateExecutionStrategy();
+                return await strategy.ExecuteAsync(async () =>
+                {
+                    _db.ChangeTracker.Clear();
+                    return await ThucHienThanhToanPosAsync(tuQuanLyGiaoDich: true);
+                });
             }
             catch (TonKhoKhongDuException ex)
             {
-                await transaction.RollbackAsync();
                 var maBanhIds = nhuCauBanh.Keys.ToList();
                 var tonKhoCapNhat = maBanhIds.Count > 0
                     ? await _db.SanPhamBanhs
@@ -837,7 +863,6 @@ namespace WebBanhTrungThu.Services.QuanTri
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
                 return new
                 {
                     thanhCong = false,

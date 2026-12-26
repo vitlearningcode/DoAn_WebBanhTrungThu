@@ -81,24 +81,27 @@ namespace WebBanhTrungThu.Services.CoSo
         /// </summary>
         protected async Task ThucThiTrongGiaoDichAsync(Func<Task> tacVu)
         {
-            var giaoDichHienTai = _context.Database.CurrentTransaction;
-            if (giaoDichHienTai != null)
+            if (_context.Database.CurrentTransaction != null)
             {
                 await tacVu();
                 return;
             }
 
-            using var giaoDichMoi = await _context.Database.BeginTransactionAsync();
-            try
+            var strategy = _context.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
             {
-                await tacVu();
-                await giaoDichMoi.CommitAsync();
-            }
-            catch
-            {
-                await giaoDichMoi.RollbackAsync();
-                throw;
-            }
+                await using var giaoDichMoi = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    await tacVu();
+                    await giaoDichMoi.CommitAsync();
+                }
+                catch
+                {
+                    await giaoDichMoi.RollbackAsync();
+                    throw;
+                }
+            });
         }
 
         /// <summary>
@@ -106,24 +109,27 @@ namespace WebBanhTrungThu.Services.CoSo
         /// </summary>
         protected async Task<TKetQua> ThucThiTrongGiaoDichAsync<TKetQua>(Func<Task<TKetQua>> tacVu)
         {
-            var giaoDichHienTai = _context.Database.CurrentTransaction;
-            if (giaoDichHienTai != null)
+            if (_context.Database.CurrentTransaction != null)
             {
                 return await tacVu();
             }
 
-            using var giaoDichMoi = await _context.Database.BeginTransactionAsync();
-            try
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
             {
-                TKetQua ketQua = await tacVu();
-                await giaoDichMoi.CommitAsync();
-                return ketQua;
-            }
-            catch
-            {
-                await giaoDichMoi.RollbackAsync();
-                throw;
-            }
+                await using var giaoDichMoi = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    TKetQua ketQua = await tacVu();
+                    await giaoDichMoi.CommitAsync();
+                    return ketQua;
+                }
+                catch
+                {
+                    await giaoDichMoi.RollbackAsync();
+                    throw;
+                }
+            });
         }
     }
 }

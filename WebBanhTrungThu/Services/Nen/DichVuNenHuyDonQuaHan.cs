@@ -10,19 +10,30 @@ namespace WebBanhTrungThu.Services.Nen
     public class DichVuNenHuyDonQuaHan : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ITrangThaiHoatDongNen _trangThaiNen;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<DichVuNenHuyDonQuaHan> _logger;
-        private DateTime _lanDonPhienKvlCuoi = DateTime.MinValue;
 
         public DichVuNenHuyDonQuaHan(
             IServiceScopeFactory scopeFactory,
+            ITrangThaiHoatDongNen trangThaiNen,
+            IConfiguration configuration,
             ILogger<DichVuNenHuyDonQuaHan> logger)
         {
             _scopeFactory = scopeFactory;
+            _trangThaiNen = trangThaiNen;
+            _configuration = configuration;
             _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            if (!_configuration.GetValue("CauHinhCloud:BatDichVuNen", true))
+            {
+                _logger.LogInformation("DichVuNenHuyDonQuaHan đang tắt theo cấu hình CauHinhCloud:BatDichVuNen = false.");
+                return;
+            }
+
             // Chờ 10 giây để KhoiTaoCsdl hoàn tất di trú bảng/cột trước chu kỳ đầu tiên
             try
             {
@@ -39,26 +50,37 @@ namespace WebBanhTrungThu.Services.Nen
             {
                 try
                 {
-                    using var scope = _scopeFactory.CreateScope();
-                    var dichVuMoMo = scope.ServiceProvider.GetRequiredService<IDichVuCongThanhToanMoMo>();
-                    int soDonDaHuy = await dichVuMoMo.KiemTraVaHuyDonQrQuaHanAsync();
-                    if (soDonDaHuy > 0)
-                    {
-                        _logger.LogInformation("DichVuNenHuyDonQuaHan đã tự động hủy {SoDonDaHuy} đơn QR quá hạn 15 phút.", soDonDaHuy);
-                    }
+                    bool canKiemTraQr = _trangThaiNen.CoDonQrDangCho;
+                    bool canDonPhien = _trangThaiNen.CanDonDepPhienKhachVangLai(TimeSpan.FromHours(6));
 
-                    DateTime bayGio = DateTime.Now;
-                    if ((bayGio - _lanDonPhienKvlCuoi) >= TimeSpan.FromHours(6))
+                    if (canKiemTraQr || canDonPhien)
                     {
-                        var dichVuGioHang = scope.ServiceProvider.GetRequiredService<IDichVuGioHang>();
-                        int soPhienDaDon = await dichVuGioHang.DonDepPhienKhachVangLaiQuaHanAsync(stoppingToken);
-                        _lanDonPhienKvlCuoi = bayGio;
+                        using var scope = _scopeFactory.CreateScope();
 
-                        if (soPhienDaDon > 0)
+                        if (canKiemTraQr)
                         {
-                            _logger.LogInformation(
-                                "DichVuNenHuyDonQuaHan đã dọn dẹp {SoPhienDaDon} phiên khách vãng lai quá hạn.",
-                                soPhienDaDon);
+                            var dichVuMoMo = scope.ServiceProvider.GetRequiredService<IDichVuCongThanhToanMoMo>();
+                            var (soDonDaHuy, soDonConCho) = await dichVuMoMo.KiemTraVaHuyDonQrQuaHanChiTietAsync();
+                            _trangThaiNen.CapNhatTrangThaiDonQrDangCho(soDonConCho > 0);
+
+                            if (soDonDaHuy > 0)
+                            {
+                                _logger.LogInformation("DichVuNenHuyDonQuaHan đã tự động hủy {SoDonDaHuy} đơn QR quá hạn 15 phút.", soDonDaHuy);
+                            }
+                        }
+
+                        if (canDonPhien)
+                        {
+                            var dichVuGioHang = scope.ServiceProvider.GetRequiredService<IDichVuGioHang>();
+                            int soPhienDaDon = await dichVuGioHang.DonDepPhienKhachVangLaiQuaHanAsync(stoppingToken);
+                            _trangThaiNen.DanhDauDaDonDepPhien();
+
+                            if (soPhienDaDon > 0)
+                            {
+                                _logger.LogInformation(
+                                    "DichVuNenHuyDonQuaHan đã dọn dẹp {SoPhienDaDon} phiên khách vãng lai quá hạn.",
+                                    soPhienDaDon);
+                            }
                         }
                     }
                 }

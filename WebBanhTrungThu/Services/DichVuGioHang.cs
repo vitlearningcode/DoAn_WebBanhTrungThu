@@ -314,71 +314,88 @@ namespace WebBanhTrungThu.Services
                 return 0;
             }
 
-            using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
-            try
+            async Task<int> ThucHienDonDepAsync(bool tuQuanLyGiaoDich)
             {
-                var gioHangMoCoi = await _db.GioHangs
-                    .Include(g => g.ChiTietGioHangs)
-                    .Where(g => g.MaPhienKvl != null && maPhienQuaHan.Contains(g.MaPhienKvl))
-                    .ToListAsync(cancellationToken);
-
-                foreach (var gio in gioHangMoCoi)
+                await using var transaction = tuQuanLyGiaoDich
+                    ? await _db.Database.BeginTransactionAsync(cancellationToken)
+                    : null;
+                try
                 {
-                    if (gio.ChiTietGioHangs.Count > 0)
+                    var gioHangMoCoi = await _db.GioHangs
+                        .Include(g => g.ChiTietGioHangs)
+                        .Where(g => g.MaPhienKvl != null && maPhienQuaHan.Contains(g.MaPhienKvl))
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var gio in gioHangMoCoi)
                     {
-                        _db.ChiTietGioHangs.RemoveRange(gio.ChiTietGioHangs);
+                        if (gio.ChiTietGioHangs.Count > 0)
+                        {
+                            _db.ChiTietGioHangs.RemoveRange(gio.ChiTietGioHangs);
+                        }
                     }
-                }
 
-                if (gioHangMoCoi.Count > 0)
-                {
-                    _db.GioHangs.RemoveRange(gioHangMoCoi);
-                    await _db.SaveChangesAsync(cancellationToken);
-                }
-
-                var hopMoCoi = await _db.HopQuaTuChons
-                    .Include(h => h.ChiTietHopTuChons)
-                    .Where(h => h.MaPhienKvl != null
-                        && maPhienQuaHan.Contains(h.MaPhienKvl)
-                        && !h.ChiTietDonHangs.Any()
-                        && !h.ChiTietGioHangs.Any())
-                    .ToListAsync(cancellationToken);
-
-                foreach (var hop in hopMoCoi)
-                {
-                    if (hop.ChiTietHopTuChons.Count > 0)
+                    if (gioHangMoCoi.Count > 0)
                     {
-                        _db.ChiTietHopTuChons.RemoveRange(hop.ChiTietHopTuChons);
+                        _db.GioHangs.RemoveRange(gioHangMoCoi);
+                        await _db.SaveChangesAsync(cancellationToken);
                     }
-                }
 
-                if (hopMoCoi.Count > 0)
+                    var hopMoCoi = await _db.HopQuaTuChons
+                        .Include(h => h.ChiTietHopTuChons)
+                        .Where(h => h.MaPhienKvl != null
+                            && maPhienQuaHan.Contains(h.MaPhienKvl)
+                            && !h.ChiTietDonHangs.Any()
+                            && !h.ChiTietGioHangs.Any())
+                        .ToListAsync(cancellationToken);
+
+                    foreach (var hop in hopMoCoi)
+                    {
+                        if (hop.ChiTietHopTuChons.Count > 0)
+                        {
+                            _db.ChiTietHopTuChons.RemoveRange(hop.ChiTietHopTuChons);
+                        }
+                    }
+
+                    if (hopMoCoi.Count > 0)
+                    {
+                        _db.HopQuaTuChons.RemoveRange(hopMoCoi);
+                        await _db.SaveChangesAsync(cancellationToken);
+                    }
+
+                    var phienCanXoa = await _db.PhienKhachVangLais
+                        .Where(p => maPhienQuaHan.Contains(p.MaPhienKvl)
+                            && !p.DonHangs.Any()
+                            && !p.GioHangs.Any()
+                            && !p.HopQuaTuChons.Any())
+                        .ToListAsync(cancellationToken);
+
+                    if (phienCanXoa.Count > 0)
+                    {
+                        _db.PhienKhachVangLais.RemoveRange(phienCanXoa);
+                        await _db.SaveChangesAsync(cancellationToken);
+                    }
+
+                    if (transaction != null) await transaction.CommitAsync(cancellationToken);
+                    return phienCanXoa.Count;
+                }
+                catch
                 {
-                    _db.HopQuaTuChons.RemoveRange(hopMoCoi);
-                    await _db.SaveChangesAsync(cancellationToken);
+                    if (transaction != null) await transaction.RollbackAsync(cancellationToken);
+                    throw;
                 }
-
-                var phienCanXoa = await _db.PhienKhachVangLais
-                    .Where(p => maPhienQuaHan.Contains(p.MaPhienKvl)
-                        && !p.DonHangs.Any()
-                        && !p.GioHangs.Any()
-                        && !p.HopQuaTuChons.Any())
-                    .ToListAsync(cancellationToken);
-
-                if (phienCanXoa.Count > 0)
-                {
-                    _db.PhienKhachVangLais.RemoveRange(phienCanXoa);
-                    await _db.SaveChangesAsync(cancellationToken);
-                }
-
-                await transaction.CommitAsync(cancellationToken);
-                return phienCanXoa.Count;
             }
-            catch
+
+            if (_db.Database.CurrentTransaction != null)
             {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
+                return await ThucHienDonDepAsync(tuQuanLyGiaoDich: false);
             }
+
+            var strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                _db.ChangeTracker.Clear();
+                return await ThucHienDonDepAsync(tuQuanLyGiaoDich: true);
+            });
         }
     }
 }

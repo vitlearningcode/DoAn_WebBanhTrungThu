@@ -16,9 +16,9 @@ namespace WebBanhTrungThu.Middlewares
 
         public async Task InvokeAsync(HttpContext context, CSDLBanhTrungThuContext db)
         {
-            // Bỏ qua các request tải file tĩnh (css, js, hình ảnh) để tối ưu tốc độ
+            // Bỏ qua các request tải file tĩnh (css, js, hình ảnh) và health check để tối ưu tốc độ
             var path = context.Request.Path.Value?.ToLower() ?? "";
-            if (path.StartsWith("/css") || path.StartsWith("/js") || path.StartsWith("/images") || path.StartsWith("/kho-anh-may") || path.StartsWith("/lib"))
+            if (path.StartsWith("/healthz") || path.StartsWith("/favicon") || path.StartsWith("/css") || path.StartsWith("/js") || path.StartsWith("/images") || path.StartsWith("/kho-anh-may") || path.StartsWith("/lib"))
             {
                 await _next(context);
                 return;

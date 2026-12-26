@@ -17,5 +17,6 @@ namespace WebBanhTrungThu.Services.Interfaces
         Task<KetQuaHuyDonHetHan> HuyDonHetHanTheoMaTraCuuAsync(string maTraCuu);
         Task<KetQuaXuLyWebhookMoMo> XuLyWebhookMoMoAsync(MomoWebhookPayload payload);
         Task<int> KiemTraVaHuyDonQrQuaHanAsync(int? maDonHang = null);
+        Task<(int SoDonDaHuy, int SoDonConCho)> KiemTraVaHuyDonQrQuaHanChiTietAsync(int? maDonHang = null);
     }
 }

@@ -7,6 +7,7 @@ using WebBanhTrungThu.Data;
 using WebBanhTrungThu.Models.Entities;
 using WebBanhTrungThu.Services.CoSo;
 using WebBanhTrungThu.Services.Interfaces;
+using WebBanhTrungThu.Services.Nen;
 using WebBanhTrungThu.Services.TaiKhoan;
 using WebBanhTrungThu.ViewModels;
 
@@ -52,14 +53,17 @@ namespace WebBanhTrungThu.Services.ThanhToan
     {
         private readonly IDichVuCauHinhHeThong _kiotMeta;
         private readonly IDichVuTonKhoFefo _dichVuTonKho;
+        private readonly ITrangThaiHoatDongNen _trangThaiNen;
 
         public DichVuCongThanhToanMoMo(
             CSDLBanhTrungThuContext context,
             IDichVuCauHinhHeThong kiotMeta,
-            IDichVuTonKhoFefo dichVuTonKho) : base(context)
+            IDichVuTonKhoFefo dichVuTonKho,
+            ITrangThaiHoatDongNen trangThaiNen) : base(context)
         {
             _kiotMeta = kiotMeta;
             _dichVuTonKho = dichVuTonKho;
+            _trangThaiNen = trangThaiNen;
         }
 
         private static string BoDauTiengViet(string? input)
@@ -157,6 +161,16 @@ namespace WebBanhTrungThu.Services.ThanhToan
         /// </summary>
         public async Task<int> KiemTraVaHuyDonQrQuaHanAsync(int? maDonHang = null)
         {
+            var (soDonDaHuy, _) = await KiemTraVaHuyDonQrQuaHanChiTietAsync(maDonHang);
+            return soDonDaHuy;
+        }
+
+        /// <summary>
+        /// Kiểm tra và hủy hàng loạt đơn hàng QR quá hạn 15 phút trong SQL Transaction an toàn,
+        /// đồng thời trả về số đơn đã hủy và số đơn QR còn đang chờ thanh toán.
+        /// </summary>
+        public async Task<(int SoDonDaHuy, int SoDonConCho)> KiemTraVaHuyDonQrQuaHanChiTietAsync(int? maDonHang = null)
+        {
             var bayGio = LayThoiGianHeThong();
             var truyVan = _context.DonHangs
                 .AsSplitQuery()
@@ -172,11 +186,13 @@ namespace WebBanhTrungThu.Services.ThanhToan
             }
 
             var cacDonCho = await truyVan.ToListAsync();
+            if (cacDonCho.Count == 0) return (0, 0);
+
             var cacDonQuaHan = cacDonCho
                 .Where(d => bayGio >= (d.HanThanhToanQr ?? d.NgayDat.AddMinutes(15)))
                 .ToList();
 
-            if (cacDonQuaHan.Count == 0) return 0;
+            if (cacDonQuaHan.Count == 0) return (0, cacDonCho.Count);
 
             int soDonDaHuy = 0;
             foreach (var donHang in cacDonQuaHan)
@@ -235,7 +251,7 @@ namespace WebBanhTrungThu.Services.ThanhToan
                 }
             }
 
-            return soDonDaHuy;
+            return (soDonDaHuy, Math.Max(0, cacDonCho.Count - soDonDaHuy));
         }
 
         /// <summary>
@@ -266,6 +282,7 @@ namespace WebBanhTrungThu.Services.ThanhToan
             DateTime hanThanhToan = donHang.HanThanhToanQr ?? donHang.NgayDat.AddMinutes(15);
             int soGiayConLai = Math.Max(0, (int)Math.Ceiling((hanThanhToan - LayThoiGianHeThong()).TotalSeconds));
             var duLieuQr = TaoDuLieuQrMoMo(donHang);
+            _trangThaiNen.DanhDauCoDonQrMoi();
 
             return ("HIEN_CONG_MOMO", new CongThanhToanMoMoViewModel
             {

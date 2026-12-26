@@ -5,6 +5,7 @@ using WebBanhTrungThu.Data;
 using WebBanhTrungThu.Models.Entities;
 using WebBanhTrungThu.Services.CoSo;
 using WebBanhTrungThu.Services.Interfaces;
+using WebBanhTrungThu.Services.Nen;
 using WebBanhTrungThu.Services.TaiKhoan;
 using WebBanhTrungThu.ViewModels;
 using EntGioHang = WebBanhTrungThu.Models.Entities.GioHang;
@@ -31,6 +32,7 @@ namespace WebBanhTrungThu.Services
         private readonly IDichVuTonKhoFefo _dichVuTonKho;
         private readonly IDichVuKhuyenMaiGioHang _dichVuKhuyenMai;
         private readonly IDichVuCongThanhToanMoMo _dichVuCongMoMo;
+        private readonly ITrangThaiHoatDongNen _trangThaiNen;
 
         public DichVuThanhToan(
             CSDLBanhTrungThuContext context,
@@ -38,13 +40,15 @@ namespace WebBanhTrungThu.Services
             IDichVuTinhGiaDonHang dichVuTinhGia,
             IDichVuTonKhoFefo dichVuTonKho,
             IDichVuKhuyenMaiGioHang dichVuKhuyenMai,
-            IDichVuCongThanhToanMoMo dichVuCongMoMo) : base(context)
+            IDichVuCongThanhToanMoMo dichVuCongMoMo,
+            ITrangThaiHoatDongNen trangThaiNen) : base(context)
         {
             _kiotMeta = kiotMeta;
             _dichVuTinhGia = dichVuTinhGia;
             _dichVuTonKho = dichVuTonKho;
             _dichVuKhuyenMai = dichVuKhuyenMai;
             _dichVuCongMoMo = dichVuCongMoMo;
+            _trangThaiNen = trangThaiNen;
         }
 
         public Task<KetQuaKiemTraTonKhoGioHang> KiemTraTonKhoGioHangAsync(EntGioHang gioHang)
@@ -151,221 +155,262 @@ namespace WebBanhTrungThu.Services
                 return new KetQuaXuLyDatHang { ThanhCong = false, ThongBaoLoi = "Vui lòng nhập đầy đủ địa chỉ nhận hàng!" };
             }
 
-            using var giaoDichDb = await _context.Database.BeginTransactionAsync();
-            try
+            var danhSachDotGiaoGoc = req.DanhSachDotGiao.ToList();
+
+            async Task<KetQuaXuLyDatHang> ThucHienDatHangAsync(EntGioHang gioHangHienTai, bool tuQuanLyGiaoDich)
             {
-                var ketQuaKho = await _dichVuTonKho.KiemTraTonKhoGioHangAsync(gioHang);
-                if (!ketQuaKho.HopLe)
+                await using var giaoDichDb = tuQuanLyGiaoDich
+                    ? await _context.Database.BeginTransactionAsync()
+                    : null;
+                try
                 {
-                    await giaoDichDb.RollbackAsync();
-                    return new KetQuaXuLyDatHang { ThanhCong = false, TenSanPhamHetHang = ketQuaKho.TenSanPhamThieu ?? "Bánh Trung Thu", ThongBaoLoi = ketQuaKho.ThongBaoChiTiet };
-                }
-
-                string maTraCuu;
-                do { maTraCuu = "TT2026-" + Random.Shared.Next(1000, 9999); }
-                while (await _context.DonHangs.AnyAsync(d => d.MaTraCuuDh == maTraCuu));
-
-                var chiPhi = await _dichVuTinhGia.TinhToanChiPhiDonHangAsync(
-                    gioHang, maNd, req.LaDonDoanhNghiepB2B, req.YeuCauInLogo, hinhThucNhanHang, tocDoGiao,
-                    req.DanhSachDotGiao, capNhatLuotDungVoucher: true, luuCapNhatGiaGioHang: false,
-                    dungDiemTichLuy: req.SuDungDiemTichLuy || req.DungDiemTichLuy);
-
-                if (chiPhi.LaNhanTaiCuaHang && req.DanhSachDotGiao.Count > 1) req.DanhSachDotGiao = req.DanhSachDotGiao.Take(1).ToList();
-
-                string ptRaw = ChuanHoaChuoi(req.PhuongThucTt, "COD").ToUpperInvariant();
-                bool laQrMoMo = ptRaw is "MOMO_QR" or "VIETQR" or "MOMO";
-                DateTime thoiDiemDat = LayThoiGianHeThong();
-
-                var donHang = new DonHang
-                {
-                    MaTraCuuDh = maTraCuu, MaNd = maNd, MaPhienKvl = maPhienKvl,
-                    HoTenNguoiMua = ChuanHoaChuoi(req.HoTenNguoiMua, "Khách Hàng Nguyệt Cát"),
-                    SdtnguoiMua = ChuanHoaChuoi(req.SdtNguoiMua, "0909000000"),
-                    EmailNguoiMua = string.IsNullOrWhiteSpace(req.EmailNguoiMua) ? null : req.EmailNguoiMua.Trim(),
-                    LaDonDoanhNghiepB2b = req.LaDonDoanhNghiepB2B,
-                    TenCongTy = req.LaDonDoanhNghiepB2B ? req.TenCongTy?.Trim() : null,
-                    MaSoThue = req.LaDonDoanhNghiepB2B ? req.MaSoThue?.Trim() : null,
-                    TongTienHang = chiPhi.TongTienHang, PhanTramCkB2b = chiPhi.PhanTramCkB2B, TienChietKhauB2b = chiPhi.TienChietKhauB2B,
-                    TienGiamVoucher = chiPhi.TienGiamVoucher, PhiInLogo = chiPhi.PhiInLogo, TongPhiVanChuyen = chiPhi.PhiVanChuyen,
-                    TongThanhToanCuoi = chiPhi.TongThanhToanCuoi,
-                    TienGiamHangVip = Math.Round(chiPhi.TienGiamVip, 0), PhanTramGiamVip = (int)Math.Round(chiPhi.PhanTramGiamVip, 0),
-                    SoDiemDaDung = chiPhi.DiemTichLuySeDung, TienGiamDiemVip = Math.Round(chiPhi.TienGiamDiem, 0),
-                    HanThanhToanQr = laQrMoMo ? thoiDiemDat.AddMinutes(15) : null,
-                    PhuongThucTt = laQrMoMo ? "MOMO_QR" : "COD",
-                    TrangThaiTt = laQrMoMo ? "CHO_THANH_TOAN" : "CHUA_TT",
-                    TrangThaiDh = "CHO_XAC_NHAN", NgayDat = thoiDiemDat,
-                    KenhBan = "WEB_ONLINE", DaRollbackKho = false,
-                    MaKm = chiPhi.MaKm, MaMocCk = chiPhi.MaMocCk
-                };
-
-                _context.DonHangs.Add(donHang);
-                await _context.SaveChangesAsync();
-
-                var cacDotDaLuu = new List<DotGiaoHangDaDiem>();
-                var mapThiepMeta = new Dictionary<string, ThongTinThiep3DMeta>(StringComparer.OrdinalIgnoreCase);
-
-                foreach (var dotInput in req.DanhSachDotGiao)
-                {
-                    bool coThiep = req.CoThiep3D || dotInput.CoKemThiepQr;
-                    string? tokenQr = coThiep ? "QR-" + Guid.NewGuid().ToString("N").ToUpperInvariant()[..12] : null;
-                    string? loiChuc = coThiep ? ChuanHoaChuoi(dotInput.LoiChucThiep, "Kính chúc Gia đình mùa Trăng Rằm Đoàn Viên, Viên Mãn & An Khang!") : null;
-                    string? mauGd = coThiep ? ChuanHoaChuoi(dotInput.MauGiaoDienThiep, "CO_PHONG_HOANG_GIA") : null;
-
-                    if (coThiep && tokenQr != null)
+                    var ketQuaKho = await _dichVuTonKho.KiemTraTonKhoGioHangAsync(gioHangHienTai);
+                    if (!ketQuaKho.HopLe)
                     {
-                        mapThiepMeta[tokenQr] = new ThongTinThiep3DMeta
-                        {
-                            MaTokenThiepQr = tokenQr,
-                            TenNguoiNhanThiep = !string.IsNullOrWhiteSpace(dotInput.TenNguoiNhanThiep) ? dotInput.TenNguoiNhanThiep.Trim() : ChuanHoaChuoi(dotInput.TenNguoiNhan, "Quý Khách & Gia Đình"),
-                            TenNguoiGuiThiep = ChuanHoaChuoi(dotInput.TenNguoiGuiThiep, donHang.HoTenNguoiMua),
-                            LoiChucThiep = loiChuc!,
-                            MauGiaoDienThiep = mauGd!
-                        };
+                        if (giaoDichDb != null) await giaoDichDb.RollbackAsync();
+                        return new KetQuaXuLyDatHang { ThanhCong = false, TenSanPhamHetHang = ketQuaKho.TenSanPhamThieu ?? "Bánh Trung Thu", ThongBaoLoi = ketQuaKho.ThongBaoChiTiet };
                     }
 
-                    var dotEntity = new DotGiaoHangDaDiem
+                    string maTraCuu;
+                    do { maTraCuu = "TT2026-" + Random.Shared.Next(1000, 9999); }
+                    while (await _context.DonHangs.AnyAsync(d => d.MaTraCuuDh == maTraCuu));
+
+                    var chiPhi = await _dichVuTinhGia.TinhToanChiPhiDonHangAsync(
+                        gioHangHienTai, maNd, req.LaDonDoanhNghiepB2B, req.YeuCauInLogo, hinhThucNhanHang, tocDoGiao,
+                        req.DanhSachDotGiao, capNhatLuotDungVoucher: true, luuCapNhatGiaGioHang: false,
+                        dungDiemTichLuy: req.SuDungDiemTichLuy || req.DungDiemTichLuy);
+
+                    if (chiPhi.LaNhanTaiCuaHang && req.DanhSachDotGiao.Count > 1) req.DanhSachDotGiao = req.DanhSachDotGiao.Take(1).ToList();
+
+                    string ptRaw = ChuanHoaChuoi(req.PhuongThucTt, "COD").ToUpperInvariant();
+                    bool laQrMoMo = ptRaw is "MOMO_QR" or "VIETQR" or "MOMO";
+                    DateTime thoiDiemDat = LayThoiGianHeThong();
+
+                    var donHang = new DonHang
                     {
-                        MaDh = donHang.MaDh,
-                        TenNguoiNhan = ChuanHoaChuoi(dotInput.TenNguoiNhan, donHang.HoTenNguoiMua),
-                        SdtnguoiNhan = ChuanHoaChuoi(dotInput.SdtNguoiNhan, donHang.SdtnguoiMua),
-                        DiaChiGiaoChiTiet = ChuanHoaChuoi(dotInput.DiaChiGiaoChiTiet, "Địa chỉ nhận quà Trung Thu"),
-                        NgayHenGiao = (dotInput.NgayHenGiao.HasValue && dotInput.NgayHenGiao.Value >= LayNgayHienTai()) ? dotInput.NgayHenGiao.Value : LayNgayHienTai().AddDays(1),
-                        KhungGioGiao = ChuanHoaChuoi(dotInput.KhungGioGiao, "Sáng (08:00 - 11:30)"),
-                        PhiShipDotNay = chiPhi.LaNhanTaiCuaHang ? 0m : chiPhi.PhiMoiDotGiao,
-                        TrangThaiGiao = "CHO_DONG_GOI", CoKemThiepQr = coThiep, MaTokenThiepQr = tokenQr,
-                        LoiChucThiep = loiChuc, MauGiaoDienThiep = mauGd
+                        MaTraCuuDh = maTraCuu, MaNd = maNd, MaPhienKvl = maPhienKvl,
+                        HoTenNguoiMua = ChuanHoaChuoi(req.HoTenNguoiMua, "Khách Hàng Nguyệt Cát"),
+                        SdtnguoiMua = ChuanHoaChuoi(req.SdtNguoiMua, "0909000000"),
+                        EmailNguoiMua = string.IsNullOrWhiteSpace(req.EmailNguoiMua) ? null : req.EmailNguoiMua.Trim(),
+                        LaDonDoanhNghiepB2b = req.LaDonDoanhNghiepB2B,
+                        TenCongTy = req.LaDonDoanhNghiepB2B ? req.TenCongTy?.Trim() : null,
+                        MaSoThue = req.LaDonDoanhNghiepB2B ? req.MaSoThue?.Trim() : null,
+                        TongTienHang = chiPhi.TongTienHang, PhanTramCkB2b = chiPhi.PhanTramCkB2B, TienChietKhauB2b = chiPhi.TienChietKhauB2B,
+                        TienGiamVoucher = chiPhi.TienGiamVoucher, PhiInLogo = chiPhi.PhiInLogo, TongPhiVanChuyen = chiPhi.PhiVanChuyen,
+                        TongThanhToanCuoi = chiPhi.TongThanhToanCuoi,
+                        TienGiamHangVip = Math.Round(chiPhi.TienGiamVip, 0), PhanTramGiamVip = (int)Math.Round(chiPhi.PhanTramGiamVip, 0),
+                        SoDiemDaDung = chiPhi.DiemTichLuySeDung, TienGiamDiemVip = Math.Round(chiPhi.TienGiamDiem, 0),
+                        HanThanhToanQr = laQrMoMo ? thoiDiemDat.AddMinutes(15) : null,
+                        PhuongThucTt = laQrMoMo ? "MOMO_QR" : "COD",
+                        TrangThaiTt = laQrMoMo ? "CHO_THANH_TOAN" : "CHUA_TT",
+                        TrangThaiDh = "CHO_XAC_NHAN", NgayDat = thoiDiemDat,
+                        KenhBan = "WEB_ONLINE", DaRollbackKho = false,
+                        MaKm = chiPhi.MaKm, MaMocCk = chiPhi.MaMocCk
                     };
-                    _context.DotGiaoHangDaDiems.Add(dotEntity);
-                    cacDotDaLuu.Add(dotEntity);
-                }
-                await _context.SaveChangesAsync();
 
-                foreach (var dot in cacDotDaLuu.Where(d => d.CoKemThiepQr && !string.IsNullOrWhiteSpace(d.MaTokenThiepQr)))
-                {
-                    mapThiepMeta.TryGetValue(dot.MaTokenThiepQr!, out var tm);
-                    _context.ThiepChucMung3ds.Add(new ThiepChucMung3d
+                    _context.DonHangs.Add(donHang);
+                    await _context.SaveChangesAsync();
+
+                    var cacDotDaLuu = new List<DotGiaoHangDaDiem>();
+                    var mapThiepMeta = new Dictionary<string, ThongTinThiep3DMeta>(StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var dotInput in req.DanhSachDotGiao)
                     {
-                        MaTokenQr = dot.MaTokenThiepQr!, MaDonHang = donHang.MaDh, MaDotGiao = dot.MaDotGh,
-                        TenNguoiGui = tm?.TenNguoiGuiThiep ?? donHang.HoTenNguoiMua,
-                        TenNguoiNhan = tm?.TenNguoiNhanThiep ?? dot.TenNguoiNhan,
-                        LoiChuc = dot.LoiChucThiep ?? "Kính chúc Gia đình mùa Trăng Rằm Đoàn Viên, Viên Mãn & An Khang!",
-                        MauGiaoDien = dot.MauGiaoDienThiep ?? "CO_PHONG_HOANG_GIA",
-                        NgayTao = LayThoiGianHeThong()
-                    });
-                }
+                        bool coThiep = req.CoThiep3D || dotInput.CoKemThiepQr;
+                        string? tokenQr = coThiep ? "QR-" + Guid.NewGuid().ToString("N").ToUpperInvariant()[..12] : null;
+                        string? loiChuc = coThiep ? ChuanHoaChuoi(dotInput.LoiChucThiep, "Kính chúc Gia đình mùa Trăng Rằm Đoàn Viên, Viên Mãn & An Khang!") : null;
+                        string? mauGd = coThiep ? ChuanHoaChuoi(dotInput.MauGiaoDienThiep, "CO_PHONG_HOANG_GIA") : null;
 
-                var danhSachLoDaTru = new List<NhatKyTruLoFefo>();
-                var danhSachVoHopDaTru = new List<NhatKyTruVoHop>();
-                var danhSachMon = gioHang.ChiTietGioHangs.ToList();
-                var jsonOpt = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-                for (int idx = 0; idx < danhSachMon.Count; idx++)
-                {
-                    var ctGio = danhSachMon[idx];
-                    int? maDotGan = cacDotDaLuu.Any() ? cacDotDaLuu[idx % cacDotDaLuu.Count].MaDotGh : null;
-                    string tenLuuCung = "Sản phẩm Nguyệt Cát";
-                    string? cauHinhJson = null;
-
-                    if (ctGio.LoaiSanPham == 1 && ctGio.MaBanhNavigation != null)
-                    {
-                        tenLuuCung = ctGio.MaBanhNavigation.TenBanh;
-                        await _dichVuTonKho.TruTonKhoFefoAsync(ctGio.MaBanhNavigation.MaBanh, ctGio.SoLuong, danhSachLoDaTru);
-                    }
-                    else if (ctGio.LoaiSanPham == 2 && ctGio.MaCbNavigation != null)
-                    {
-                        tenLuuCung = ctGio.MaCbNavigation.TenCombo;
-                        if (ctGio.MaCbNavigation.MaVhNavigation != null)
-                            await _dichVuTonKho.TruTonKhoVoHopAsync(ctGio.MaCbNavigation.MaVhNavigation.MaVh, ctGio.SoLuong, danhSachVoHopDaTru);
-
-                        var dsBanhCombo = ctGio.MaCbNavigation.ChiTietComboMaus
-                            .OrderBy(c => c.ViTriO)
-                            .Select(c => new
-                            {
-                                ViTriOTrongHop = c.ViTriO,
-                                MaBanh = c.MaBanh,
-                                TenBanh = c.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu",
-                                DonGia = Math.Round(c.MaBanhNavigation?.DonGiaLe ?? 0m, 0)
-                            })
-                            .ToList();
-                        if (dsBanhCombo.Count > 0)
+                        if (coThiep && tokenQr != null)
                         {
-                            cauHinhJson = JsonSerializer.Serialize(dsBanhCombo, jsonOpt);
+                            mapThiepMeta[tokenQr] = new ThongTinThiep3DMeta
+                            {
+                                MaTokenThiepQr = tokenQr,
+                                TenNguoiNhanThiep = !string.IsNullOrWhiteSpace(dotInput.TenNguoiNhanThiep) ? dotInput.TenNguoiNhanThiep.Trim() : ChuanHoaChuoi(dotInput.TenNguoiNhan, "Quý Khách & Gia Đình"),
+                                TenNguoiGuiThiep = ChuanHoaChuoi(dotInput.TenNguoiGuiThiep, donHang.HoTenNguoiMua),
+                                LoiChucThiep = loiChuc!,
+                                MauGiaoDienThiep = mauGd!
+                            };
                         }
 
-                        foreach (var ctCombo in ctGio.MaCbNavigation.ChiTietComboMaus.Where(c => c.MaBanhNavigation != null))
-                            await _dichVuTonKho.TruTonKhoFefoAsync(ctCombo.MaBanhNavigation!.MaBanh, ctCombo.SoLuong * ctGio.SoLuong, danhSachLoDaTru);
+                        var dotEntity = new DotGiaoHangDaDiem
+                        {
+                            MaDh = donHang.MaDh,
+                            TenNguoiNhan = ChuanHoaChuoi(dotInput.TenNguoiNhan, donHang.HoTenNguoiMua),
+                            SdtnguoiNhan = ChuanHoaChuoi(dotInput.SdtNguoiNhan, donHang.SdtnguoiMua),
+                            DiaChiGiaoChiTiet = ChuanHoaChuoi(dotInput.DiaChiGiaoChiTiet, "Địa chỉ nhận quà Trung Thu"),
+                            NgayHenGiao = (dotInput.NgayHenGiao.HasValue && dotInput.NgayHenGiao.Value >= LayNgayHienTai()) ? dotInput.NgayHenGiao.Value : LayNgayHienTai().AddDays(1),
+                            KhungGioGiao = ChuanHoaChuoi(dotInput.KhungGioGiao, "Sáng (08:00 - 11:30)"),
+                            PhiShipDotNay = chiPhi.LaNhanTaiCuaHang ? 0m : chiPhi.PhiMoiDotGiao,
+                            TrangThaiGiao = "CHO_DONG_GOI", CoKemThiepQr = coThiep, MaTokenThiepQr = tokenQr,
+                            LoiChucThiep = loiChuc, MauGiaoDienThiep = mauGd
+                        };
+                        _context.DotGiaoHangDaDiems.Add(dotEntity);
+                        cacDotDaLuu.Add(dotEntity);
                     }
-                    else if (ctGio.LoaiSanPham == 3 && ctGio.MaHopTcNavigation != null)
+                    await _context.SaveChangesAsync();
+
+                    foreach (var dot in cacDotDaLuu.Where(d => d.CoKemThiepQr && !string.IsNullOrWhiteSpace(d.MaTokenThiepQr)))
                     {
-                        var hopTc = ctGio.MaHopTcNavigation;
-                        tenLuuCung = $"{hopTc.TenHopKhachDat} ({hopTc.MaBamCauHinh})";
-                        if (hopTc.MaVhNavigation != null)
-                            await _dichVuTonKho.TruTonKhoVoHopAsync(hopTc.MaVhNavigation.MaVh, ctGio.SoLuong, danhSachVoHopDaTru);
-
-                        cauHinhJson = JsonSerializer.Serialize(
-                            hopTc.ChiTietHopTuChons.OrderBy(x => x.ViTriOtrongHop).Select(x => new { ViTriOTrongHop = x.ViTriOtrongHop, MaBanh = x.MaBanh, TenBanh = x.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu", DonGia = x.DonGiaBanhLucChon }),
-                            jsonOpt);
-
-                        foreach (var ctHop in hopTc.ChiTietHopTuChons.Where(c => c.MaBanhNavigation != null))
-                            await _dichVuTonKho.TruTonKhoFefoAsync(ctHop.MaBanhNavigation!.MaBanh, ctGio.SoLuong, danhSachLoDaTru);
+                        mapThiepMeta.TryGetValue(dot.MaTokenThiepQr!, out var tm);
+                        _context.ThiepChucMung3ds.Add(new ThiepChucMung3d
+                        {
+                            MaTokenQr = dot.MaTokenThiepQr!, MaDonHang = donHang.MaDh, MaDotGiao = dot.MaDotGh,
+                            TenNguoiGui = tm?.TenNguoiGuiThiep ?? donHang.HoTenNguoiMua,
+                            TenNguoiNhan = tm?.TenNguoiNhanThiep ?? dot.TenNguoiNhan,
+                            LoiChuc = dot.LoiChucThiep ?? "Kính chúc Gia đình mùa Trăng Rằm Đoàn Viên, Viên Mãn & An Khang!",
+                            MauGiaoDien = dot.MauGiaoDienThiep ?? "CO_PHONG_HOANG_GIA",
+                            NgayTao = LayThoiGianHeThong()
+                        });
                     }
 
-                    _context.ChiTietDonHangs.Add(new ChiTietDonHang
-                    {
-                        MaDh = donHang.MaDh, MaDotGh = maDotGan, LoaiSanPham = ctGio.LoaiSanPham,
-                        MaBanh = ctGio.MaBanh, MaCb = ctGio.MaCb, MaHopTc = ctGio.MaHopTc,
-                        TenSanPhamLuuCung = tenLuuCung, CauHinhHopJson = cauHinhJson,
-                        SoLuong = ctGio.SoLuong, DonGiaLucMua = ctGio.DonGiaTamTinh, ThanhTien = ctGio.SoLuong * ctGio.DonGiaTamTinh
-                    });
-                }
+                    var danhSachLoDaTru = new List<NhatKyTruLoFefo>();
+                    var danhSachVoHopDaTru = new List<NhatKyTruVoHop>();
+                    var danhSachMon = gioHangHienTai.ChiTietGioHangs.ToList();
+                    var jsonOpt = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-                if (maNd.HasValue)
-                {
-                    var nd = await _context.NguoiDungs.FindAsync(maNd.Value);
-                    if (nd != null)
+                    for (int idx = 0; idx < danhSachMon.Count; idx++)
                     {
-                        if (chiPhi.DiemTichLuySeDung > 0) nd.DiemTichLuy = Math.Max(0, nd.DiemTichLuy - chiPhi.DiemTichLuySeDung);
-                        var (hangVipMoi, _, _, _) = await DichVuHoiVien.TinhThongTinHangVipAsync(_context, nd.MaNd, nd.DiemTichLuy);
-                        nd.HangTv = hangVipMoi;
+                        var ctGio = danhSachMon[idx];
+                        int? maDotGan = cacDotDaLuu.Any() ? cacDotDaLuu[idx % cacDotDaLuu.Count].MaDotGh : null;
+                        string tenLuuCung = "Sản phẩm Nguyệt Cát";
+                        string? cauHinhJson = null;
+
+                        if (ctGio.LoaiSanPham == 1 && ctGio.MaBanhNavigation != null)
+                        {
+                            tenLuuCung = ctGio.MaBanhNavigation.TenBanh;
+                            await _dichVuTonKho.TruTonKhoFefoAsync(ctGio.MaBanhNavigation.MaBanh, ctGio.SoLuong, danhSachLoDaTru);
+                        }
+                        else if (ctGio.LoaiSanPham == 2 && ctGio.MaCbNavigation != null)
+                        {
+                            tenLuuCung = ctGio.MaCbNavigation.TenCombo;
+                            if (ctGio.MaCbNavigation.MaVhNavigation != null)
+                                await _dichVuTonKho.TruTonKhoVoHopAsync(ctGio.MaCbNavigation.MaVhNavigation.MaVh, ctGio.SoLuong, danhSachVoHopDaTru);
+
+                            var dsBanhCombo = ctGio.MaCbNavigation.ChiTietComboMaus
+                                .OrderBy(c => c.ViTriO)
+                                .Select(c => new
+                                {
+                                    ViTriOTrongHop = c.ViTriO,
+                                    MaBanh = c.MaBanh,
+                                    TenBanh = c.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu",
+                                    DonGia = Math.Round(c.MaBanhNavigation?.DonGiaLe ?? 0m, 0)
+                                })
+                                .ToList();
+                            if (dsBanhCombo.Count > 0)
+                            {
+                                cauHinhJson = JsonSerializer.Serialize(dsBanhCombo, jsonOpt);
+                            }
+
+                            foreach (var ctCombo in ctGio.MaCbNavigation.ChiTietComboMaus.Where(c => c.MaBanhNavigation != null))
+                                await _dichVuTonKho.TruTonKhoFefoAsync(ctCombo.MaBanhNavigation!.MaBanh, ctCombo.SoLuong * ctGio.SoLuong, danhSachLoDaTru);
+                        }
+                        else if (ctGio.LoaiSanPham == 3 && ctGio.MaHopTcNavigation != null)
+                        {
+                            var hopTc = ctGio.MaHopTcNavigation;
+                            tenLuuCung = $"{hopTc.TenHopKhachDat} ({hopTc.MaBamCauHinh})";
+                            if (hopTc.MaVhNavigation != null)
+                                await _dichVuTonKho.TruTonKhoVoHopAsync(hopTc.MaVhNavigation.MaVh, ctGio.SoLuong, danhSachVoHopDaTru);
+
+                            cauHinhJson = JsonSerializer.Serialize(
+                                hopTc.ChiTietHopTuChons.OrderBy(x => x.ViTriOtrongHop).Select(x => new { ViTriOTrongHop = x.ViTriOtrongHop, MaBanh = x.MaBanh, TenBanh = x.MaBanhNavigation?.TenBanh ?? "Bánh Trung Thu", DonGia = x.DonGiaBanhLucChon }),
+                                jsonOpt);
+
+                            foreach (var ctHop in hopTc.ChiTietHopTuChons.Where(c => c.MaBanhNavigation != null))
+                                await _dichVuTonKho.TruTonKhoFefoAsync(ctHop.MaBanhNavigation!.MaBanh, ctGio.SoLuong, danhSachLoDaTru);
+                        }
+
+                        _context.ChiTietDonHangs.Add(new ChiTietDonHang
+                        {
+                            MaDh = donHang.MaDh, MaDotGh = maDotGan, LoaiSanPham = ctGio.LoaiSanPham,
+                            MaBanh = ctGio.MaBanh, MaCb = ctGio.MaCb, MaHopTc = ctGio.MaHopTc,
+                            TenSanPhamLuuCung = tenLuuCung, CauHinhHopJson = cauHinhJson,
+                            SoLuong = ctGio.SoLuong, DonGiaLucMua = ctGio.DonGiaTamTinh, ThanhTien = ctGio.SoLuong * ctGio.DonGiaTamTinh
+                        });
                     }
-                }
 
-                foreach (var lo in danhSachLoDaTru)
-                {
-                    _context.NhatKyTruKhoDonHangs.Add(new NhatKyTruKhoDonHang
+                    if (maNd.HasValue)
                     {
-                        MaDh = donHang.MaDh,
-                        LoaiDoiTuong = "LO_BANH",
-                        MaLo = lo.MaLo > 0 ? lo.MaLo : null,
-                        MaBanh = lo.MaBanh > 0 ? lo.MaBanh : null,
-                        SoLuongDaTru = lo.SoLuongDaTru,
-                        DaHoanKho = false,
-                        NgayGhi = thoiDiemDat
-                    });
-                }
+                        var nd = await _context.NguoiDungs.FindAsync(maNd.Value);
+                        if (nd != null)
+                        {
+                            if (chiPhi.DiemTichLuySeDung > 0) nd.DiemTichLuy = Math.Max(0, nd.DiemTichLuy - chiPhi.DiemTichLuySeDung);
+                            var (hangVipMoi, _, _, _) = await DichVuHoiVien.TinhThongTinHangVipAsync(_context, nd.MaNd, nd.DiemTichLuy);
+                            nd.HangTv = hangVipMoi;
+                        }
+                    }
 
-                foreach (var vo in danhSachVoHopDaTru)
-                {
-                    _context.NhatKyTruKhoDonHangs.Add(new NhatKyTruKhoDonHang
+                    foreach (var lo in danhSachLoDaTru)
                     {
-                        MaDh = donHang.MaDh,
-                        LoaiDoiTuong = "VO_HOP",
-                        MaVh = vo.MaVh > 0 ? vo.MaVh : null,
-                        SoLuongDaTru = vo.SoLuongDaTru,
-                        DaHoanKho = false,
-                        NgayGhi = thoiDiemDat
-                    });
+                        _context.NhatKyTruKhoDonHangs.Add(new NhatKyTruKhoDonHang
+                        {
+                            MaDh = donHang.MaDh,
+                            LoaiDoiTuong = "LO_BANH",
+                            MaLo = lo.MaLo > 0 ? lo.MaLo : null,
+                            MaBanh = lo.MaBanh > 0 ? lo.MaBanh : null,
+                            SoLuongDaTru = lo.SoLuongDaTru,
+                            DaHoanKho = false,
+                            NgayGhi = thoiDiemDat
+                        });
+                    }
+
+                    foreach (var vo in danhSachVoHopDaTru)
+                    {
+                        _context.NhatKyTruKhoDonHangs.Add(new NhatKyTruKhoDonHang
+                        {
+                            MaDh = donHang.MaDh,
+                            LoaiDoiTuong = "VO_HOP",
+                            MaVh = vo.MaVh > 0 ? vo.MaVh : null,
+                            SoLuongDaTru = vo.SoLuongDaTru,
+                            DaHoanKho = false,
+                            NgayGhi = thoiDiemDat
+                        });
+                    }
+
+                    _context.ChiTietGioHangs.RemoveRange(gioHangHienTai.ChiTietGioHangs);
+                    gioHangHienTai.CodeKmdangApDung = null;
+                    gioHangHienTai.NgayCapNhat = LayThoiGianHeThong();
+                    await _context.SaveChangesAsync();
+                    if (giaoDichDb != null) await giaoDichDb.CommitAsync();
+
+                    return new KetQuaXuLyDatHang { ThanhCong = true, DonHangDaTao = donHang, LaThanhToanQrMoMo = laQrMoMo };
                 }
-
-                _context.ChiTietGioHangs.RemoveRange(gioHang.ChiTietGioHangs);
-                gioHang.CodeKmdangApDung = null;
-                gioHang.NgayCapNhat = LayThoiGianHeThong();
-                await _context.SaveChangesAsync();
-                await giaoDichDb.CommitAsync();
-
-                return new KetQuaXuLyDatHang { ThanhCong = true, DonHangDaTao = donHang, LaThanhToanQrMoMo = laQrMoMo };
+                catch
+                {
+                    if (giaoDichDb != null) await giaoDichDb.RollbackAsync();
+                    throw;
+                }
             }
-            catch { await giaoDichDb.RollbackAsync(); throw; }
+
+            KetQuaXuLyDatHang ketQua;
+            if (_context.Database.CurrentTransaction != null)
+            {
+                ketQua = await ThucHienDatHangAsync(gioHang, tuQuanLyGiaoDich: false);
+            }
+            else
+            {
+                var strategy = _context.Database.CreateExecutionStrategy();
+                ketQua = await strategy.ExecuteAsync(async () =>
+                {
+                    _context.ChangeTracker.Clear();
+                    req.DanhSachDotGiao = danhSachDotGiaoGoc.ToList();
+
+                    var gioHangGd = await LayGioHangDayDuAsync(maNd, maPhienKvl);
+                    if (gioHangGd == null || !gioHangGd.ChiTietGioHangs.Any())
+                    {
+                        return new KetQuaXuLyDatHang { ThanhCong = false, ThongBaoLoi = "Giỏ quà hiện đang trống hoặc đã được đặt trước đó." };
+                    }
+
+                    return await ThucHienDatHangAsync(gioHangGd, tuQuanLyGiaoDich: true);
+                });
+            }
+
+            if (ketQua.ThanhCong && ketQua.LaThanhToanQrMoMo)
+            {
+                _trangThaiNen.DanhDauCoDonQrMoi();
+            }
+
+            return ketQua;
         }
 
         public async Task<DonHangThanhCongViewModel?> XayDungDuLieuDonHangThanhCongAsync(string maTraCuu, string scheme, string host)
