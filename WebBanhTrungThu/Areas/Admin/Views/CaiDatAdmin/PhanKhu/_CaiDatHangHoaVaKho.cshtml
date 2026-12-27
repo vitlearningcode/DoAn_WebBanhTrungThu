@@ -95,7 +95,7 @@
     <!-- NHÓM 2: GIÁ VỐN & TỒN KHO FEFO -->
     <div class="kv-setting-card kv-setting-searchable" data-search-text="giá vốn bình quân gia quyền cố định tồn kho lô hạn sử dụng fefo kiểm kho xả hàng">
         <div class="kv-setting-card-header">
-            <h2 class="kv-setting-card-title">Giá vốn &amp; Tồn kho FEFO</h2>
+            <h2 class="kv-setting-card-title">Giá vốn &amp; Quản lý lô hạn dùng</h2>
             <p class="kv-setting-card-sub">Phương pháp tính giá vốn tự động khi nhập hàng và cơ chế xuất kho ưu tiên hạn sử dụng gần nhất.</p>
         </div>
 
@@ -107,7 +107,7 @@
                     <div>
                         <div class="fw-semibold text-dark" style="font-size: 13.5px;">Giá vốn bình quân gia quyền</div>
                         <div class="text-muted" style="font-size: 12px;">
-                            Tự động tính lại giá vốn sau mỗi phiếu nhập kho trong hệ thống (<code>DichVuNhapKho</code>), phản ánh chính xác giá nhập thực tế.
+                            Tự động tính lại giá vốn sau mỗi phiếu nhập kho, phản ánh chính xác giá nhập thực tế.
                         </div>
                     </div>
                 </label>
@@ -128,7 +128,7 @@
             <div class="kv-setting-row-info">
                 <div class="kv-setting-row-icon is-amber"><i class="bi bi-clock-history"></i></div>
                 <div>
-                    <div class="kv-setting-row-title">Quản lý tồn kho theo Lô &amp; Hạn sử dụng (FEFO)</div>
+                    <div class="kv-setting-row-title">Quản lý tồn kho theo lô &amp; hạn sử dụng</div>
                     <div class="kv-setting-row-desc">Tự động ưu tiên trừ lô sắp hết hạn trước khi tạo đơn, cảnh báo và hỗ trợ xả kho nhanh -30%.</div>
                 </div>
             </div>
@@ -152,8 +152,8 @@
             <div class="kv-setting-row-info">
                 <div class="kv-setting-row-icon is-indigo"><i class="bi bi-shield-lock"></i></div>
                 <div>
-                    <div class="kv-setting-row-title">Phân quyền theo vai trò (Policy-based RBAC)</div>
-                    <div class="kv-setting-row-desc">Tách biệt quyền hạn giữa <code>ADMIN</code> (Chủ cửa hàng) và <code>NHAN_VIEN</code> (Bán hàng POS / xử lý đơn).</div>
+                    <div class="kv-setting-row-title">Phân quyền theo vai trò</div>
+                    <div class="kv-setting-row-desc">Tách biệt quyền hạn giữa Chủ cửa hàng và Nhân viên bán hàng / xử lý đơn.</div>
                 </div>
             </div>
             <div class="kv-setting-row-action">
@@ -165,8 +165,8 @@
             <div class="kv-setting-row-info">
                 <div class="kv-setting-row-icon is-green"><i class="bi bi-key"></i></div>
                 <div>
-                    <div class="kv-setting-row-title">Mã hóa mật khẩu PBKDF2 PasswordHasher</div>
-                    <div class="kv-setting-row-desc">Lưu trữ mật khẩu người dùng bằng hàm băm chuẩn ASP.NET Core Identity, không lưu văn bản thuần.</div>
+                    <div class="kv-setting-row-title">Bảo mật mật khẩu tài khoản</div>
+                    <div class="kv-setting-row-desc">Mật khẩu tài khoản được mã hóa bảo mật một chiều để đảm bảo an toàn đăng nhập.</div>
                 </div>
             </div>
             <div class="kv-setting-row-action">
@@ -178,8 +178,8 @@
             <div class="kv-setting-row-info">
                 <div class="kv-setting-row-icon is-blue"><i class="bi bi-cpu"></i></div>
                 <div>
-                    <div class="kv-setting-row-title">Tác vụ nền tự động (BackgroundService)</div>
-                    <div class="kv-setting-row-desc">Tự động hủy đơn thanh toán QR quá hạn 15 phút và dọn phiên khách vãng lai (KVL) sau 14 ngày.</div>
+                    <div class="kv-setting-row-title">Tác vụ tự động định kỳ</div>
+                    <div class="kv-setting-row-desc">Tự động hủy đơn thanh toán QR quá hạn 15 phút và dọn dữ liệu giỏ hàng khách vãng lai sau 14 ngày.</div>
                 </div>
             </div>
             <div class="kv-setting-row-action">

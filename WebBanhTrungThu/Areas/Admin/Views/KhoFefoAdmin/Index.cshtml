@@ -1,6 +1,6 @@
 @model WebBanhTrungThu.ViewModels.KiemKhoLoAdminViewModel
 @{
-    ViewData["Title"] = "Quản lý Lô & Hạn dùng FEFO";
+    ViewData["Title"] = "Quản lý lô & hạn sử dụng";
     ViewData["KvPageScrollable"] = true;
     var homNayVn = Model.HomNayVn;
 }
@@ -338,15 +338,14 @@
     <!-- HEADER -->
     <div class="fefo-header">
         <div>
-            <h1 class="fefo-title">Quản lý Lô &amp; Hạn dùng FEFO</h1>
+            <h1 class="fefo-title">Quản lý lô &amp; hạn sử dụng</h1>
             <div class="fefo-subtitle">
-                Quy tắc khóa xuất bán thống nhất theo giờ Việt Nam (UTC+7): ngày <strong>@homNayVn.ToString("dd/MM/yyyy")</strong>.
-                Lô có HSD trước @homNayVn.ToString("dd/MM/yyyy") tự động bị loại khỏi tồn khả dụng POS &amp; đơn online.
+                Theo dõi hạn sử dụng, cảnh báo cận hạn và xuất hủy lô quá hạn (tính đến ngày <strong>@homNayVn.ToString("dd/MM/yyyy")</strong>).
             </div>
         </div>
         <div class="fefo-actions">
             <a href="/Admin/KhoFefoAdmin/BaoCaoNhapXuatTon" class="btn-kv-outline text-decoration-none">
-                <i class="bi bi-clipboard-data"></i> Báo cáo Nhập - Xuất - Tồn &amp; DSS
+                <i class="bi bi-clipboard-data"></i> Báo cáo Nhập - Xuất - Tồn
             </a>
             <a href="/Admin/XuatKhoAdmin/Index" class="btn-kv-outline text-decoration-none">
                 <i class="bi bi-box-arrow-up"></i> Phiếu xuất kho
@@ -374,7 +373,7 @@
             <div class="min-w-0">
                 <div class="fefo-kpi-label">Cận hạn (&lt;= 7 ngày)</div>
                 <div class="fefo-kpi-value" style="color: #B45309;">@Model.TongTonCanHan7Ngay.ToString("N0")</div>
-                <div class="fefo-kpi-meta">@Model.SoLoCanHan7Ngay lô cần ưu tiên xuất FEFO</div>
+                <div class="fefo-kpi-meta">@Model.SoLoCanHan7Ngay lô cần ưu tiên xuất trước</div>
             </div>
             <span class="fefo-kpi-icon" style="background: #FFFBEB; color: #B45309;">
                 <i class="bi bi-clock-history"></i>
@@ -676,9 +675,7 @@
                                   placeholder="Ví dụ: Niêm phong và tiêu hủy lô quá hạn sử dụng theo kiểm kê..."></textarea>
                     </div>
                     <div class="small text-muted">
-                        Hệ thống sẽ tự động lập <strong>Phiếu xuất kho (XUAT_HUY_QUA_HAN)</strong>, đưa tồn lô về 0,
-                        tính lại tổng tồn kho từ các lô còn hạn và phát tín hiệu cập nhật màn hình POS.
-                        Chứng từ xuất hủy lô quá hạn không thể hoàn kho để bán lại.
+                        Thao tác sẽ lập phiếu xuất hủy quá hạn, đưa tồn lô về 0 và tự động cập nhật lại tồn kho bán hàng. Phiếu xuất hủy quá hạn không thể hoàn kho.
                     </div>
                 </div>
 
@@ -703,7 +700,7 @@
 
                 <div class="modal-header py-3 px-4" style="border-bottom: 1px solid #E2E8F0;">
                     <h6 class="modal-title fw-bold mb-0 text-dark">
-                        <i class="bi bi-box-arrow-in-down text-primary me-2"></i>Nhập lô bánh mới vào kho FEFO
+                        <i class="bi bi-box-arrow-in-down text-primary me-2"></i>Nhập lô bánh mới
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>

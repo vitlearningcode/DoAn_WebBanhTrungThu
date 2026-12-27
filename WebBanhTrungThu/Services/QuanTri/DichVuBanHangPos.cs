@@ -864,12 +864,12 @@ namespace WebBanhTrungThu.Services.QuanTri
                     tonKhoCapNhat
                 };
             }
-            catch (Exception ex)
+            catch
             {
                 return new
                 {
                     thanhCong = false,
-                    thongBao = $"Lỗi xử lý thanh toán POS: {ex.Message}"
+                    thongBao = "Không thể hoàn tất thanh toán lúc này. Vui lòng thử lại hoặc báo quản lý kiểm tra."
                 };
             }
         }

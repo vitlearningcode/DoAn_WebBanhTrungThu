@@ -435,7 +435,7 @@
         <div class="mb-2"><label class="form-label small fw-bold mb-1">Họ tên khách hàng <span class="text-danger">*</span></label><input type="text" id="inpPosNewCustName" class="form-control form-control-sm" placeholder="VD: Nguyễn Minh Anh" /></div>
         <div class="mb-2"><label class="form-label small fw-bold mb-1">Số điện thoại <span class="text-danger">*</span></label><input type="text" id="inpPosNewCustPhone" class="form-control form-control-sm" placeholder="VD: 0909123456" /></div>
         <div class="mb-1"><label class="form-label small fw-bold mb-1">Email (tùy chọn)</label><input type="email" id="inpPosNewCustEmail" class="form-control form-control-sm" placeholder="khachhang@gmail.com" /></div>
-        <small class="text-success d-block mt-1"><i class="bi bi-gift me-1"></i>Tự động tặng <strong>+50 điểm</strong> mở thẻ mới (MK: <code>123456</code>).</small>
+        <small class="text-success d-block mt-1"><i class="bi bi-gift me-1"></i>Tự động tặng <strong>+50 điểm</strong> mở thẻ mới (MK: <span class="fw-semibold font-monospace">123456</span>).</small>
       </div>
       <div class="modal-footer py-2 px-3 bg-light">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Bỏ qua</button>
@@ -451,7 +451,7 @@
   <div class="modal-dialog modal-dialog-centered" style="max-width: 390px;">
     <div class="modal-content border-0 shadow-lg">
       <div class="modal-header py-2 px-3" style="background: #10B981; color: #fff;">
-        <h6 class="modal-title fw-bold mb-0"><i class="bi bi-check-circle-fill me-1"></i> Hóa đơn nhiệt K80 - Nguyệt Cát ERP POS</h6>
+        <h6 class="modal-title fw-bold mb-0"><i class="bi bi-check-circle-fill me-1"></i> Hóa đơn bán hàng K80 - Nguyệt Cát</h6>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body p-3" id="areaInHoaDonPos">
@@ -494,7 +494,7 @@
           <div class="text-center mt-2">
             <div class="d-inline-block p-1 border rounded bg-white mb-1"><img id="rcpQrImgK80" src="" width="110" height="110" alt="Mã QR Hóa Đơn K80" /></div>
             <div id="rcpBoxThiepQr" class="mb-1" style="display: none; font-size: 11px;">
-              <span class="fw-semibold">Token Thiệp 3D: <code id="rcpMaTokenQr">---</code></span>
+              <span class="fw-semibold">Mã thiệp 3D: <span id="rcpMaTokenQr" class="fw-semibold font-monospace">---</span></span>
               <a id="rcpLinkThiepQr" href="#" target="_blank" class="ms-1 text-decoration-none">[Mở Thiệp 3D]</a>
             </div>
             <div class="fst-italic" style="font-size: 10.5px; line-height: 1.35;">"Quét mã QR để mở Thiệp Chúc Trung Thu 3D &amp; Tra cứu hành trình đơn hàng. Cảm ơn Quý khách!"</div>

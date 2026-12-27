@@ -265,7 +265,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
                 if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
                 {
-                    return $"Đơn hàng #{donHang.MaTraCuuDh} đang ở trạng thái khóa cứng ({donHang.TrangThaiDh}), không thể xác nhận thanh toán!";
+                    return $"Đơn hàng #{donHang.MaTraCuuDh} đang ở trạng thái đã khóa ({donHang.TenTrangThaiDhHienThi}), không thể xác nhận thanh toán.";
                 }
 
                 string pt = (donHang.PhuongThucTt ?? string.Empty).Trim().ToUpperInvariant();
@@ -594,7 +594,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (LaTrangThaiKhoaCung(donHang.TrangThaiDh))
             {
-                return $"Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái khóa cứng ({donHang.TrangThaiDh}) trước đó.";
+                return $"Đơn hàng #{donHang.MaTraCuuDh} đã ở trạng thái đã khóa ({donHang.TenTrangThaiDhHienThi}) trước đó.";
             }
 
             var dsPhieuDon = await _db.PhieuThuChis
@@ -808,7 +808,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             string moTaKho = laXuatHuyHangLoi
                 ? "Xuất hủy hàng lỗi / móp hộp (Không hoàn nhập tồn kho bán)"
-                : $"Hoàn nhập lô FEFO ({soBanhHoanKho} bánh, {soVoHopHoanKho} vỏ hộp)";
+                : $"Hoàn nhập lại tồn kho ({soBanhHoanKho} bánh, {soVoHopHoanKho} vỏ hộp)";
 
             if (canHoanTien)
             {

@@ -388,7 +388,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                             $"Thanh toán ngay khi nhập kho phiếu {phieu.SoPhieuNhap}");
                     }
                     await _db.SaveChangesAsync();
-                    return (true, $"Đã hoàn thành nhập kho phiếu {phieu.SoPhieuNhap} ({danhSachDongMoi.Count} dòng hàng, tổng {tongPhaiTra:N0} đ) và tự động sinh lô FEFO!");
+                    return (true, $"Đã hoàn thành nhập kho phiếu {phieu.SoPhieuNhap} ({danhSachDongMoi.Count} dòng hàng, tổng {tongPhaiTra:N0} đ) và tự động tạo lô hạn sử dụng!");
                 }
 
                 return (true, $"Đã lưu phiếu tạm {phieu.SoPhieuNhap} ({danhSachDongMoi.Count} dòng hàng).");

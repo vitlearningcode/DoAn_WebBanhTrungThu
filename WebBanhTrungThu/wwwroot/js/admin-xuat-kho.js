@@ -71,7 +71,7 @@
         tbody.innerHTML = dsDongXuat.map((d, idx) => {
             const sp = dsSp.find(x => x.maBanh === d.maSp);
             const los = sp ? (sp.los || []) : [];
-            const optsLo = [`<option value="">Tự động trừ FEFO (Tồn tổng: ${sp ? sp.tonKho : 0})</option>`]
+            const optsLo = [`<option value="">Tự động ưu tiên lô sắp hết hạn (Tồn tổng: ${sp ? sp.tonKho : 0})</option>`]
                 .concat(los.map(l => `<option value="${l.maLo}" ${Number(d.maLo) === l.maLo ? 'selected' : ''}>${escapeHtml(l.maLoCode)} | HSD ${escapeHtml(l.hanSuDung)} (Còn ${l.slConLai})</option>`))
                 .join('');
 

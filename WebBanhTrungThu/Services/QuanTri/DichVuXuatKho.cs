@@ -263,7 +263,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 _db.PhieuXuatKhos.Add(phieu);
                 await _db.SaveChangesAsync();
 
-                return (true, $"Đã lập phiếu xuất kho {soPhieuXuat} (Giá trị vốn: {tongGiaTriVon:N0} đ) và trừ tồn kho FEFO!");
+                return (true, $"Đã lập phiếu xuất kho {soPhieuXuat} (Giá trị vốn: {tongGiaTriVon:N0} đ) và cập nhật tồn kho theo hạn sử dụng!");
             });
         }
 

@@ -1,6 +1,6 @@
 @model WebBanhTrungThu.ViewModels.KhuyenMaiAdminViewModel
 @{
-    ViewData["Title"] = "Khuyến mãi - Nguyệt Cát ERP";
+    ViewData["Title"] = "Khuyến mãi - Nguyệt Cát";
 }
 
 <div class="kv-layout-2col">
@@ -27,11 +27,11 @@
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltKmGuest" value="GUEST_OK" onchange="locKhuyenMaiClient()" />
-                        <span>Cho phép Guest &amp; Member</span>
+                        <span>Khách vãng lai &amp; Hội viên</span>
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltKmGuest" value="MEMBER_ONLY" onchange="locKhuyenMaiClient()" />
-                        <span>Chỉ dành cho Member</span>
+                        <span>Chỉ dành cho Hội viên</span>
                     </label>
                 </div>
             </div>
@@ -68,7 +68,7 @@
                             <th>Tên chương trình</th>
                             <th>Hình thức khuyến mãi</th>
                             <th class="text-end">Đơn tối thiểu</th>
-                            <th class="text-center">Áp dụng cho Guest</th>
+                            <th class="text-center">Khách vãng lai</th>
                             <th>Từ ngày - Đến ngày</th>
                             <th class="text-center">Lượt dùng</th>
                         </tr>
@@ -106,7 +106,7 @@
                                     }
                                     else
                                     {
-                                        <span class="text-muted">Chỉ Member</span>
+                                        <span class="text-muted">Chỉ Hội viên</span>
                                     }
                                 </td>
                                 <td class="text-muted">@km.NgayBatDau.ToString("dd/MM/yyyy") - @km.NgayKetThuc.ToString("dd/MM/yyyy")</td>
@@ -135,7 +135,7 @@
                                             <div class="col-md-3 d-flex align-items-center justify-content-between">
                                                 <label class="d-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
                                                     <input type="checkbox" name="choPhepKhachVangLai" value="true" class="form-check-input" @(km.ChoPhepKhachVangLai ? "checked" : "") />
-                                                    <span class="small fw-medium">Cho phép Guest</span>
+                                                    <span class="small fw-medium">Áp dụng khách vãng lai</span>
                                                 </label>
                                                 <button type="submit" class="btn-kv-green">Lưu</button>
                                             </div>
@@ -174,8 +174,8 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Hình thức khuyến mãi</label>
                             <select name="LoaiGiam" class="form-select form-select-sm">
-                                <option value="PHAN_TRAM">Giảm % (PHAN_TRAM)</option>
-                                <option value="TIEN_MAT">Tiền mặt (TIEN_MAT)</option>
+                                <option value="PHAN_TRAM">Giảm theo %</option>
+                                <option value="TIEN_MAT">Giảm tiền mặt</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -201,7 +201,7 @@
                         <div class="col-12">
                             <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                                 <input class="form-check-input" type="checkbox" name="ChoPhepKhachVangLai" value="true" checked />
-                                <span class="small fw-medium text-dark">Áp dụng cho cả Khách vãng lai (Guest)</span>
+                                <span class="small fw-medium text-dark">Áp dụng cho cả khách vãng lai</span>
                             </label>
                         </div>
                     </div>

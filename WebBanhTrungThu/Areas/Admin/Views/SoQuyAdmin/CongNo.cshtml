@@ -431,7 +431,7 @@
         <div>
             <h1 class="cn-title">Báo cáo Công nợ</h1>
             <div class="cn-subtitle">
-                Đối soát công nợ phải thu Khách hàng / B2B &amp; phải trả Nhà cung cấp trực tiếp từ Sổ quỹ thực tế • Giờ hệ thống VN (UTC+7): @Model.NgayHeThongVn.ToString("dd/MM/yyyy HH:mm")
+                Theo dõi công nợ phải thu khách hàng và công nợ phải trả nhà cung cấp • Cập nhật: @Model.NgayHeThongVn.ToString("dd/MM/yyyy HH:mm")
             </div>
         </div>
         <div class="cn-header-actions">
@@ -439,7 +439,7 @@
                 <i class="bi bi-cash-coin"></i> Sổ quỹ Thu / Chi
             </a>
             <a href="@urlCsv" class="cn-btn-primary text-decoration-none">
-                <i class="bi bi-download"></i> Xuất CSV (UTF-8)
+                <i class="bi bi-download"></i> Xuất CSV
             </a>
         </div>
     </div>
@@ -509,7 +509,7 @@
                 <div class="cn-field">
                     <label for="inpTuKhoaCn">Tìm kiếm chứng từ / đối tượng</label>
                     <input type="text" id="inpTuKhoaCn" name="tuKhoa" value="@Model.TuKhoa"
-                           placeholder="Mã đơn, mã PN, khách hàng, NCC..." />
+                           placeholder="Mã đơn, mã phiếu nhập, khách hàng, NCC..." />
                 </div>
 
                 <div class="cn-field">
@@ -562,37 +562,28 @@
                     }
                 </a>
             </div>
-            <div class="py-2 small text-muted" style="font-variant-numeric: tabular-nums;">
+            <div class="d-flex align-items-center gap-3 py-2 small text-muted" style="font-variant-numeric: tabular-nums;">
                 @if (!laTabPhaiTra)
                 {
                     <span>Hiển thị <strong>@Model.DanhSachPhaiThu.Count</strong> đơn hàng</span>
+                    <span class="text-muted">·</span>
+                    <a href="/Admin/DonHangAdmin/Index" class="text-decoration-none fw-semibold" style="color: #0070F4;">
+                        <i class="bi bi-receipt-cutoff me-1"></i>Quản lý Đơn hàng
+                    </a>
                 }
                 else
                 {
                     <span>Hiển thị <strong>@Model.DanhSachPhaiTra.Count</strong> phiếu nhập</span>
+                    <span class="text-muted">·</span>
+                    <a href="/Admin/NhapKhoAdmin/Index" class="text-decoration-none fw-semibold" style="color: #0070F4;">
+                        <i class="bi bi-box-arrow-in-down me-1"></i>Quản lý Phiếu nhập kho
+                    </a>
                 }
             </div>
         </div>
 
         @if (!laTabPhaiTra)
         {
-            <div class="cn-subbar">
-                <div>
-                    <i class="bi bi-info-circle text-primary me-1"></i>
-                    Quy tắc đối soát: <strong>Còn phải thu = Tổng thanh toán − (Tổng phiếu THU − Tổng phiếu CHI liên kết đơn)</strong>. Không tự sinh phiếu thu ảo cho đơn lịch sử.
-                </div>
-                <div>
-                    @if (Model.SoDonDaTtThieuPhieuThu > 0)
-                    {
-                        <span class="cn-badge is-red">Cảnh báo: @Model.SoDonDaTtThieuPhieuThu đơn đã TT thiếu phiếu thu</span>
-                    }
-                    else
-                    {
-                        <span class="cn-badge is-green"><i class="bi bi-check2-all"></i> Khớp sổ quỹ: 100% đơn đã TT có phiếu thu</span>
-                    }
-                </div>
-            </div>
-
             <div class="table-responsive">
                 <table class="cn-table" id="tblCongNoPhaiThu">
                     <thead>
@@ -713,19 +704,6 @@
         }
         else
         {
-            <div class="cn-subbar">
-                <div>
-                    <i class="bi bi-info-circle text-primary me-1"></i>
-                    Quy tắc đối soát: <strong>Còn phải trả = Tổng phải trả phiếu nhập − Tổng phiếu CHI liên kết (MaPhieuNhapLienKet)</strong>.
-                    Phiếu nhập vỏ hộp (<code>PhieuKhoVoHop</code>) hạch toán qua khóa ngoại đơn <code>MaPhieuChi</code> (hiện chưa chi: <strong>@Model.SoPhieuVoHopChuaChi</strong> phiếu / @Model.TongNoPhieuVoHop.ToString("N0") đ).
-                </div>
-                <div>
-                    <a href="/Admin/NhapKhoAdmin/Index" class="text-decoration-none fw-semibold" style="color: #0070F4;">
-                        <i class="bi bi-box-arrow-in-down me-1"></i>Quản lý Phiếu nhập kho
-                    </a>
-                </div>
-            </div>
-
             <div class="table-responsive">
                 <table class="cn-table" id="tblCongNoPhaiTra">
                     <thead>
@@ -878,7 +856,7 @@
                     </div>
 
                     <div class="mb-1">
-                        <label for="txtThuNoGhiChu" class="form-label small fw-semibold">Ghi chú đối soát</label>
+                        <label for="txtThuNoGhiChu" class="form-label small fw-semibold">Ghi chú</label>
                         <textarea id="txtThuNoGhiChu" name="GhiChu" class="form-control form-control-sm" rows="2" maxlength="400"
                                   placeholder="VD: Thu đợt 1 / Khách chuyển khoản qua VCB..."></textarea>
                     </div>
@@ -949,7 +927,7 @@
                     </div>
 
                     <div class="mb-1">
-                        <label for="txtChiNccGhiChu" class="form-label small fw-semibold">Ghi chú đối soát</label>
+                        <label for="txtChiNccGhiChu" class="form-label small fw-semibold">Ghi chú</label>
                         <textarea id="txtChiNccGhiChu" name="GhiChu" class="form-control form-control-sm" rows="2" maxlength="400"
                                   placeholder="VD: Chi trả đợt 2 theo biên bản đối chiếu..."></textarea>
                     </div>

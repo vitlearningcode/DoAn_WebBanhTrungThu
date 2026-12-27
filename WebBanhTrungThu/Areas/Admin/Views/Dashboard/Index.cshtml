@@ -1,7 +1,7 @@
 @using System.Text.Json
 @model WebBanhTrungThu.ViewModels.AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Tổng quan - Nguyệt Cát ERP";
+    ViewData["Title"] = "Tổng quan - Nguyệt Cát";
     var homNay = DateOnly.FromDateTime(DateTime.Today);
     var mocCanhBaoFefo = DateOnly.FromDateTime(DateTime.Today.AddDays(10));
 
@@ -190,7 +190,7 @@
 
             <section class="kv-card kv-dash-card d-flex flex-column">
                 <div class="kv-dash-card-header flex-wrap gap-2">
-                    <h2 class="kv-dash-card-title mb-0">Lô sản xuất &amp; Xả kho FEFO</h2>
+                    <h2 class="kv-dash-card-title mb-0">Lô sản xuất &amp; Xả kho cận hạn</h2>
                     <span class="kv-pill-amber">
                         @danhSachLoFefo.Count lô đang hoạt động
                     </span>
@@ -252,7 +252,7 @@
 
                 <div class="kv-dash-card-footer">
                     <a href="/Admin/SanPhamAdmin/KiemKho" class="kv-dash-link">
-                        Xem kiểm kho FEFO <i class="bi bi-arrow-right ms-1"></i>
+                        Quản lý lô &amp; hạn dùng <i class="bi bi-arrow-right ms-1"></i>
                     </a>
                 </div>
             </section>

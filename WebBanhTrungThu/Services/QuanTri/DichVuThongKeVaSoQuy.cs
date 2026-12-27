@@ -136,7 +136,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     BieuTuong = "bi-arrow-repeat",
                     MauSac = "success",
                     TieuDe = $"Hợp nhất giỏ hàng Guest ({p.MaPhienKvl})",
-                    MoTaChiTiet = $"Đã gộp vào tài khoản Member: {p.MaNdDaGopNavigation?.HoTen ?? $"#{p.MaNdDaGop}"}",
+                    MoTaChiTiet = $"Đã gộp vào tài khoản hội viên: {p.MaNdDaGopNavigation?.HoTen ?? $"#{p.MaNdDaGop}"}",
                     ThoiGian = p.NgayTao.ToString("dd/MM/yyyy HH:mm")
                 }));
             }
@@ -156,7 +156,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                     BieuTuong = "bi-gift",
                     MauSac = "warning",
                     TieuDe = $"Người nhận {t.TenNguoiNhan} đã mở Thiệp QR 3D",
-                    MoTaChiTiet = $"Token: {t.MaTokenThiepQr} • Đã mở xem {t.SoLanMoThiep} lần (Đơn #{t.MaDhNavigation?.MaTraCuuDh})",
+                    MoTaChiTiet = $"Mã thiệp: {t.MaTokenThiepQr} • Đã mở xem {t.SoLanMoThiep} lần (Đơn #{t.MaDhNavigation?.MaTraCuuDh})",
                     ThoiGian = $"Hẹn giao {t.NgayHenGiao:dd/MM/yyyy}"
                 }));
             }
@@ -410,11 +410,11 @@ namespace WebBanhTrungThu.Services.QuanTri
             try
             {
                 await _db.Database.ExecuteSqlRawAsync("EXEC sp_KhoiPhucDuLieuGoc");
-                return "Đã thực thi EXEC sp_KhoiPhucDuLieuGoc thành công! Toàn bộ 25 bảng CSDL đã được khôi phục về trạng thái chuẩn ban đầu.";
+                return "Đã khôi phục dữ liệu mẫu mặc định thành công.";
             }
-            catch (Exception ex)
+            catch
             {
-                return $"Thông báo khi chạy sp_KhoiPhucDuLieuGoc: {ex.Message}";
+                return "Không thể khôi phục dữ liệu mẫu lúc này. Vui lòng thử lại sau.";
             }
         }
 
@@ -723,7 +723,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 string? lyDoKhoa = await KiemTraLienKetBatBienPhieuThuChiAsync(phieu);
                 if (lyDoKhoa != null)
                 {
-                    return (false, $"Không thể chỉnh sửa phiếu {phieu.MaPhieuHienThi} vì đây là {lyDoKhoa} (đảm bảo tính bất biến kiểm toán).");
+                    return (false, $"Không thể chỉnh sửa phiếu {phieu.MaPhieuHienThi} vì đây là {lyDoKhoa}.");
                 }
 
                 string hangMucChuan = ChuanHoaChuoi(hangMuc, phieu.LoaiPhieu == "CHI" ? "Chi khác" : "Thu khác");
@@ -775,7 +775,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 string? lyDoKhoa = await KiemTraLienKetBatBienPhieuThuChiAsync(phieu);
                 if (lyDoKhoa != null)
                 {
-                    return (false, $"Không thể xóa phiếu {phieu.MaPhieuHienThi} vì đây là {lyDoKhoa} (đảm bảo tính bất biến kiểm toán).");
+                    return (false, $"Không thể xóa phiếu {phieu.MaPhieuHienThi} vì đây là {lyDoKhoa}.");
                 }
 
                 string maHienThi = phieu.MaPhieuHienThi;

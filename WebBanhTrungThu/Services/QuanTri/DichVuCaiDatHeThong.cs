@@ -154,7 +154,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 cfg.TenNganHangVietQr = string.IsNullOrWhiteSpace(model.TenNganHangVietQr) ? null : model.TenNganHangVietQr.Trim();
             }, maNdCapNhat);
 
-            return Task.FromResult((true, $"Đã lưu cấu hình Thanh toán QR / MoMo ({sdtHienThi} - {tenChuTk}) vào SQL Server."));
+            return Task.FromResult((true, $"Đã lưu cấu hình thanh toán QR / MoMo ({sdtHienThi} - {tenChuTk})."));
         }
 
         public async Task<(bool ThanhCong, string ThongBao)> LuuCauHinhCuaHangAsync(CauHinhCuaHang model, int? maNdCapNhat = null)
@@ -180,7 +180,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             };
 
             await LuuJsonVaoSqlAsync(KHOA_CUA_HANG, "Cấu hình thông tin Đại lý và 2 chi nhánh Nguyệt Cát", chuan, maNdCapNhat);
-            return (true, "Đã lưu thông tin Đại lý & 2 Chi nhánh vào SQL Server.");
+            return (true, "Đã lưu thông tin đại lý và 2 chi nhánh.");
         }
 
         public async Task<(bool ThanhCong, string ThongBao)> LuuCauHinhVanChuyenAsync(CauHinhVanChuyen model, int? maNdCapNhat = null)
@@ -201,7 +201,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             };
 
             await LuuJsonVaoSqlAsync(KHOA_VAN_CHUYEN, "Cấu hình mốc Freeship và biểu phí giao hàng", chuan, maNdCapNhat);
-            return (true, "Đã lưu cấu hình Vận chuyển & Phí giao hàng vào SQL Server.");
+            return (true, "Đã lưu cấu hình vận chuyển và phí giao hàng.");
         }
 
         public async Task<(bool ThanhCong, string ThongBao)> LuuCauHinhHoiVienVipAsync(CauHinhHoiVienVip model, int? maNdCapNhat = null)
@@ -234,7 +234,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             };
 
             await LuuJsonVaoSqlAsync(KHOA_HOI_VIEN_VIP, "Cấu hình quy đổi điểm tích lũy và hạng hội viên VIP", chuan, maNdCapNhat);
-            return (true, "Đã lưu cấu hình Hội viên VIP & Điểm tích lũy vào SQL Server.");
+            return (true, "Đã lưu cấu hình hội viên VIP và điểm tích lũy.");
         }
 
         public async Task<(bool ThanhCong, string ThongBao)> LuuCauHinhBannerAsync(LuuBannerLandingRequest req, string webRootPath)
@@ -256,7 +256,7 @@ namespace WebBanhTrungThu.Services.QuanTri
 
             if (phanKhu == null)
             {
-                return (false, "Không tìm thấy phân khu Banner / Landing Page cần cập nhật trong CSDL.");
+                return (false, "Không tìm thấy khu vực trang chủ cần cập nhật.");
             }
 
             if (string.IsNullOrEmpty(maCodeChuan))
@@ -265,7 +265,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             }
             else if (!Regex.IsMatch(maCodeChuan, @"^[A-Z0-9_]{3,50}$"))
             {
-                return (false, "Mã định danh khu vực (MaCodeKhuVuc) không hợp lệ.");
+                return (false, "Mã khu vực hiển thị không hợp lệ.");
             }
             else if (!string.Equals(phanKhu.MaCodeKhuVuc, maCodeChuan, StringComparison.OrdinalIgnoreCase))
             {

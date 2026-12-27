@@ -1285,7 +1285,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 }
                 if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
                 {
-                    return (false, $"Bảng lương {bl.MaCodeBl} đã chi trả, không thể chỉnh sửa (bất biến kế toán).");
+                    return (false, $"Bảng lương {bl.MaCodeBl} đã chi trả, không thể chỉnh sửa.");
                 }
                 if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1331,7 +1331,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 }
                 if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
                 {
-                    return (false, $"Bảng lương {bl.MaCodeBl} đã chi trả, không thể tính lại (bất biến kế toán).");
+                    return (false, $"Bảng lương {bl.MaCodeBl} đã chi trả, không thể tính lại.");
                 }
                 if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1494,7 +1494,7 @@ namespace WebBanhTrungThu.Services.QuanTri
                 }
                 if (string.Equals(bl.TrangThai, "DA_CHI", StringComparison.OrdinalIgnoreCase) || bl.MaPhieuChi.HasValue)
                 {
-                    return (false, $"Không thể xóa bảng lương {bl.MaCodeBl} đã chi trả (bất biến kế toán).");
+                    return (false, $"Không thể xóa bảng lương {bl.MaCodeBl} đã chi trả.");
                 }
                 if (!string.Equals(bl.TrangThai, "TAM_TINH", StringComparison.OrdinalIgnoreCase))
                 {

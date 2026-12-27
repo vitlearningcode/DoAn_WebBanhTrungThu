@@ -328,7 +328,13 @@ namespace WebBanhTrungThu.Services.QuanTri
                     if (cu == null) return (false, "Không tìm thấy phiếu kiểm kho.");
                     if (cu.TrangThai != "PHIEU_TAM")
                     {
-                        return (false, $"Phiếu {cu.SoPhieuKiem} đã ở trạng thái {cu.TrangThai}, không thể chỉnh sửa.");
+                        string tenTrangThaiCu = cu.TrangThai switch
+                        {
+                            "DA_CAN_BANG" => "Đã cân bằng",
+                            "DA_HUY" => "Đã hủy",
+                            _ => "đã xử lý"
+                        };
+                        return (false, $"Phiếu {cu.SoPhieuKiem} đã ở trạng thái {tenTrangThaiCu}, không thể chỉnh sửa.");
                     }
 
                     phieu = cu;

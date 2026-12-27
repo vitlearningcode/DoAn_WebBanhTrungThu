@@ -215,7 +215,14 @@ namespace WebBanhTrungThu.Services.QuanTri
             }
 
             await _db.SaveChangesAsync();
-            return $"Đã cập nhật lô {lo.MaLoCode} ({lo.MaBanhNavigation?.TenBanh}) -> Giảm cận Date: {lo.PhanTramGiamCanDate:N0}% ({lo.TrangThaiLo})!";
+            string tenTrangThaiLo = lo.TrangThaiLo switch
+            {
+                "XA_CAN_DATE" => "Xả kho cận hạn",
+                "HET_HAN" => "Hết hạn",
+                "DA_HUY" => "Đã hủy",
+                _ => "Đang bán"
+            };
+            return $"Đã cập nhật lô {lo.MaLoCode} ({lo.MaBanhNavigation?.TenBanh}) -> Giảm cận hạn: {lo.PhanTramGiamCanDate:N0}% ({tenTrangThaiLo}).";
         }
 
         public async Task<string?> XoaLoBanhAsync(int maLo)

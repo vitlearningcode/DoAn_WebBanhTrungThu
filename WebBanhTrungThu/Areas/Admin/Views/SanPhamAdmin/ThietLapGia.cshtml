@@ -63,7 +63,19 @@
                                 }
                             </td>
                             <td class="text-center fw-medium text-nowrap">@vh.SucChuaBanh bánh</td>
-                            <td><code style="color: #4B5563;">@vh.KieuBoCucLuoi</code></td>
+                            <td>
+                                @{
+                                    string nhanBoCuc = (vh.KieuBoCucLuoi ?? "").Trim().ToUpperInvariant() switch
+                                    {
+                                        "LUOI_1X2" or "GRID-1X2" => "Lưới 1x2",
+                                        "LUOI_2X2" or "GRID-2X2" => "Lưới 2x2",
+                                        "LUOI_2X3" or "GRID-3X2" => "Lưới 2x3",
+                                        "GRID-2X4" => "Lưới 2x4",
+                                        _ => vh.KieuBoCucLuoi ?? ""
+                                    };
+                                }
+                                <span class="text-muted fw-medium">@nhanBoCuc</span>
+                            </td>
                             <td class="text-muted small">@vh.MoTaChatLieu</td>
                             <td>
                                 <input type="number" step="1" min="0" name="giaVoHopRieng" form="@frmVhId"
@@ -293,9 +305,9 @@
                         <div class="col-sm-4">
                             <label class="form-label small fw-bold mb-1">Kiểu bố cục lưới</label>
                             <select name="kieuBoCucLuoi" id="inpBoCucVh" class="form-select form-select-sm">
-                                <option value="LUOI_1X2">LUOI_1X2 (1x2)</option>
-                                <option value="LUOI_2X2" selected>LUOI_2X2 (2x2)</option>
-                                <option value="LUOI_2X3">LUOI_2X3 (2x3)</option>
+                                <option value="LUOI_1X2">Lưới 1x2 (2 bánh)</option>
+                                <option value="LUOI_2X2" selected>Lưới 2x2 (4 bánh)</option>
+                                <option value="LUOI_2X3">Lưới 2x3 (6 bánh)</option>
                             </select>
                         </div>
                         <div class="col-sm-4">

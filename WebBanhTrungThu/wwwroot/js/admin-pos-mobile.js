@@ -854,7 +854,7 @@
         const isSecure = window.isSecureContext || location.hostname === "localhost" || location.hostname === "127.0.0.1";
         if (!isSecure || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             if (msgEl) {
-                msgEl.textContent = "Camera yêu cầu kết nối HTTPS hoặc quyền truy cập trên Safari. Vui lòng mở qua HTTPS/tunnel hoặc tìm bằng mã vạch/SKU.";
+                msgEl.textContent = "Trình duyệt chưa cấp quyền camera. Vui lòng cho phép truy cập camera hoặc tìm sản phẩm bằng mã vạch/tên bánh.";
                 msgEl.style.color = "#B45309";
             }
             return;

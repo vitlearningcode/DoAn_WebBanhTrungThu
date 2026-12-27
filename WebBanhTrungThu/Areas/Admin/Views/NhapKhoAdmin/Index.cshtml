@@ -2,7 +2,7 @@
 @using System.Text.Encodings.Web
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Nhập hàng (Phiếu nhập kho) - Nguyệt Cát ERP";
+    ViewData["Title"] = "Nhập hàng (Phiếu nhập kho) - Nguyệt Cát";
     var jsonOpts = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     var jsonSp = JsonSerializer.Serialize(Model.DanhSachSanPham.Select(sp => new
     {

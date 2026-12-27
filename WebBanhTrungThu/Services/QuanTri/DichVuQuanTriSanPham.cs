@@ -445,7 +445,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             {
                 TimHoacTaoNhaCungCapAsync(tenNhaCungCap.Trim(), th).GetAwaiter().GetResult();
             }
-            return $"Đã thêm thương hiệu '{th}' vào bảng ThuongHieu trong SQL Server!";
+            return $"Đã thêm thương hiệu '{th}' thành công.";
         }
 
         public string? TaoViTriNhanh(string tenViTri)
@@ -459,7 +459,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             if (string.IsNullOrWhiteSpace(tenNhaCungCap)) return null;
             string ncc = tenNhaCungCap.Trim();
             TimHoacTaoNhaCungCapAsync(ncc, "Đa thương hiệu").GetAwaiter().GetResult();
-            return $"Đã thêm nhà cung cấp / lò bánh: {ncc} vào bảng NhaCungCap!";
+            return $"Đã thêm nhà cung cấp '{ncc}' thành công.";
         }
 
         public async Task<object> TaoDanhMucNhanhAjaxAsync(string loaiDanhMuc, string tenMoi, string? moTaPhu)

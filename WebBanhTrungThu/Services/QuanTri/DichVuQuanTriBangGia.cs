@@ -182,7 +182,7 @@ namespace WebBanhTrungThu.Services.QuanTri
             bool daGanDonHang = await _db.DonHangs.AnyAsync(d => d.MaMocCk == maMocCk);
             if (daGanDonHang)
             {
-                return $"Mốc chiết khấu \"{moc.TenMocB2b}\" đã được áp dụng cho đơn hàng trong CSDL nên không thể xóa trực tiếp.";
+                return $"Mốc chiết khấu \"{moc.TenMocB2b}\" đã được áp dụng cho đơn hàng nên không thể xóa trực tiếp.";
             }
 
             string ten = moc.TenMocB2b;
@@ -272,7 +272,7 @@ namespace WebBanhTrungThu.Services.QuanTri
         {
             if (string.IsNullOrWhiteSpace(req.CodeKm) || string.IsNullOrWhiteSpace(req.TenChuongTrinh))
             {
-                return "Vui lòng nhập đầy đủ Mã CodeKM và Tên chương trình khuyến mãi!";
+                return "Vui lòng nhập đầy đủ mã khuyến mãi và tên chương trình.";
             }
 
             string codeChuan = req.CodeKm.Trim().ToUpperInvariant();

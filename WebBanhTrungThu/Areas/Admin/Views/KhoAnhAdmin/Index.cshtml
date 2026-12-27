@@ -1,6 +1,6 @@
 @model WebBanhTrungThu.ViewModels.KhoAnhAdminViewModel
 @{
-    ViewData["Title"] = "Kho hình ảnh đa nguồn - Nguyệt Cát ERP";
+    ViewData["Title"] = "Kho hình ảnh - Nguyệt Cát";
 }
 
 <style>
@@ -64,11 +64,11 @@
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltAnhNguon" value="1" onchange="locKhoAnhClient()" />
-                        <span>WebRoot</span>
+                        <span>Thư mục website</span>
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltAnhNguon" value="2" onchange="locKhoAnhClient()" />
-                        <span>Ổ cứng /kho-anh-may</span>
+                        <span>Thư mục máy chủ</span>
                     </label>
                     <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
                         <input type="radio" name="fltAnhNguon" value="3" onchange="locKhoAnhClient()" />
@@ -84,7 +84,7 @@
                     <option value="BANH">Bánh lẻ</option>
                     <option value="VOHOP">Vỏ hộp</option>
                     <option value="COMBO">Combo lễ hộp</option>
-                    <option value="BANNER">Banner Landing Page</option>
+                    <option value="BANNER">Banner trang chủ</option>
                 </select>
             </div>
         </div>
@@ -97,7 +97,7 @@
                 <div class="kv-search-box">
                     <i class="bi bi-search"></i>
                     <input type="text" id="fltAnhTuKhoaTop"
-                           placeholder="Theo mã ảnh, tên tệp, tiêu đề Alt, đường dẫn..."
+                           placeholder="Theo mã ảnh, tên tệp, mô tả, đường dẫn..."
                            oninput="document.getElementById('fltAnhTuKhoaLeft').value = this.value; locKhoAnhClient();" />
                 </div>
             </div>
@@ -119,7 +119,7 @@
                             <th style="width: 80px;">Mã ảnh</th>
                             <th>Tiêu đề & Tên tệp gốc</th>
                             <th>Nguồn lưu trữ</th>
-                            <th>Đường dẫn thực tế (UrlHienThi)</th>
+                            <th>Đường dẫn ảnh</th>
                             <th>Đối tượng liên kết</th>
                             <th>Ngày tải lên</th>
                         </tr>
@@ -128,10 +128,10 @@
                         @foreach (var anh in Model.DanhSachHinhAnh)
                         {
                             string nhanNguon = anh.LoaiLuuTru == 1
-                                ? "1 - Thư mục WebRoot"
+                                ? "Thư mục website"
                                 : anh.LoaiLuuTru == 2
-                                    ? "2 - Ổ cứng /kho-anh-may"
-                                    : "3 - Google Drive CDN";
+                                    ? "Thư mục máy chủ"
+                                    : "Google Drive";
 
                             string classNguon = $"src-{anh.LoaiLuuTru}";
                             string dsLoaiDoiTuong = string.Join(" ", anh.LienKetHinhAnhs.Select(l => l.LoaiDoiTuong.ToUpperInvariant()));
@@ -160,12 +160,12 @@
                                     <span class="kv-tag-mini @classNguon">@nhanNguon</span>
                                 </td>
                                 <td style="max-width: 280px;">
-                                    <code class="d-block text-truncate" style="color: #005AC3; font-size: 12px;" title="@anh.UrlHienThi">
+                                    <span class="d-block text-truncate font-monospace" style="color: #005AC3; font-size: 12px;" title="@anh.UrlHienThi">
                                         @anh.UrlHienThi
-                                    </code>
+                                    </span>
                                     @if (anh.LoaiLuuTru == 3 && !string.IsNullOrWhiteSpace(anh.MaFileDrive))
                                     {
-                                        <small class="text-muted">Drive ID: @anh.MaFileDrive</small>
+                                        <small class="text-muted">Mã tệp Drive: @anh.MaFileDrive</small>
                                     }
                                 </td>
                                 <td>
@@ -174,15 +174,30 @@
                                         <div class="d-flex flex-wrap gap-1">
                                             @foreach (var lk in anh.LienKetHinhAnhs)
                                             {
+                                                string tenLoaiDt = (lk.LoaiDoiTuong ?? "").Trim().ToUpperInvariant() switch
+                                                {
+                                                    "BANH" => "Bánh",
+                                                    "VOHOP" => "Vỏ hộp",
+                                                    "COMBO" => "Combo",
+                                                    "BANNER" => "Banner",
+                                                    _ => "Đối tượng"
+                                                };
+                                                string tenVaiTroAnh = (lk.VaiTroAnh ?? "").Trim().ToUpperInvariant() switch
+                                                {
+                                                    "TACH_NEN_SLOT" => "Tách nền",
+                                                    "ANH_CHINH" => "Ảnh chính",
+                                                    "KHAY_HOP_RONG" => "Khay hộp",
+                                                    _ => "Hiển thị"
+                                                };
                                                 <span class="kv-tag-mini">
-                                                    @lk.LoaiDoiTuong #@lk.MaDoiTuong (@lk.VaiTroAnh)
+                                                    @tenLoaiDt #@lk.MaDoiTuong (@tenVaiTroAnh)
                                                 </span>
                                             }
                                         </div>
                                     }
                                     else if (dsLoaiDoiTuong.Contains("BANNER"))
                                     {
-                                        <span class="kv-tag-mini">BANNER LANDING</span>
+                                        <span class="kv-tag-mini">Banner trang chủ</span>
                                     }
                                     else
                                     {
@@ -208,7 +223,7 @@
             <div class="modal-header py-2 px-3" style="background: #F4F6F8; border-bottom: 1px solid #E5E7EB;">
                 <h6 class="modal-title fw-bold text-dark mb-0">
                     <i class="bi bi-cloud-arrow-up-fill text-primary me-1"></i>
-                    Thêm Hình Ảnh Mới Đa Nguồn (WebRoot • Ổ Cứng • Google Drive)
+                    Thêm hình ảnh mới
                 </h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -219,16 +234,16 @@
                 <div class="modal-body p-3">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold mb-1">1. Chọn Nguồn Lưu Trữ (LoaiLuuTru)</label>
+                            <label class="form-label small fw-semibold mb-1">1. Chọn nguồn lưu trữ</label>
                             <select name="LoaiLuuTru" id="selLoaiLuuTru" class="kv-select" onchange="doiNguonLuuTruAnh(this.value)">
-                                <option value="1">1 - Thư mục WebRoot (Upload vào wwwroot/images/banh)</option>
-                                <option value="2">2 - Ổ cứng thiết bị (/kho-anh-may/...)</option>
-                                <option value="3">3 - Đám mây Google Drive (Tự tách ID)</option>
+                                <option value="1">1 - Tải lên thư mục website</option>
+                                <option value="2">2 - Thư mục nội bộ máy chủ</option>
+                                <option value="3">3 - Google Drive</option>
                             </select>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold mb-1">Tiêu đề mô tả ảnh (TieuDeAlt)</label>
+                            <label class="form-label small fw-semibold mb-1">Tiêu đề mô tả ảnh</label>
                             <input type="text" name="TieuDeAlt" class="kv-input"
                                    placeholder="VD: Bánh Thập Cẩm Gà Quay Tách Nền..." />
                         </div>
@@ -242,7 +257,7 @@
                                 <input type="file" name="TepAnhTaiLen" accept="image/*" class="form-control form-control-sm" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small text-muted mb-1">Hoặc nhập đường dẫn có sẵn trong wwwroot:</label>
+                                <label class="form-label small text-muted mb-1">Hoặc nhập đường dẫn ảnh có sẵn:</label>
                                 <input type="text" name="DuongDanCucBo" id="txtDuongDanCucBoChinh" class="kv-input"
                                        placeholder="/images/banh/banh-thap-cam.png" />
                             </div>
@@ -251,11 +266,11 @@
 
                     <!-- NGUỒN 2: Ổ CỨNG THIẾT BỊ -->
                     <div id="khungNguon2" class="p-3 mt-3 rounded border bg-light d-none">
-                        <label class="form-label small fw-semibold text-primary mb-1">Đường dẫn ảo từ ổ cứng (/kho-anh-may/...)</label>
+                        <label class="form-label small fw-semibold text-primary mb-1">Đường dẫn ảnh từ thư mục nội bộ</label>
                         <input type="text" id="txtDuongDanODia" class="kv-input"
                                placeholder="/kho-anh-may/banh-sen-hue.png"
                                oninput="document.getElementById('txtDuongDanCucBoChinh').value = this.value" />
-                        <small class="text-muted d-block mt-1">Ánh xạ trực tiếp tới <code>thư mục cấu hình CauHinhKhoAnh:ThuMucODiaMay</code></small>
+                        <small class="text-muted d-block mt-1">Lấy ảnh từ thư mục lưu trữ nội bộ đã cấu hình.</small>
                     </div>
 
                     <!-- NGUỒN 3: GOOGLE DRIVE -->
@@ -267,7 +282,7 @@
                                        placeholder="https://drive.google.com/file/d/1xYz.../view" />
                             </div>
                             <div class="col-md-5">
-                                <label class="form-label small text-muted mb-1">Hoặc nhập trực tiếp MaFileDrive:</label>
+                                <label class="form-label small text-muted mb-1">Hoặc nhập trực tiếp mã tệp Google Drive:</label>
                                 <input type="text" name="MaFileDrive" class="kv-input"
                                        placeholder="VD: 1xYzAbC..." />
                             </div>
@@ -276,40 +291,40 @@
 
                     <hr class="my-3" />
                     <div class="fw-semibold text-primary small mb-2">
-                        <i class="bi bi-link-45deg me-1"></i>2. Gắn Liên Kết Cho Sản Phẩm / Đối Tượng (LienKetHinhAnh)
+                        <i class="bi bi-link-45deg me-1"></i>2. Gắn liên kết cho sản phẩm / đối tượng
                     </div>
 
                     <div class="row g-2">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">Loại đối tượng</label>
                             <select name="LoaiDoiTuong" class="kv-select">
-                                <option value="BANH">BANH (Bánh lẻ)</option>
-                                <option value="VOHOP">VOHOP (Mẫu vỏ hộp)</option>
-                                <option value="COMBO">COMBO (Combo mẫu)</option>
-                                <option value="BANNER">BANNER (Banner Landing Page)</option>
+                                <option value="BANH">Bánh lẻ</option>
+                                <option value="VOHOP">Mẫu vỏ hộp</option>
+                                <option value="COMBO">Combo mẫu</option>
+                                <option value="BANNER">Banner trang chủ</option>
                             </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">Vai trò hiển thị</label>
                             <select name="VaiTroAnh" class="kv-select">
-                                <option value="TACH_NEN_SLOT">TACH_NEN_SLOT (Ô 3D)</option>
-                                <option value="ANH_CHINH">ANH_CHINH (Ảnh đại diện)</option>
-                                <option value="KHAY_HOP_RONG">KHAY_HOP_RONG (Khay vỏ hộp)</option>
+                                <option value="TACH_NEN_SLOT">Ảnh tách nền (Ô hộp quà)</option>
+                                <option value="ANH_CHINH">Ảnh đại diện</option>
+                                <option value="KHAY_HOP_RONG">Ảnh khay vỏ hộp</option>
                             </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">Chọn Bánh / Vỏ hộp cần gắn</label>
                             <select name="MaDoiTuong" class="kv-select">
-                                <optgroup label="--- DANH SÁCH BÁNH (BANH) ---">
+                                <optgroup label="--- Danh sách bánh ---">
                                     @foreach (var b in Model.DanhSachBanh)
                                     {
-                                        <option value="@b.MaBanh">[BANH #@b.MaBanh] @b.TenBanh</option>
+                                        <option value="@b.MaBanh">[Bánh #@b.MaBanh] @b.TenBanh</option>
                                     }
                                 </optgroup>
-                                <optgroup label="--- DANH SÁCH VỎ HỘP (VOHOP) ---">
+                                <optgroup label="--- Danh sách vỏ hộp ---">
                                     @foreach (var v in Model.DanhSachVoHop)
                                     {
-                                        <option value="@v.MaVh">[VOHOP #@v.MaVh] @v.TenVoHop</option>
+                                        <option value="@v.MaVh">[Vỏ hộp #@v.MaVh] @v.TenVoHop</option>
                                     }
                                 </optgroup>
                             </select>
